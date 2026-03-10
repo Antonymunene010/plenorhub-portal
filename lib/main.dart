@@ -1,0 +1,185 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'services/localization_service.dart';
+import 'services/merchant_auth_service.dart';
+import 'services/settings_service.dart';
+import 'theme/merchant_theme.dart';
+import 'ui/screens/login_screen.dart';
+import 'ui/screens/change_password_screen.dart';
+import 'ui/screens/merchant_apply_screen.dart';
+import 'ui/shell/merchant_shell.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SharedPreferences.getInstance();
+  await SettingsService.instance.init();
+  runApp(const KCoinMerchantApp());
+}
+
+class KCoinMerchantApp extends StatefulWidget {
+  const KCoinMerchantApp({super.key});
+
+  @override
+  State<KCoinMerchantApp> createState() => _KCoinMerchantAppState();
+}
+
+class _KCoinMerchantAppState extends State<KCoinMerchantApp> {
+  final _authService = MerchantAuthService();
+  final _settings = SettingsService.instance;
+  bool _isLoading = true;
+  bool _isAuthenticated = false;
+  bool _mustChangePassword = false;
+  bool _showInviteApply = false;
+  String? _inviteEmail;
+
+  @override
+  void initState() {
+    super.initState();
+    _settings.addListener(_onSettingsChanged);
+    _setupAuthFailureHandler();
+    _checkAuth();
+  }
+
+  @override
+  void dispose() {
+    _settings.removeListener(_onSettingsChanged);
+    super.dispose();
+  }
+
+  void _onSettingsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _setupAuthFailureHandler() {
+    MerchantAuthService.onAuthFailure = () {
+      if (mounted) {
+        setState(() => _isAuthenticated = false);
+      }
+    };
+  }
+
+  Future<void> _checkAuth() async {
+    // On web, check URL path for routing
+    try {
+      final uri = Uri.base;
+      if (uri.path == '/login' || uri.path == '/login/') {
+        await _authService.clearSession();
+        setState(() {
+          _isAuthenticated = false;
+          _mustChangePassword = false;
+          _isLoading = false;
+        });
+        return;
+      }
+      // Handle invite registration URL
+      if (uri.path.contains('/merchant/register')) {
+        final email = uri.queryParameters['email'];
+        setState(() {
+          _showInviteApply = true;
+          _inviteEmail = email;
+          _isLoading = false;
+        });
+        return;
+      }
+    } catch (_) {
+      // Not running on web, ignore
+    }
+
+    final session = await _authService.loadSession();
+    setState(() {
+      _isAuthenticated = session != null;
+      _mustChangePassword = session?.mustChangePassword ?? false;
+      _isLoading = false;
+    });
+  }
+
+  void _onLoginSuccess() {
+    // Read the session that was just saved by the login process
+    final session = _authService.currentSession;
+    setState(() {
+      _isAuthenticated = true;
+      _mustChangePassword = session?.mustChangePassword ?? false;
+    });
+  }
+
+  void _onPasswordChanged() {
+    // After password is changed, update state
+    setState(() => _mustChangePassword = false);
+  }
+
+  void _onLogout() {
+    _authService.logout();
+    setState(() {
+      _isAuthenticated = false;
+      _mustChangePassword = false;
+    });
+  }
+
+  void _toggleTheme() {
+    _settings.toggleTheme();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'PlenorHub',
+      debugShowCheckedModeBanner: false,
+      theme: MerchantTheme.build(dark: _settings.isDarkMode),
+      locale: _settings.locale,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ],
+      supportedLocales: const [
+        Locale('en'),
+        Locale('zh'),
+      ],
+      home: _isLoading
+          ? const _LoadingScreen()
+          : _showInviteApply
+              ? MerchantApplyScreen(inviteEmail: _inviteEmail)
+              : _isAuthenticated
+                  ? _mustChangePassword
+                      ? ChangePasswordScreen(onPasswordChanged: _onPasswordChanged)
+                      : MerchantShell(
+                          onLogout: _onLogout,
+                          isDarkMode: _settings.isDarkMode,
+                          onToggleTheme: _toggleTheme,
+                        )
+                  : MerchantLoginScreen(onLoginSuccess: _onLoginSuccess),
+    );
+  }
+}
+
+class _LoadingScreen extends StatelessWidget {
+  const _LoadingScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF0F766E), Color(0xFF0D9488)],
+          ),
+        ),
+        child: const Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.storefront, size: 64, color: Colors.white),
+              SizedBox(height: 24),
+              CircularProgressIndicator(color: Colors.white),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

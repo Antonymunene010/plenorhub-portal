@@ -1,0 +1,15 @@
+{
+  "projects": {
+    "default": "kcoin-9bced"
+  },
+  "targets": {
+    "kcoin-9bced": {
+      "hosting": {
+        "kcc-merchant-portal": [
+          "kcc-merchant-portal"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

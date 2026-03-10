@@ -1,0 +1,36 @@
+name: kcoin_merchant
+description: "PlenorHub Merchant Portal - Dedicated dashboard for merchants"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  http: ^1.1.0
+  crypto: ^3.0.3
+  http_parser: ^4.0.2
+  universal_html: ^2.2.4
+  intl: ^0.20.2
+  shared_preferences: ^2.2.2
+  fl_chart: ^0.69.2
+  file_picker: ^8.0.0+1
+  url_launcher: ^6.2.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - l10n/

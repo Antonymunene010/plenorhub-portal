@@ -1,0 +1,859 @@
+import 'package:flutter/material.dart';
+
+import '../../services/localization_service.dart';
+import '../../services/merchant_auth_service.dart';
+import '../../services/settings_service.dart';
+import '../../theme/merchant_theme.dart';
+import '../screens/admin_dashboard_screen.dart';
+import '../screens/admin_merchants_screen.dart';
+import '../screens/admin_applications_screen.dart';
+import '../screens/admin_categories_screen.dart';
+import '../screens/admin_shipments_screen.dart';
+import '../screens/admin_products_screen.dart';
+import '../screens/admin_orders_screen.dart';
+import '../screens/admin_payouts_screen.dart';
+import '../screens/admin_settings_screen.dart';
+import '../screens/dashboard_screen.dart';
+import '../screens/products_screen.dart';
+import '../screens/orders_screen.dart';
+import '../screens/settings_screen.dart';
+import '../screens/staff_management_screen.dart';
+
+class MerchantShell extends StatefulWidget {
+  const MerchantShell({
+    super.key,
+    this.onLogout,
+    required this.isDarkMode,
+    required this.onToggleTheme,
+  });
+
+  final VoidCallback? onLogout;
+  final bool isDarkMode;
+  final VoidCallback onToggleTheme;
+
+  @override
+  State<MerchantShell> createState() => _MerchantShellState();
+}
+
+class _MerchantShellState extends State<MerchantShell> {
+  int _selectedIndex = 0;
+  String? _ordersStatusFilter;
+  bool _isLanguageExpanded = false;
+  bool _isAdminMode = false; // For PlenorHub admin role switching
+  final _authService = MerchantAuthService();
+
+  @override
+  void initState() {
+    super.initState();
+    // Auto-enable admin mode for PlenorHub admins
+    final session = _authService.currentSession;
+    if (session?.isPlenorHubAdmin == true) {
+      _isAdminMode = true;
+    }
+  }
+
+  List<_NavItem> _getDestinations(BuildContext context) {
+    final session = _authService.currentSession;
+    final isAdmin = session?.role == 'merchant_admin';
+    final isPlenorHubAdmin = session?.isPlenorHubAdmin ?? false;
+    
+    // PlenorHub Admin mode - show platform-wide management
+    if (isPlenorHubAdmin && _isAdminMode) {
+      return <_NavItem>[
+        _NavItem(
+          icon: Icons.dashboard_outlined,
+          selectedIcon: Icons.dashboard,
+          labelKey: 'dashboard',
+          pageIndex: 0,
+        ),
+        _NavItem(
+          icon: Icons.store_outlined,
+          selectedIcon: Icons.store,
+          labelKey: 'merchants',
+          pageIndex: 10,
+        ),
+        _NavItem(
+          icon: Icons.pending_actions_outlined,
+          selectedIcon: Icons.pending_actions,
+          labelKey: 'applications',
+          pageIndex: 11,
+        ),
+        _NavItem(
+          icon: Icons.category_outlined,
+          selectedIcon: Icons.category,
+          labelKey: 'categories',
+          pageIndex: 14,
+        ),
+        _NavItem(
+          icon: Icons.inventory_2_outlined,
+          selectedIcon: Icons.inventory_2,
+          labelKey: 'products',
+          pageIndex: 12,
+        ),
+        _NavItem(
+          icon: Icons.shopping_bag_outlined,
+          selectedIcon: Icons.shopping_bag,
+          labelKey: 'orders',
+          pageIndex: 13,
+        ),
+        _NavItem(
+          icon: Icons.local_shipping_outlined,
+          selectedIcon: Icons.local_shipping,
+          labelKey: 'shipments',
+          pageIndex: 15,
+        ),
+        _NavItem(
+          icon: Icons.payments_outlined,
+          selectedIcon: Icons.payments,
+          labelKey: 'payouts',
+          pageIndex: 17,
+        ),
+        _NavItem(
+          icon: Icons.settings_outlined,
+          selectedIcon: Icons.settings,
+          labelKey: 'settings',
+          pageIndex: 16,
+        ),
+      ];
+    }
+    
+    // Regular merchant navigation
+    final items = <_NavItem>[
+      // Dashboard - always visible
+      _NavItem(
+        icon: Icons.dashboard_outlined,
+        selectedIcon: Icons.dashboard,
+        labelKey: 'dashboard',
+        pageIndex: 0,
+      ),
+    ];
+    
+    // Products - require products:read permission (or admin)
+    if (isAdmin || (session?.hasPermission('products:read') ?? false)) {
+      items.add(_NavItem(
+        icon: Icons.inventory_2_outlined,
+        selectedIcon: Icons.inventory_2,
+        labelKey: 'products',
+        pageIndex: 1,
+      ));
+    }
+    
+    // Orders - require orders:read permission (or admin)
+    if (isAdmin || (session?.hasPermission('orders:read') ?? false)) {
+      items.add(_NavItem(
+        icon: Icons.shopping_bag_outlined,
+        selectedIcon: Icons.shopping_bag,
+        labelKey: 'orders',
+        pageIndex: 2,
+      ));
+    }
+    
+    // Staff - require staff:manage permission (only for admins)
+    if (session?.hasPermission('staff:manage') ?? false) {
+      items.add(_NavItem(
+        icon: Icons.people_outlined,
+        selectedIcon: Icons.people,
+        labelKey: 'staff',
+        pageIndex: 3,
+      ));
+    }
+    
+    // Settings - require settings:read permission (or admin)
+    if (isAdmin || (session?.hasPermission('settings:read') ?? false)) {
+      items.add(_NavItem(
+        icon: Icons.settings_outlined,
+        selectedIcon: Icons.settings,
+        labelKey: 'settings',
+        pageIndex: 4,
+      ));
+    }
+    
+    return items;
+  }
+
+  void _navigateToOrdersWithFilter(String status) {
+    setState(() {
+      _ordersStatusFilter = status;
+      _selectedIndex = 2; // Orders screen index
+    });
+  }
+
+  Widget _buildPage(int pageIndex) {
+    final session = _authService.currentSession;
+    final isPlenorHubAdmin = session?.isPlenorHubAdmin ?? false;
+    
+    switch (pageIndex) {
+      case 0:
+        // Dashboard - show admin dashboard for PlenorHub admins
+        if (isPlenorHubAdmin && _isAdminMode) {
+          return const AdminDashboardScreen();
+        }
+        return MerchantDashboardScreen(
+          onViewAllOrders: () => _navigateToPage(2),
+          onViewOrdersByStatus: _navigateToOrdersWithFilter,
+        );
+      case 1:
+        return const MerchantProductsScreen();
+      case 2:
+        return MerchantOrdersScreen(
+          key: ValueKey(_ordersStatusFilter ?? 'all'),
+          initialStatusFilter: _ordersStatusFilter,
+          onFilterCleared: () => _ordersStatusFilter = null,
+        );
+      case 3:
+        return const StaffManagementScreen();
+      case 4:
+        return const MerchantSettingsScreen();
+      // PlenorHub Admin screens
+      case 10:
+        return const AdminMerchantsScreen();
+      case 11:
+        return const AdminApplicationsScreen();
+      case 12:
+        return const AdminProductsScreen();
+      case 13:
+        return const AdminOrdersScreen();
+      case 14:
+        return const AdminCategoriesScreen();
+      case 15:
+        return const AdminShipmentsScreen();
+      case 17:
+        return const AdminPayoutsScreen();
+      case 16:
+        return const AdminEmailSettingsScreen();
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+  
+  void _navigateToPage(int pageIndex) {
+    final destinations = _getDestinations(context);
+    final navIndex = destinations.indexWhere((d) => d.pageIndex == pageIndex);
+    if (navIndex >= 0) {
+      setState(() => _selectedIndex = navIndex);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final session = _authService.currentSession;
+    final destinations = _getDestinations(context);
+    final settings = SettingsService.instance;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool useRail = constraints.maxWidth > 900;
+        
+        return Scaffold(
+          body: Row(
+            children: [
+              // Navigation sidebar
+              if (useRail)
+                Container(
+                  width: 240,
+                  color: isDark ? MerchantColors.darkSurface : MerchantColors.lightSurface,
+                  child: Column(
+                    children: [
+                      // Logo header
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: Image.asset(
+                                  isDark
+                                      ? 'assets/images/plenorhub_logo_dark.png'
+                                      : 'assets/images/plenorhub_logo.png',
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    session?.name ?? 'Merchant',
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  Text(
+                                    context.tr('merchant_portal'),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      
+                      // Navigation items
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                          children: [
+                            for (var i = 0; i < destinations.length; i++)
+                              _buildNavItem(i, isDark, destinations),
+                          ],
+                        ),
+                      ),
+                      
+                      const Divider(height: 1),
+                      
+                      // Bottom actions
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          children: [
+                            // Language toggle - inline dropdown
+                            _buildLanguageDropdown(isDark, settings),
+                            const SizedBox(height: 4),
+                            // Theme toggle
+                            _buildBottomAction(
+                              icon: widget.isDarkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                              label: widget.isDarkMode ? context.tr('light_mode') : context.tr('dark_mode'),
+                              onTap: widget.onToggleTheme,
+                              isDark: isDark,
+                            ),
+                            const SizedBox(height: 8),
+                            // Logout
+                            _buildBottomAction(
+                              icon: Icons.logout,
+                              label: context.tr('sign_out'),
+                              onTap: widget.onLogout,
+                              isDark: isDark,
+                              isDestructive: true,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                // Narrow navigation rail
+                Container(
+                  width: 72,
+                  color: isDark ? MerchantColors.darkSurface : MerchantColors.lightSurface,
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 16),
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.asset(
+                            isDark
+                                ? 'assets/images/plenorhub_logo_dark.png'
+                                : 'assets/images/plenorhub_logo.png',
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      for (var i = 0; i < destinations.length; i++)
+                        _buildCompactNavItem(i, isDark, destinations),
+                      const Spacer(),
+                      // Language toggle
+                      PopupMenuButton<String>(
+                        tooltip: context.tr('language'),
+                        onSelected: (lang) => settings.setLanguage(lang),
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: 'en',
+                            child: Row(
+                              children: [
+                                if (settings.locale.languageCode == 'en')
+                                  const Icon(Icons.check, size: 18),
+                                const SizedBox(width: 8),
+                                const Text('English'),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'zh',
+                            child: Row(
+                              children: [
+                                if (settings.locale.languageCode == 'zh')
+                                  const Icon(Icons.check, size: 18),
+                                const SizedBox(width: 8),
+                                const Text('中文'),
+                              ],
+                            ),
+                          ),
+                        ],
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Icon(
+                            Icons.language,
+                            color: isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: widget.onToggleTheme,
+                        icon: Icon(
+                          widget.isDarkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                          color: isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary,
+                        ),
+                        tooltip: widget.isDarkMode ? context.tr('light_mode') : context.tr('dark_mode'),
+                      ),
+                      IconButton(
+                        onPressed: widget.onLogout,
+                        icon: Icon(
+                          Icons.logout,
+                          color: MerchantColors.error.withValues(alpha: 0.8),
+                        ),
+                        tooltip: context.tr('sign_out'),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
+                ),
+              
+              // Main content
+              Expanded(
+                child: _buildPage(destinations[_selectedIndex].pageIndex),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showLanguagePicker(BuildContext context, bool isDark) {
+    final settings = SettingsService.instance;
+    
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: isDark ? MerchantColors.darkCard : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                context.tr('language'),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+            ),
+            ListTile(
+              leading: const Text('🇺🇸', style: TextStyle(fontSize: 24)),
+              title: const Text('English'),
+              trailing: settings.locale.languageCode == 'en'
+                  ? Icon(Icons.check, color: MerchantColors.primaryTeal)
+                  : null,
+              onTap: () {
+                settings.setLanguage('en');
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              leading: const Text('🇨🇳', style: TextStyle(fontSize: 24)),
+              title: const Text('中文'),
+              trailing: settings.locale.languageCode == 'zh'
+                  ? Icon(Icons.check, color: MerchantColors.primaryTeal)
+                  : null,
+              onTap: () {
+                settings.setLanguage('zh');
+                Navigator.pop(context);
+              },
+            ),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNavItem(int index, bool isDark, List<_NavItem> destinations) {
+    final isSelected = _selectedIndex == index;
+    final item = destinations[index];
+    
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color: isSelected
+            ? MerchantColors.primaryTeal.withValues(alpha: 0.15)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: () => setState(() => _selectedIndex = index),
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                Icon(
+                  isSelected ? item.selectedIcon : item.icon,
+                  color: isSelected
+                      ? MerchantColors.primaryTeal
+                      : (isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary),
+                  size: 22,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  context.tr(item.labelKey),
+                  style: TextStyle(
+                    color: isSelected
+                        ? MerchantColors.primaryTeal
+                        : (isDark ? MerchantColors.darkTextPrimary : MerchantColors.lightTextPrimary),
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompactNavItem(int index, bool isDark, List<_NavItem> destinations) {
+    final isSelected = _selectedIndex == index;
+    final item = destinations[index];
+    
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: IconButton(
+        onPressed: () => setState(() => _selectedIndex = index),
+        icon: Icon(
+          isSelected ? item.selectedIcon : item.icon,
+          color: isSelected
+              ? MerchantColors.primaryTeal
+              : (isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary),
+        ),
+        tooltip: context.tr(item.labelKey),
+      ),
+    );
+  }
+
+  Widget _buildBottomAction({
+    required IconData icon,
+    required String label,
+    required VoidCallback? onTap,
+    required bool isDark,
+    bool isDestructive = false,
+    Widget? trailing,
+  }) {
+    final color = isDestructive
+        ? MerchantColors.error
+        : (isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary);
+    
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Icon(icon, color: color, size: 20),
+              const SizedBox(width: 12),
+              Expanded(child: Text(label, style: TextStyle(color: color))),
+              if (trailing != null) trailing,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLanguageDropdown(bool isDark, SettingsService settings) {
+    final color = isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary;
+    
+    return Column(
+      children: [
+        // Main language row with expand/collapse
+        Material(
+          color: _isLanguageExpanded 
+              ? MerchantColors.primaryTeal.withValues(alpha: 0.1) 
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            onTap: () => setState(() => _isLanguageExpanded = !_isLanguageExpanded),
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  Icon(Icons.language, color: color, size: 20),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(context.tr('language'), style: TextStyle(color: color))),
+                  Text(
+                    settings.locale.languageCode.toUpperCase(),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: MerchantColors.primaryTeal,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    _isLanguageExpanded ? Icons.expand_less : Icons.expand_more,
+                    color: color,
+                    size: 20,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        // Dropdown options
+        AnimatedCrossFade(
+          duration: const Duration(milliseconds: 200),
+          crossFadeState: _isLanguageExpanded 
+              ? CrossFadeState.showSecond 
+              : CrossFadeState.showFirst,
+          firstChild: const SizedBox.shrink(),
+          secondChild: Padding(
+            padding: const EdgeInsets.only(left: 16, top: 4),
+            child: Column(
+              children: [
+                // English option
+                _buildLanguageOption(
+                  flag: '🇺🇸',
+                  name: 'English',
+                  code: 'en',
+                  isSelected: settings.locale.languageCode == 'en',
+                  isDark: isDark,
+                  onTap: () {
+                    settings.setLanguage('en');
+                    setState(() => _isLanguageExpanded = false);
+                  },
+                ),
+                // Chinese option
+                _buildLanguageOption(
+                  flag: '🇨🇳',
+                  name: '中文',
+                  code: 'zh',
+                  isSelected: settings.locale.languageCode == 'zh',
+                  isDark: isDark,
+                  onTap: () {
+                    settings.setLanguage('zh');
+                    setState(() => _isLanguageExpanded = false);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLanguageOption({
+    required String flag,
+    required String name,
+    required String code,
+    required bool isSelected,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: isSelected 
+          ? MerchantColors.primaryTeal.withValues(alpha: 0.15) 
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Text(flag, style: const TextStyle(fontSize: 18)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  name,
+                  style: TextStyle(
+                    color: isSelected 
+                        ? MerchantColors.primaryTeal 
+                        : (isDark ? MerchantColors.darkTextPrimary : MerchantColors.lightTextPrimary),
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                  ),
+                ),
+              ),
+              if (isSelected)
+                Icon(Icons.check, size: 18, color: MerchantColors.primaryTeal),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem {
+  const _NavItem({
+    required this.icon,
+    required this.selectedIcon,
+    required this.labelKey,
+    required this.pageIndex,
+  });
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String labelKey;
+  final int pageIndex;
+}
+
+// =============================================================================
+// PlenorHub Admin Placeholder Screens
+// These will be replaced with proper screens in future updates
+// =============================================================================
+
+class _AdminDashboardPlaceholder extends StatelessWidget {
+  const _AdminDashboardPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return const _PlaceholderScreen(
+      icon: Icons.dashboard,
+      title: 'PlenorHub Dashboard',
+      description: 'Platform-wide statistics and metrics will be shown here.',
+    );
+  }
+}
+
+class _AdminMerchantsPlaceholder extends StatelessWidget {
+  const _AdminMerchantsPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return const _PlaceholderScreen(
+      icon: Icons.store,
+      title: 'Merchant Management',
+      description: 'View and manage all merchants on the platform.',
+    );
+  }
+}
+
+class _AdminApplicationsPlaceholder extends StatelessWidget {
+  const _AdminApplicationsPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return const _PlaceholderScreen(
+      icon: Icons.pending_actions,
+      title: 'Applications',
+      description: 'Review and approve merchant applications.',
+    );
+  }
+}
+
+class _AdminShippingPlaceholder extends StatelessWidget {
+  const _AdminShippingPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return const _PlaceholderScreen(
+      icon: Icons.local_shipping,
+      title: 'Shipping Settings',
+      description: 'Configure shipping carriers and options.',
+    );
+  }
+}
+
+class _PlaceholderScreen extends StatelessWidget {
+  const _PlaceholderScreen({
+    required this.icon,
+    required this.title,
+    required this.description,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: MerchantColors.primaryTeal.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                size: 64,
+                color: MerchantColors.primaryTeal,
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 48),
+              child: Text(
+                description,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: isDark
+                      ? MerchantColors.darkTextSecondary
+                      : MerchantColors.lightTextSecondary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 32),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: MerchantColors.primaryTeal.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                'Coming Soon',
+                style: TextStyle(
+                  color: MerchantColors.primaryTeal,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
