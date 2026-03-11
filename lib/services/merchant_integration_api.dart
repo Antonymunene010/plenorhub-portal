@@ -1,0 +1,107 @@
+import 'merchant_api_client.dart';
+
+class MerchantIntegrationApi {
+  MerchantIntegrationApi(this._client);
+
+  final MerchantApiClient _client;
+
+  Future<String?> initiateShopifyAuth(String shopDomain) async {
+    final response = await _client.postJson('${_client.merchantPath}/shopify/auth/init', body: {
+      'shop_domain': shopDomain,
+    });
+    return response['auth_url'] as String?;
+  }
+
+  Future<Map<String, dynamic>> getShopifyStatus() async {
+    return _client.getJson('${_client.merchantPath}/shopify/status');
+  }
+
+  Future<Map<String, dynamic>> importFromShopify({bool preview = true}) async {
+    return _client.postJson('/merchant/import/shopify', body: {
+      'type': 'products',
+      'preview': preview,
+    });
+  }
+
+  Future<void> disconnectShopify() async {
+    await _client.postJson('${_client.merchantPath}/shopify/disconnect');
+  }
+
+  Future<Map<String, dynamic>> getWixStatus() async {
+    return _client.getJson('${_client.merchantPath}/wix/status');
+  }
+
+  Future<String?> initiateWixAuth() async {
+    final response = await _client.postJson('${_client.merchantPath}/wix/auth/init');
+    return response['auth_url'] as String?;
+  }
+
+  Future<Map<String, dynamic>> importFromWix({bool preview = true, String type = 'products'}) async {
+    return _client.postJson('/merchant/import/wix', body: {
+      'type': type,
+      'preview': preview,
+    });
+  }
+
+  Future<void> disconnectWix() async {
+    await _client.postJson('${_client.merchantPath}/wix/disconnect');
+  }
+
+  Future<Map<String, dynamic>> importSelectedProducts({
+    required String platform,
+    required List<String> productIds,
+  }) async {
+    return _client.postJson('/merchant/import/$platform', body: {
+      'type': 'products',
+      'preview': false,
+      'product_ids': productIds,
+    });
+  }
+
+  Future<void> deleteAccount(String password) async {
+    await _client.postJson('/merchant/account', body: {
+      'confirmation': 'DELETE',
+      'password': password,
+      '_method': 'DELETE',
+    });
+  }
+
+  Future<Map<String, dynamic>> exportProduct(
+    int productId, {
+    required String platform,
+    bool publish = true,
+  }) async {
+    return _client.postJson('/merchant/products/$productId/export', body: {
+      'platform': platform,
+      'publish': publish,
+    });
+  }
+
+  Future<Map<String, dynamic>> exportProductsBulk({
+    required List<int> productIds,
+    required String platform,
+    bool publish = true,
+  }) async {
+    return _client.postJson('/merchant/products/export/bulk', body: {
+      'product_ids': productIds,
+      'platform': platform,
+      'publish': publish,
+    });
+  }
+
+  Future<Map<String, dynamic>> getSyncStatus({String? platform}) async {
+    return _client.getJson(
+      '/merchant/products/sync-status',
+      queryParams: platform != null ? {'platform': platform} : null,
+    );
+  }
+
+  Future<Map<String, dynamic>> resyncProduct(
+    int productId, {
+    required String platform,
+  }) async {
+    return _client.postJson('/merchant/products/$productId/resync', body: {
+      'platform': platform,
+    });
+  }
+}

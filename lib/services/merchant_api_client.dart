@@ -1,0 +1,214 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+
+import '../config/api_config.dart';
+import 'merchant_auth_service.dart';
+
+class MultipartBinary {
+  const MultipartBinary({
+    required this.fieldName,
+    required this.bytes,
+    required this.filename,
+  });
+
+  final String fieldName;
+  final List<int> bytes;
+  final String filename;
+}
+
+class MerchantApiClient {
+  MerchantApiClient({MerchantAuthService? authService})
+      : _authService = authService ?? MerchantAuthService();
+
+  final MerchantAuthService _authService;
+
+  int get merchantId {
+    final id = _authService.merchantId;
+    if (id == null) {
+      throw Exception('Not authenticated');
+    }
+    return id;
+  }
+
+  String get merchantPath => '/kmall/merchant/$merchantId';
+
+  Map<String, String> get jsonHeaders => {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        if (_authService.currentSession != null)
+          'Authorization': 'Bearer ${_authService.currentSession!.token}',
+      };
+
+  Future<Map<String, dynamic>> getJson(String path, {Map<String, String>? queryParams}) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}$path').replace(queryParameters: queryParams);
+    final response = await http.get(uri, headers: jsonHeaders).timeout(const Duration(seconds: 30));
+    return _handleJsonResponse(response);
+  }
+
+  Future<Map<String, dynamic>> postJson(String path, {Map<String, dynamic>? body}) async {
+    final response = await http
+        .post(
+          Uri.parse('${ApiConfig.baseUrl}$path'),
+          headers: jsonHeaders,
+          body: body != null ? jsonEncode(body) : null,
+        )
+        .timeout(const Duration(seconds: 30));
+    return _handleJsonResponse(response);
+  }
+
+  Future<Map<String, dynamic>> putJson(String path, {Map<String, dynamic>? body}) async {
+    final response = await http
+        .put(
+          Uri.parse('${ApiConfig.baseUrl}$path'),
+          headers: jsonHeaders,
+          body: body != null ? jsonEncode(body) : null,
+        )
+        .timeout(const Duration(seconds: 30));
+    return _handleJsonResponse(response);
+  }
+
+  Future<Map<String, dynamic>> deleteJson(String path) async {
+    final response = await http
+        .delete(Uri.parse('${ApiConfig.baseUrl}$path'), headers: jsonHeaders)
+        .timeout(const Duration(seconds: 30));
+    return _handleJsonResponse(response);
+  }
+
+  Future<Map<String, dynamic>> sendMultipart(
+    String path, {
+    String method = 'POST',
+    Map<String, String>? fields,
+    List<MultipartBinary> files = const [],
+    Duration timeout = const Duration(seconds: 60),
+  }) async {
+    final token = _authService.currentSession?.token;
+    if (token == null || token.isEmpty) {
+      throw Exception('Not authenticated');
+    }
+
+    final request = http.MultipartRequest(method, Uri.parse('${ApiConfig.baseUrl}$path'));
+    request.headers['Authorization'] = 'Bearer $token';
+    request.headers['Accept'] = 'application/json';
+
+    if (fields != null) {
+      request.fields.addAll(fields);
+    }
+
+    for (final file in files) {
+      request.files.add(http.MultipartFile.fromBytes(
+        file.fieldName,
+        file.bytes,
+        filename: file.filename,
+        contentType: MediaType.parse(inferContentType(file.filename)),
+      ));
+    }
+
+    final streamed = await request.send().timeout(timeout);
+    final response = await http.Response.fromStream(streamed);
+    return _handleJsonResponse(response);
+  }
+
+  List<Map<String, dynamic>> extractList(
+    Map<String, dynamic> response, {
+    String primaryKey = 'data',
+    String? fallbackKey,
+  }) {
+    final primary = response[primaryKey];
+    if (primary is List) {
+      return primary.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    if (primary is Map && primary['data'] is List) {
+      return (primary['data'] as List)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    if (fallbackKey != null && response[fallbackKey] is List) {
+      return (response[fallbackKey] as List)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    return [];
+  }
+
+  Map<String, dynamic> extractMap(
+    Map<String, dynamic> response, {
+    String primaryKey = 'data',
+    String? fallbackKey,
+  }) {
+    final primary = response[primaryKey];
+    if (primary is Map<String, dynamic>) {
+      return primary;
+    }
+    if (primary is Map) {
+      return Map<String, dynamic>.from(primary);
+    }
+    if (fallbackKey != null && response[fallbackKey] is Map) {
+      return Map<String, dynamic>.from(response[fallbackKey] as Map);
+    }
+    return response;
+  }
+
+  String inferContentType(String filename) {
+    final extension = filename.split('.').last.toLowerCase();
+    return switch (extension) {
+      'jpg' || 'jpeg' => 'image/jpeg',
+      'png' => 'image/png',
+      'gif' => 'image/gif',
+      'webp' => 'image/webp',
+      _ => 'application/octet-stream',
+    };
+  }
+
+  Future<Map<String, dynamic>> _handleJsonResponse(http.Response response) async {
+    if (response.statusCode == 401) {
+      await _authService.handleAuthFailure();
+      throw Exception('Session expired');
+    }
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(_extractErrorMessage(response));
+    }
+
+    if (response.body.isEmpty) {
+      return {};
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is Map<String, dynamic>) {
+      return decoded;
+    }
+    if (decoded is Map) {
+      return Map<String, dynamic>.from(decoded);
+    }
+
+    debugPrint('[MerchantApiClient] Unexpected response body: ${response.body}');
+    return {};
+  }
+
+  String _extractErrorMessage(http.Response response) {
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        return decoded['message'] as String? ??
+            decoded['error_description'] as String? ??
+            'Request failed: ${response.statusCode}';
+      }
+      if (decoded is Map) {
+        final mapped = Map<String, dynamic>.from(decoded);
+        return mapped['message'] as String? ??
+            mapped['error_description'] as String? ??
+            'Request failed: ${response.statusCode}';
+      }
+    } catch (_) {
+      if (response.body.isNotEmpty) {
+        return 'Request failed: ${response.statusCode}';
+      }
+    }
+    return 'Request failed: ${response.statusCode}';
+  }
+}

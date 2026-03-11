@@ -17,6 +17,7 @@ dependencies:
   http: ^1.1.0
   crypto: ^3.0.3
   http_parser: ^4.0.2
+  flutter_dotenv: ^5.1.0
   universal_html: ^2.2.4
   intl: ^0.20.2
   shared_preferences: ^2.2.2
@@ -32,5 +33,6 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - .env
     - assets/images/
     - l10n/

@@ -1,12 +1,11 @@
 import 'dart:convert';
-import 'dart:math';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
+import 'pkce_service.dart';
 
 /// Merchant authentication session (using same auth as admin but for merchants)
 class MerchantSession {
@@ -78,6 +77,7 @@ class MerchantSession {
 /// Service for merchant authentication (uses same auth endpoint as admin)
 class MerchantAuthService {
   static final MerchantAuthService _instance = MerchantAuthService._internal();
+  static const PkceService _pkceService = PkceService();
   factory MerchantAuthService() => _instance;
   MerchantAuthService._internal();
 
@@ -137,11 +137,10 @@ class MerchantAuthService {
     required String password,
   }) async {
     try {
-      final codeVerifier = _generateCodeVerifier();
-      final codeChallenge = _codeChallenge(codeVerifier);
+      final pkcePair = _pkceService.generatePair();
 
       final authorizeResponse = await http.post(
-        Uri.parse('${ApiConfig.serverBaseUrl}/kcc-id/authorize'),
+        Uri.parse('${ApiConfig.kccIdBaseUrl}/kcc-id/authorize'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -150,8 +149,8 @@ class MerchantAuthService {
           'identifier': email,
           'password': password,
           'client_id': ApiConfig.kccClientId,
-          'code_challenge': codeChallenge,
-          'code_challenge_method': 'S256',
+          'code_challenge': pkcePair.codeChallenge,
+          'code_challenge_method': pkcePair.method,
           'scope': 'openid profile email',
         }),
       ).timeout(
@@ -173,7 +172,7 @@ class MerchantAuthService {
       }
 
       final tokenResponse = await http.post(
-        Uri.parse('${ApiConfig.serverBaseUrl}/kcc-id/token'),
+        Uri.parse('${ApiConfig.kccIdBaseUrl}/kcc-id/token'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -182,7 +181,7 @@ class MerchantAuthService {
           'grant_type': 'authorization_code',
           'client_id': ApiConfig.kccClientId,
           'code': authCode,
-          'code_verifier': codeVerifier,
+          'code_verifier': pkcePair.codeVerifier,
         }),
       ).timeout(
         const Duration(seconds: 30),
@@ -351,16 +350,5 @@ class MerchantAuthService {
     }
     
     await clearSession();
-  }
-
-  String _generateCodeVerifier() {
-    final random = Random.secure();
-    final bytes = List<int>.generate(32, (_) => random.nextInt(256));
-    return base64UrlEncode(bytes).replaceAll('=', '');
-  }
-
-  String _codeChallenge(String verifier) {
-    final hash = sha256.convert(utf8.encode(verifier)).bytes;
-    return base64UrlEncode(hash).replaceAll('=', '');
   }
 }

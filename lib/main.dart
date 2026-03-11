@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -13,6 +14,13 @@ import 'ui/shell/merchant_shell.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await dotenv.load(fileName: '.env');
+  } catch (_) {
+    try {
+      dotenv.testLoad(fileInput: '');
+    } catch (_) {}
+  }
   await SharedPreferences.getInstance();
   await SettingsService.instance.init();
   runApp(const KCoinMerchantApp());
