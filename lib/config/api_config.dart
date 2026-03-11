@@ -9,7 +9,7 @@ class ApiConfig {
   static const String _envServerUrl = String.fromEnvironment('API_SERVER_URL');
   static const String _envKccIdBaseUrl = String.fromEnvironment('KCC_ID_BASE_URL');
   /// Production API URL
-  static const String productionUrl = 'https://kcc-backend-production.up.railway.app/api/v1';
+  static const String productionUrl = 'https://plenorhub-production.up.railway.app/api/v1';
   
   /// Local development URL
   static const String localUrl = 'http://localhost:8000/api/v1';
