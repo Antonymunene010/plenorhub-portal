@@ -8,113 +8,60 @@ class ApiConfig {
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const String _envServerUrl = String.fromEnvironment('API_SERVER_URL');
   static const String _envKccIdBaseUrl = String.fromEnvironment('KCC_ID_BASE_URL');
-  /// Production API URL
+
   static const String productionUrl = 'https://plenorhub-production.up.railway.app/api/v1';
-  
-  /// Local development URL
   static const String localUrl = 'http://localhost:8000/api/v1';
+
+  // KCC ID is a SEPARATE service — always kccid-production, never plenorhub
+  static const String _prodKccIdUrl = 'https://kccid-production.up.railway.app';
+  static const String _localKccIdUrl = 'http://localhost:8050';
 
   static String? _envValue(String key) {
     try {
       final value = dotenv.env[key];
-      if (value != null && value.isNotEmpty) {
-        return value;
-      }
-    } catch (_) {
-    }
-
+      if (value != null && value.isNotEmpty) return value;
+    } catch (_) {}
     return null;
   }
-  
-  /// API Base URL - uses local URL for debug, production for release
+
+  /// API Base URL
   static String get baseUrl {
-    final appSpecificDotenvValue = _envValue('PLENORHUB_API_BASE_URL');
-    if (appSpecificDotenvValue != null) {
-      return appSpecificDotenvValue;
-    }
-
-    final dotenvValue = _envValue('API_BASE_URL');
-    if (dotenvValue != null) {
-      return dotenvValue;
-    }
-
-    // Check compile-time environment variable first
-    if (_envPlenorhubBaseUrl.isNotEmpty) {
-      return _envPlenorhubBaseUrl;
-    }
-
-    if (_envBaseUrl.isNotEmpty) {
-      return _envBaseUrl;
-    }
-    
-    // For debug builds, use local server
-    if (kDebugMode) {
-      return localUrl;
-    }
-    
-    // For release builds, use production
-    return productionUrl;
+    final v = _envValue('PLENORHUB_API_BASE_URL') ??
+        _envValue('API_BASE_URL');
+    if (v != null) return v;
+    if (_envPlenorhubBaseUrl.isNotEmpty) return _envPlenorhubBaseUrl;
+    if (_envBaseUrl.isNotEmpty) return _envBaseUrl;
+    return kDebugMode ? localUrl : productionUrl;
   }
 
-  /// Root server URL without the /api suffix (used for assets)
+  /// Root server URL without the /api suffix
   static String get serverBaseUrl {
-    final appSpecificDotenvValue = _envValue('PLENORHUB_SERVER_URL');
-    if (appSpecificDotenvValue != null) {
-      return appSpecificDotenvValue;
-    }
-
-    final dotenvValue = _envValue('API_SERVER_URL');
-    if (dotenvValue != null) {
-      return dotenvValue;
-    }
-
-    if (_envPlenorhubServerUrl.isNotEmpty) {
-      return _envPlenorhubServerUrl;
-    }
-
-    if (_envServerUrl.isNotEmpty) {
-      return _envServerUrl;
-    }
-
+    final v = _envValue('PLENORHUB_SERVER_URL') ??
+        _envValue('API_SERVER_URL');
+    if (v != null) return v;
+    if (_envPlenorhubServerUrl.isNotEmpty) return _envPlenorhubServerUrl;
+    if (_envServerUrl.isNotEmpty) return _envServerUrl;
     final url = baseUrl;
-    if (url.endsWith('/api/v1')) {
-      return url.substring(0, url.length - 7);
-    }
-    if (url.endsWith('/api')) {
-      return url.substring(0, url.length - 4);
-    }
+    if (url.endsWith('/api/v1')) return url.substring(0, url.length - 7);
+    if (url.endsWith('/api')) return url.substring(0, url.length - 4);
     return url;
   }
 
+  /// KCC ID base URL — always points to the kccid service, NEVER to plenorhub
   static String get kccIdBaseUrl {
-    final appSpecificDotenvValue = _envValue('PLENORHUB_KCC_ID_BASE_URL');
-    if (appSpecificDotenvValue != null) {
-      return appSpecificDotenvValue;
-    }
-
-    final dotenvValue = _envValue('KCC_ID_BASE_URL');
-    if (dotenvValue != null) {
-      return dotenvValue;
-    }
-
-    if (_envPlenorhubKccIdBaseUrl.isNotEmpty) {
-      return _envPlenorhubKccIdBaseUrl;
-    }
-
-    if (_envKccIdBaseUrl.isNotEmpty) {
-      return _envKccIdBaseUrl;
-    }
-
-    return serverBaseUrl;
+    final v = _envValue('PLENORHUB_KCC_ID_BASE_URL') ??
+        _envValue('KCC_ID_BASE_URL');
+    if (v != null) return v;
+    if (_envPlenorhubKccIdBaseUrl.isNotEmpty) return _envPlenorhubKccIdBaseUrl;
+    if (_envKccIdBaseUrl.isNotEmpty) return _envKccIdBaseUrl;
+    // Hardcoded fallback — kccid is separate from plenorhub
+    return kDebugMode ? _localKccIdUrl : _prodKccIdUrl;
   }
 
   /// KCC ID OAuth client id for PKCE flows
   static String get kccClientId {
-    final dotenvValue = _envValue('KCC_CLIENT_ID');
-    if (dotenvValue != null) {
-      return dotenvValue;
-    }
-
+    final v = _envValue('KCC_CLIENT_ID');
+    if (v != null) return v;
     return const String.fromEnvironment('KCC_CLIENT_ID', defaultValue: 'bigk_merchant');
   }
 }
