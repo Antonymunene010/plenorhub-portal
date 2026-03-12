@@ -14,10 +14,13 @@ class AdminApi {
 
   Map<String, String> get _headers {
     final session = _authService.currentSession;
+    final token = session?.token;
+    // Validate token format (JWT has 3 parts separated by dots)
+    final isValidToken = token != null && token.split('.').length == 3;
     return {
       'Accept': 'application/json',
       'Content-Type': 'application/json',
-      if (session != null) 'Authorization': 'Bearer ${session.token}',
+      if (isValidToken) 'Authorization': 'Bearer $token',
     };
   }
 
@@ -183,8 +186,13 @@ class AdminApi {
         if (category != null) 'category': category,
       }),
     );
+    if (response.statusCode == 401) {
+      await _authService.handleAuthFailure();
+      throw Exception('Session expired. Please log in again.');
+    }
     if (response.statusCode != 200) {
-      throw Exception('Failed to approve application: ${response.statusCode}');
+      final body = jsonDecode(response.body);
+      throw Exception(body['message'] ?? 'Failed to approve application: ${response.statusCode}');
     }
   }
 
@@ -194,8 +202,13 @@ class AdminApi {
       headers: _headers,
       body: jsonEncode({'reason': reason}),
     );
+    if (response.statusCode == 401) {
+      await _authService.handleAuthFailure();
+      throw Exception('Session expired. Please log in again.');
+    }
     if (response.statusCode != 200) {
-      throw Exception('Failed to reject application: ${response.statusCode}');
+      final body = jsonDecode(response.body);
+      throw Exception(body['message'] ?? 'Failed to reject application: ${response.statusCode}');
     }
   }
 
