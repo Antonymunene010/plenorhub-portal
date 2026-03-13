@@ -113,9 +113,16 @@ class MerchantAuthService {
       final prefs = await SharedPreferences.getInstance();
       final sessionJson = prefs.getString(_sessionKey);
       
-      if (sessionJson == null) return null;
+      if (sessionJson == null || sessionJson.isEmpty) return null;
       
-      final session = MerchantSession.fromJson(jsonDecode(sessionJson));
+      final decoded = jsonDecode(sessionJson);
+      if (decoded == null || decoded is! Map<String, dynamic>) {
+        debugPrint('[MerchantAuth] Invalid session data format, clearing');
+        await clearSession();
+        return null;
+      }
+      
+      final session = MerchantSession.fromJson(decoded);
       
       if (session.isExpired) {
         await clearSession();
@@ -127,6 +134,8 @@ class MerchantAuthService {
       return session;
     } catch (e) {
       debugPrint('[MerchantAuth] Failed to load session: $e');
+      // Clear corrupted session data
+      await clearSession();
       return null;
     }
   }
