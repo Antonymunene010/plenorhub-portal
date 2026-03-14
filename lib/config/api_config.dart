@@ -12,9 +12,9 @@ class ApiConfig {
   static const String productionUrl = 'https://plenorhub-production.up.railway.app/api/v1';
   static const String localUrl = 'http://localhost:8000/api/v1';
 
-  // For PlenorHub merchant portal, KCC ID auth uses PlenorHub's own backend
-  static const String _prodKccIdUrl = 'https://plenorhub-production.up.railway.app/api/v1';
-  static const String _localKccIdUrl = 'http://localhost:8000/api/v1';
+  // KCC ID is a standalone identity service and should not default to PlenorHub
+  static const String _prodKccIdUrl = 'https://kccid-production.up.railway.app';
+  static const String _localKccIdUrl = 'http://localhost:8050';
 
   static String? _envValue(String key) {
     try {
@@ -47,14 +47,14 @@ class ApiConfig {
     return url;
   }
 
-  /// KCC ID base URL — for merchant portal, uses PlenorHub's own backend
+  /// KCC ID base URL — always points to the standalone kccid service
   static String get kccIdBaseUrl {
     final v = _envValue('PLENORHUB_KCC_ID_BASE_URL') ??
         _envValue('KCC_ID_BASE_URL');
     if (v != null) return v;
     if (_envPlenorhubKccIdBaseUrl.isNotEmpty) return _envPlenorhubKccIdBaseUrl;
     if (_envKccIdBaseUrl.isNotEmpty) return _envKccIdBaseUrl;
-    // Merchant portal authenticates against PlenorHub's own KCC ID OAuth endpoints
+    // Merchant portal authenticates against the standalone KCC ID service
     return kDebugMode ? _localKccIdUrl : _prodKccIdUrl;
   }
 
