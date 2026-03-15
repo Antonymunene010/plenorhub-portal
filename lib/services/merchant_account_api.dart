@@ -50,7 +50,7 @@ class MerchantAccountApi {
   }
 
   Future<Map<String, dynamic>> fetchDashboard() async {
-    final response = await _client.getJson('/merchant/dashboard');
+    final response = await _client.getJson('${_client.merchantPath}/dashboard');
     return _client.extractMap(response);
   }
 
