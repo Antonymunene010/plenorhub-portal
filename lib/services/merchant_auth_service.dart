@@ -5,11 +5,12 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
-import 'pkce_service.dart';
 
 /// Merchant authentication session (using same auth as admin but for merchants)
 class MerchantSession {
   final String token;
+  final String? refreshToken;
+  final String? idToken;
   final String email;
   final String name;
   final String role; // merchant_admin or merchant_staff
@@ -21,6 +22,8 @@ class MerchantSession {
 
   MerchantSession({
     required this.token,
+    this.refreshToken,
+    this.idToken,
     required this.email,
     required this.name,
     required this.role,
@@ -51,6 +54,8 @@ class MerchantSession {
 
   Map<String, dynamic> toJson() => {
     'token': token,
+    'refreshToken': refreshToken,
+    'idToken': idToken,
     'email': email,
     'name': name,
     'role': role,
@@ -63,6 +68,8 @@ class MerchantSession {
 
   factory MerchantSession.fromJson(Map<String, dynamic> json) => MerchantSession(
     token: json['token'] as String,
+    refreshToken: json['refreshToken'] as String?,
+    idToken: json['idToken'] as String?,
     email: json['email'] as String,
     name: json['name'] as String,
     role: json['role'] as String,
@@ -74,15 +81,29 @@ class MerchantSession {
   );
 }
 
-/// Service for merchant authentication (uses same auth endpoint as admin)
+class KccIdTokens {
+  const KccIdTokens({
+    required this.accessToken,
+    this.refreshToken,
+    this.idToken,
+    required this.expiresAt,
+  });
+
+  final String accessToken;
+  final String? refreshToken;
+  final String? idToken;
+  final DateTime expiresAt;
+}
+
+/// Service for merchant authentication.
 class MerchantAuthService {
   static final MerchantAuthService _instance = MerchantAuthService._internal();
-  static const PkceService _pkceService = PkceService();
   factory MerchantAuthService() => _instance;
   MerchantAuthService._internal();
 
-  static const String _sessionKey = 'merchant_session';
-  
+  static const _sessionKey = 'merchant_session';
+  static const _defaultScope = 'openid profile email';
+
   MerchantSession? _currentSession;
   
   /// Callback for authentication failures
@@ -109,112 +130,43 @@ class MerchantAuthService {
 
   /// Load saved session
   Future<MerchantSession?> loadSession() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final sessionJson = prefs.getString(_sessionKey);
-      
-      if (sessionJson == null || sessionJson.isEmpty) return null;
-      
-      final decoded = jsonDecode(sessionJson);
-      if (decoded == null || decoded is! Map<String, dynamic>) {
-        debugPrint('[MerchantAuth] Invalid session data format, clearing');
-        await clearSession();
-        return null;
-      }
-      
-      final session = MerchantSession.fromJson(decoded);
-      
-      if (session.isExpired) {
-        await clearSession();
-        return null;
-      }
-      
-      _currentSession = session;
-      sessionNotifier.value = session;
-      return session;
-    } catch (e) {
-      debugPrint('[MerchantAuth] Failed to load session: $e');
-      // Clear corrupted session data
+    final prefs = await SharedPreferences.getInstance();
+    final rawSession = prefs.getString(_sessionKey);
+    if (rawSession == null || rawSession.isEmpty) {
+      _currentSession = null;
+      sessionNotifier.value = null;
+      return null;
+    }
+
+    final decoded = jsonDecode(rawSession) as Map<String, dynamic>;
+    final session = MerchantSession.fromJson(decoded);
+    if (session.isExpired) {
       await clearSession();
       return null;
     }
+
+    _currentSession = session;
+    sessionNotifier.value = session;
+    return session;
   }
 
-  /// Login with email and password via KCC ID PKCE flow.
+  /// Login with email and password via KCC ID.
   Future<MerchantSession> login({
     required String email,
     required String password,
   }) async {
     try {
-      final pkcePair = _pkceService.generatePair();
-
-      final authorizeResponse = await http.post(
-        Uri.parse('${ApiConfig.kccIdBaseUrl}/kcc-id/authorize'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode({
-          'identifier': email,
-          'password': password,
-          'client_id': ApiConfig.kccClientId,
-          'code_challenge': pkcePair.codeChallenge,
-          'code_challenge_method': pkcePair.method,
-          'scope': 'openid profile email',
-        }),
-      ).timeout(
-        const Duration(seconds: 30),
-        onTimeout: () {
-          throw Exception('Connection timed out. Please check your internet connection.');
-        },
+      final tokenResult = await _loginWithKccId(
+        identifier: email,
+        password: password,
       );
 
-      if (authorizeResponse.statusCode < 200 || authorizeResponse.statusCode >= 300) {
-        final error = jsonDecode(authorizeResponse.body);
-        throw Exception(error['message'] ?? error['error_description'] ?? 'Login failed');
-      }
-
-      final authorizeData = jsonDecode(authorizeResponse.body) as Map<String, dynamic>;
-      final authCode = authorizeData['code'] as String?;
-      if (authCode == null || authCode.isEmpty) {
-        throw Exception('Missing authorization code');
-      }
-
-      final tokenResponse = await http.post(
-        Uri.parse('${ApiConfig.kccIdBaseUrl}/kcc-id/token'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode({
-          'grant_type': 'authorization_code',
-          'client_id': ApiConfig.kccClientId,
-          'code': authCode,
-          'code_verifier': pkcePair.codeVerifier,
-        }),
-      ).timeout(
-        const Duration(seconds: 30),
-        onTimeout: () {
-          throw Exception('Connection timed out. Please check your internet connection.');
-        },
-      );
-
-      if (tokenResponse.statusCode < 200 || tokenResponse.statusCode >= 300) {
-        final error = jsonDecode(tokenResponse.body);
-        throw Exception(error['message'] ?? error['error_description'] ?? 'Login failed');
-      }
-
-      final tokenData = jsonDecode(tokenResponse.body) as Map<String, dynamic>;
-      final accessToken = tokenData['access_token'] as String?;
-      if (accessToken == null || accessToken.isEmpty) {
-        throw Exception('Missing access token');
-      }
-
+      // Fetch merchant profile from PlenorHub backend
       final meResponse = await http.get(
         Uri.parse('${ApiConfig.baseUrl}/merchant/me'),
         headers: {
           'Accept': 'application/json',
-          'Authorization': 'Bearer $accessToken',
+          'Authorization': 'Bearer ${tokenResult.accessToken}',
         },
       ).timeout(const Duration(seconds: 30));
 
@@ -241,13 +193,13 @@ class MerchantAuthService {
       final permissions = permsList?.map((e) => e.toString()).toList() ?? [];
 
       final session = MerchantSession(
-        token: accessToken,
+        token: tokenResult.accessToken,
+        refreshToken: tokenResult.refreshToken,
+        idToken: tokenResult.idToken,
         email: merchant['email'] as String? ?? email,
         name: merchant['name'] as String? ?? merchant['contact_person'] as String? ?? 'Merchant',
         role: merchant['role'] as String? ?? 'merchant_admin',
-        expiresAt: DateTime.now().add(
-          Duration(seconds: (tokenData['expires_in'] as int?) ?? (7 * 24 * 60 * 60)),
-        ),
+        expiresAt: tokenResult.expiresAt,
         merchantIds: merchantIds,
         permissions: permissions,
         logoUrl: merchant['logo_url'] as String?,
@@ -303,12 +255,6 @@ class MerchantAuthService {
     }
   }
 
-  /// Save session to storage
-  Future<void> _saveSession(MerchantSession session) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_sessionKey, jsonEncode(session.toJson()));
-  }
-
   /// Clear session
   Future<void> clearSession() async {
     final prefs = await SharedPreferences.getInstance();
@@ -326,6 +272,8 @@ class MerchantAuthService {
     
     final updatedSession = MerchantSession(
       token: _currentSession!.token,
+      refreshToken: _currentSession!.refreshToken,
+      idToken: _currentSession!.idToken,
       email: _currentSession!.email,
       name: name ?? _currentSession!.name,
       role: _currentSession!.role,
@@ -359,5 +307,62 @@ class MerchantAuthService {
     }
     
     await clearSession();
+  }
+
+  Future<void> _saveSession(MerchantSession session) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_sessionKey, jsonEncode(session.toJson()));
+  }
+
+  Future<KccIdTokens> _loginWithKccId({
+    required String identifier,
+    required String password,
+  }) async {
+    final response = await http.post(
+      Uri.parse('${ApiConfig.kccIdBaseUrl}/kcc-id/login'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: jsonEncode({
+        'identifier': identifier,
+        'password': password,
+        'client_id': ApiConfig.kccClientId,
+        'scope': _defaultScope,
+      }),
+    ).timeout(const Duration(seconds: 30));
+
+    final responseBody = response.body.isNotEmpty
+        ? jsonDecode(response.body) as Map<String, dynamic>
+        : <String, dynamic>{};
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(
+        responseBody['message'] ??
+            responseBody['error_description'] ??
+            responseBody['error'] ??
+            'Login failed',
+      );
+    }
+
+    return _parseTokenResponse(responseBody);
+  }
+
+  KccIdTokens _parseTokenResponse(Map<String, dynamic> response) {
+    final accessToken = response['access_token'] as String?;
+    final refreshToken = response['refresh_token'] as String?;
+    final idToken = response['id_token'] as String?;
+    final expiresIn = response['expires_in'] as int?;
+
+    if (accessToken == null || accessToken.isEmpty) {
+      throw Exception('Invalid token response');
+    }
+
+    return KccIdTokens(
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+      idToken: idToken,
+      expiresAt: DateTime.now().add(Duration(seconds: expiresIn ?? 3600)),
+    );
   }
 }
