@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../config/api_config.dart';
 import '../../services/localization_service.dart';
 import '../../services/merchant_auth_service.dart';
 import '../../services/settings_service.dart';
@@ -46,6 +47,9 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
       final session = await _authService.login(
         email: _emailController.text.trim(),
         password: _passwordController.text,
+        clientId: _isAdminLogin
+            ? ApiConfig.adminKccClientId
+            : ApiConfig.merchantKccClientId,
       );
 
       // Validate that the returned role matches the selected login mode

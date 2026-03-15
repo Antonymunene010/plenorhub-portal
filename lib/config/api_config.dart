@@ -60,6 +60,29 @@ class ApiConfig {
 
   /// KCC ID OAuth client id for PKCE flows
   static String get kccClientId {
+    return merchantKccClientId;
+  }
+
+  static String get merchantKccClientId {
+    final v = _envValue('PLENORHUB_MERCHANT_KCC_CLIENT_ID') ??
+        _envValue('KCC_CLIENT_ID');
+    if (v != null) return v;
+    return const String.fromEnvironment(
+      'PLENORHUB_MERCHANT_KCC_CLIENT_ID',
+      defaultValue: 'bigk_merchant',
+    );
+  }
+
+  static String get adminKccClientId {
+    final v = _envValue('PLENORHUB_ADMIN_KCC_CLIENT_ID');
+    if (v != null) return v;
+    return const String.fromEnvironment(
+      'PLENORHUB_ADMIN_KCC_CLIENT_ID',
+      defaultValue: 'plenorhub_admin',
+    );
+  }
+
+  static String get legacyKccClientId {
     final v = _envValue('KCC_CLIENT_ID');
     if (v != null) return v;
     return const String.fromEnvironment('KCC_CLIENT_ID', defaultValue: 'bigk_merchant');

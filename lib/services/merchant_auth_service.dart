@@ -154,11 +154,13 @@ class MerchantAuthService {
   Future<MerchantSession> login({
     required String email,
     required String password,
+    String? clientId,
   }) async {
     try {
       final tokenResult = await _loginWithKccId(
         identifier: email,
         password: password,
+        clientId: clientId ?? ApiConfig.merchantKccClientId,
       );
 
       // Fetch merchant profile from PlenorHub backend
@@ -317,6 +319,7 @@ class MerchantAuthService {
   Future<KccIdTokens> _loginWithKccId({
     required String identifier,
     required String password,
+    required String clientId,
   }) async {
     final response = await http.post(
       Uri.parse('${ApiConfig.kccIdBaseUrl}/kcc-id/login'),
@@ -327,7 +330,7 @@ class MerchantAuthService {
       body: jsonEncode({
         'identifier': identifier,
         'password': password,
-        'client_id': ApiConfig.kccClientId,
+        'client_id': clientId,
         'scope': _defaultScope,
       }),
     ).timeout(const Duration(seconds: 30));
