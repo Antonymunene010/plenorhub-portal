@@ -1233,9 +1233,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                 final result = platform == 'shopify'
                     ? await _api.importFromShopify(preview: true)
                     : await _api.importFromWix(preview: true);
-                
-                debugPrint('[$platformName Preview] Response: $result');
-                
+
                 final productList = (result['products'] as List<dynamic>?) ?? [];
                 if (dialogContext.mounted) {
                   setDialogState(() {
