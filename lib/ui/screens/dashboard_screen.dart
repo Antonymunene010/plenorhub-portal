@@ -7,25 +7,26 @@ import '../../theme/merchant_theme.dart';
 
 class MerchantDashboardScreen extends StatefulWidget {
   const MerchantDashboardScreen({
-    super.key, 
+    super.key,
     this.onViewAllOrders,
     this.onViewOrdersByStatus,
   });
-  
+
   final VoidCallback? onViewAllOrders;
   final void Function(String status)? onViewOrdersByStatus;
 
   @override
-  State<MerchantDashboardScreen> createState() => _MerchantDashboardScreenState();
+  State<MerchantDashboardScreen> createState() =>
+      _MerchantDashboardScreenState();
 }
 
 class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
   final _api = MerchantApi.instance;
   final _authService = MerchantAuthService();
-  
+
   bool _isLoading = true;
   String? _error;
-  
+
   int _productCount = 0;
   int _orderCount = 0;
   int _pendingOrders = 0;
@@ -54,7 +55,7 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
     if (!_authService.isAuthenticated || _authService.merchantId == null) {
       // Wait briefly for session to be ready
       await Future.delayed(const Duration(milliseconds: 100));
-      
+
       // Recheck after delay - if still not ready, show error
       if (!_authService.isAuthenticated || _authService.merchantId == null) {
         if (mounted) {
@@ -69,29 +70,32 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
 
     try {
       final data = await _api.fetchDashboardOverview();
-      
+
       // Check if widget is still mounted before updating state
       if (!mounted) return;
-      
-      // Debug: print the raw data
-      debugPrint('[Dashboard] Received data keys: ${data.keys.toList()}');
-      debugPrint('[Dashboard] Stats: ${data['stats']}');
-      debugPrint('[Dashboard] Orders by status: ${data['orders_by_status']}');
-      
+
       // API returns stats nested under 'stats' key
       final stats = data['stats'] as Map<String, dynamic>? ?? {};
-      
+
       setState(() {
-        _productCount = _toInt(stats['total_products']) ?? _toInt(stats['active_products']) ?? 0;
+        _productCount =
+            _toInt(stats['total_products']) ??
+            _toInt(stats['active_products']) ??
+            0;
         _orderCount = _toInt(stats['total_orders']) ?? 0;
         _pendingOrders = _toInt(stats['pending_orders']) ?? 0;
         _revenue = _toDouble(stats['total_revenue']) ?? 0;
-        _balance = _toDouble(stats['balance']) ?? _toDouble(stats['total_revenue']) ?? 0;
+        _balance =
+            _toDouble(stats['balance']) ??
+            _toDouble(stats['total_revenue']) ??
+            0;
         _merchantCurrency = data['merchant_currency']?.toString() ?? 'USD';
-        _recentOrders = (data['recent_orders'] as List<dynamic>?)
-            ?.whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList() ?? [];
+        _recentOrders =
+            (data['recent_orders'] as List<dynamic>?)
+                ?.whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList() ??
+            [];
         _ordersByStatus = data['orders_by_status'] is Map
             ? Map<String, dynamic>.from(data['orders_by_status'] as Map)
             : {};
@@ -118,7 +122,7 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
           valueListenable: _authService.sessionNotifier,
           builder: (context, session, _) {
             final currentSession = session ?? _authService.currentSession;
-            
+
             return Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
@@ -134,13 +138,19 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                     child: CircleAvatar(
                       radius: 32,
                       backgroundColor: Colors.white24,
-                      backgroundImage: currentSession?.logoUrl != null 
-                          ? NetworkImage(currentSession!.logoUrl!) 
+                      backgroundImage: currentSession?.logoUrl != null
+                          ? NetworkImage(currentSession!.logoUrl!)
                           : null,
                       child: currentSession?.logoUrl == null
                           ? Text(
-                              (currentSession?.name ?? 'M').substring(0, 1).toUpperCase(),
-                              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
+                              (currentSession?.name ?? 'M')
+                                  .substring(0, 1)
+                                  .toUpperCase(),
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
                             )
                           : null,
                     ),
@@ -152,12 +162,18 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                       children: [
                         Text(
                           '${context.tr('welcome_back')}, ${currentSession?.name ?? 'Merchant'}!',
-                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           context.tr('manage_products_sales'),
-                          style: TextStyle(color: Colors.white.withValues(alpha: 0.8)),
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.8),
+                          ),
                         ),
                       ],
                     ),
@@ -166,14 +182,17 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                     const SizedBox(
                       width: 24,
                       height: 24,
-                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
                     ),
                 ],
               ),
             );
           },
         ),
-        
+
         // Scrollable content below
         Expanded(
           child: RefreshIndicator(
@@ -192,13 +211,25 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                       decoration: BoxDecoration(
                         color: MerchantColors.error.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: MerchantColors.error.withValues(alpha: 0.3)),
+                        border: Border.all(
+                          color: MerchantColors.error.withValues(alpha: 0.3),
+                        ),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.error_outline, color: MerchantColors.error),
+                          const Icon(
+                            Icons.error_outline,
+                            color: MerchantColors.error,
+                          ),
                           const SizedBox(width: 12),
-                          Expanded(child: Text(_error!, style: const TextStyle(color: MerchantColors.error))),
+                          Expanded(
+                            child: Text(
+                              _error!,
+                              style: const TextStyle(
+                                color: MerchantColors.error,
+                              ),
+                            ),
+                          ),
                           TextButton(
                             onPressed: _loadDashboard,
                             child: Text(context.tr('retry')),
@@ -210,169 +241,188 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                   // Stats cards
                   LayoutBuilder(
                     builder: (context, constraints) {
-                // Use 5 columns on wide screens, 2 on narrow
-                final cardWidth = constraints.maxWidth > 900 
-                    ? (constraints.maxWidth - 64) / 5 
-                    : constraints.maxWidth > 600 
-                        ? (constraints.maxWidth - 32) / 3
-                        : (constraints.maxWidth - 16) / 2;
-                return Wrap(
-                  spacing: 16,
-                  runSpacing: 16,
-                  children: [
-                    _StatCard(
-                      icon: Icons.inventory_2,
-                      labelKey: 'products',
-                      value: _productCount.toString(),
-                      color: MerchantColors.primaryTeal,
-                      isDark: isDark,
-                      width: cardWidth,
-                    ),
-                    _StatCard(
-                      icon: Icons.shopping_cart,
-                      labelKey: 'total_orders',
-                      value: _orderCount.toString(),
-                      color: MerchantColors.info,
-                      isDark: isDark,
-                      width: cardWidth,
-                    ),
-                    _StatCard(
-                      icon: Icons.attach_money,
-                      labelKey: 'revenue',
-                      value: '${_currencySymbol()}${_revenue.toStringAsFixed(2)}',
-                      color: MerchantColors.accentOrange,
-                      isDark: isDark,
-                      width: cardWidth,
-                    ),
-                    _StatCard(
-                      icon: Icons.pending_actions,
-                      labelKey: 'pending',
-                      value: _pendingOrders.toString(),
-                      color: MerchantColors.warning,
-                      isDark: isDark,
-                      width: cardWidth,
-                    ),
-                    _StatCard(
-                      icon: Icons.account_balance_wallet,
-                      labelKey: 'balance',
-                      value: '${_currencySymbol()}${_balance.toStringAsFixed(2)}',
-                      color: MerchantColors.success,
-                      isDark: isDark,
-                      width: cardWidth,
-                    ),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 32),
-
-            // Order Management Section
-            Text(
-              context.tr('order_management'),
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                _MiniStatCard(
-                  labelKey: 'pending_status',
-                  value: (_ordersByStatus['pending']?.toString() ?? '0'),
-                  color: Colors.grey,
-                  isDark: isDark,
-                  onTap: () => widget.onViewOrdersByStatus?.call('pending'),
-                ),
-                _MiniStatCard(
-                  labelKey: 'confirmed',
-                  value: (_ordersByStatus['confirmed']?.toString() ?? '0'),
-                  color: MerchantColors.primaryTeal,
-                  isDark: isDark,
-                  onTap: () => widget.onViewOrdersByStatus?.call('confirmed'),
-                ),
-                _MiniStatCard(
-                  labelKey: 'processing',
-                  value: (_ordersByStatus['processing']?.toString() ?? '0'),
-                  color: MerchantColors.warning,
-                  isDark: isDark,
-                  onTap: () => widget.onViewOrdersByStatus?.call('processing'),
-                ),
-                _MiniStatCard(
-                  labelKey: 'dispatched',
-                  value: (_ordersByStatus['dispatched']?.toString() ?? '0'),
-                  color: MerchantColors.info,
-                  isDark: isDark,
-                  onTap: () => widget.onViewOrdersByStatus?.call('dispatched'),
-                ),
-                _MiniStatCard(
-                  labelKey: 'delivered',
-                  value: (_ordersByStatus['delivered']?.toString() ?? '0'),
-                  color: MerchantColors.success,
-                  isDark: isDark,
-                  onTap: () => widget.onViewOrdersByStatus?.call('delivered'),
-                ),
-                _MiniStatCard(
-                  labelKey: 'cancelled',
-                  value: (_ordersByStatus['cancelled']?.toString() ?? '0'),
-                  color: MerchantColors.error,
-                  isDark: isDark,
-                  onTap: () => widget.onViewOrdersByStatus?.call('cancelled'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 32),
-
-            // Recent orders section
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  context.tr('recent_orders'),
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                      // Use 5 columns on wide screens, 2 on narrow
+                      final cardWidth = constraints.maxWidth > 900
+                          ? (constraints.maxWidth - 64) / 5
+                          : constraints.maxWidth > 600
+                          ? (constraints.maxWidth - 32) / 3
+                          : (constraints.maxWidth - 16) / 2;
+                      return Wrap(
+                        spacing: 16,
+                        runSpacing: 16,
+                        children: [
+                          _StatCard(
+                            icon: Icons.inventory_2,
+                            labelKey: 'products',
+                            value: _productCount.toString(),
+                            color: MerchantColors.primaryTeal,
+                            isDark: isDark,
+                            width: cardWidth,
+                          ),
+                          _StatCard(
+                            icon: Icons.shopping_cart,
+                            labelKey: 'total_orders',
+                            value: _orderCount.toString(),
+                            color: MerchantColors.info,
+                            isDark: isDark,
+                            width: cardWidth,
+                          ),
+                          _StatCard(
+                            icon: Icons.attach_money,
+                            labelKey: 'revenue',
+                            value:
+                                '${_currencySymbol()}${_revenue.toStringAsFixed(2)}',
+                            color: MerchantColors.accentOrange,
+                            isDark: isDark,
+                            width: cardWidth,
+                          ),
+                          _StatCard(
+                            icon: Icons.pending_actions,
+                            labelKey: 'pending',
+                            value: _pendingOrders.toString(),
+                            color: MerchantColors.warning,
+                            isDark: isDark,
+                            width: cardWidth,
+                          ),
+                          _StatCard(
+                            icon: Icons.account_balance_wallet,
+                            labelKey: 'balance',
+                            value:
+                                '${_currencySymbol()}${_balance.toStringAsFixed(2)}',
+                            color: MerchantColors.success,
+                            isDark: isDark,
+                            width: cardWidth,
+                          ),
+                        ],
+                      );
+                    },
                   ),
-                ),
-                TextButton.icon(
-                  onPressed: widget.onViewAllOrders,
-                  icon: const Icon(Icons.arrow_forward, size: 18),
-                  label: Text(context.tr('view_all')),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
+                  const SizedBox(height: 32),
 
-            if (_recentOrders.isEmpty && !_isLoading)
-              Container(
-                padding: const EdgeInsets.all(48),
-                alignment: Alignment.center,
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.inbox_outlined,
-                      size: 64,
-                      color: isDark ? Colors.white24 : Colors.black12,
+                  // Order Management Section
+                  Text(
+                    context.tr('order_management'),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: isDark
+                          ? Colors.white
+                          : MerchantColors.lightTextPrimary,
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      context.tr('no_orders_yet'),
-                      style: TextStyle(
-                        color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary,
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      _MiniStatCard(
+                        labelKey: 'pending_status',
+                        value: (_ordersByStatus['pending']?.toString() ?? '0'),
+                        color: Colors.grey,
+                        isDark: isDark,
+                        onTap: () =>
+                            widget.onViewOrdersByStatus?.call('pending'),
                       ),
+                      _MiniStatCard(
+                        labelKey: 'confirmed',
+                        value:
+                            (_ordersByStatus['confirmed']?.toString() ?? '0'),
+                        color: MerchantColors.primaryTeal,
+                        isDark: isDark,
+                        onTap: () =>
+                            widget.onViewOrdersByStatus?.call('confirmed'),
+                      ),
+                      _MiniStatCard(
+                        labelKey: 'processing',
+                        value:
+                            (_ordersByStatus['processing']?.toString() ?? '0'),
+                        color: MerchantColors.warning,
+                        isDark: isDark,
+                        onTap: () =>
+                            widget.onViewOrdersByStatus?.call('processing'),
+                      ),
+                      _MiniStatCard(
+                        labelKey: 'dispatched',
+                        value:
+                            (_ordersByStatus['dispatched']?.toString() ?? '0'),
+                        color: MerchantColors.info,
+                        isDark: isDark,
+                        onTap: () =>
+                            widget.onViewOrdersByStatus?.call('dispatched'),
+                      ),
+                      _MiniStatCard(
+                        labelKey: 'delivered',
+                        value:
+                            (_ordersByStatus['delivered']?.toString() ?? '0'),
+                        color: MerchantColors.success,
+                        isDark: isDark,
+                        onTap: () =>
+                            widget.onViewOrdersByStatus?.call('delivered'),
+                      ),
+                      _MiniStatCard(
+                        labelKey: 'cancelled',
+                        value:
+                            (_ordersByStatus['cancelled']?.toString() ?? '0'),
+                        color: MerchantColors.error,
+                        isDark: isDark,
+                        onTap: () =>
+                            widget.onViewOrdersByStatus?.call('cancelled'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 32),
+
+                  // Recent orders section
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        context.tr('recent_orders'),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: isDark
+                              ? Colors.white
+                              : MerchantColors.lightTextPrimary,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: widget.onViewAllOrders,
+                        icon: const Icon(Icons.arrow_forward, size: 18),
+                        label: Text(context.tr('view_all')),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  if (_recentOrders.isEmpty && !_isLoading)
+                    Container(
+                      padding: const EdgeInsets.all(48),
+                      alignment: Alignment.center,
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.inbox_outlined,
+                            size: 64,
+                            color: isDark ? Colors.white24 : Colors.black12,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            context.tr('no_orders_yet'),
+                            style: TextStyle(
+                              color: isDark
+                                  ? Colors.white54
+                                  : MerchantColors.lightTextSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    ...List.generate(
+                      _recentOrders.length,
+                      (index) => _buildOrderCard(_recentOrders[index], isDark),
                     ),
-                  ],
-                ),
-              )
-            else
-              ...List.generate(
-                _recentOrders.length,
-                (index) => _buildOrderCard(_recentOrders[index], isDark),
-              ),
                 ],
               ),
             ),
@@ -407,23 +457,26 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isDark 
+        color: isDark
             ? MerchantColors.primaryTeal.withOpacity(0.08)
             : MerchantColors.primaryTeal.withOpacity(0.06),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: isExpanded ? [
-          BoxShadow(
-            color: MerchantColors.primaryTeal.withOpacity(0.15),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ] : null,
+        boxShadow: isExpanded
+            ? [
+                BoxShadow(
+                  color: MerchantColors.primaryTeal.withOpacity(0.15),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : null,
       ),
       child: Column(
         children: [
           // Main row - clickable to expand
           InkWell(
-            onTap: () => setState(() => _expandedOrderId = isExpanded ? null : orderId),
+            onTap: () =>
+                setState(() => _expandedOrderId = isExpanded ? null : orderId),
             borderRadius: BorderRadius.circular(16),
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -431,7 +484,9 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                 children: [
                   Icon(
                     isExpanded ? Icons.expand_less : Icons.expand_more,
-                    color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary,
+                    color: isDark
+                        ? Colors.white54
+                        : MerchantColors.lightTextSecondary,
                   ),
                   const SizedBox(width: 12),
                   Container(
@@ -440,7 +495,11 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                       color: statusColor.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(Icons.shopping_bag, color: statusColor, size: 24),
+                    child: Icon(
+                      Icons.shopping_bag,
+                      color: statusColor,
+                      size: 24,
+                    ),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -448,15 +507,21 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          order['order_number']?.toString() ?? context.tr('orders'),
-                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+                          order['order_number']?.toString() ??
+                              context.tr('orders'),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           _getProductSummary(order),
                           style: TextStyle(
                             fontSize: 13,
-                            color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary,
+                            color: isDark
+                                ? Colors.white54
+                                : MerchantColors.lightTextSecondary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -469,24 +534,37 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                     children: [
                       Text(
                         '${_currencySymbol()}${(_toDouble(order['merchant_amount']) ?? _toDouble(order['total']) ?? 0).toStringAsFixed(2)}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: statusColor.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
                           _getLocalizedStatus(status).toUpperCase(),
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: statusColor),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: statusColor,
+                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(width: 8),
-                  Icon(Icons.chevron_right, color: isDark ? Colors.white38 : Colors.black38),
+                  Icon(
+                    Icons.chevron_right,
+                    color: isDark ? Colors.white38 : Colors.black38,
+                  ),
                 ],
               ),
             ),
@@ -549,7 +627,8 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
       return '$name x$qty';
     }
     // Fallback to product field
-    final product = order['product']?.toString() ?? order['product_name']?.toString();
+    final product =
+        order['product']?.toString() ?? order['product_name']?.toString();
     final quantity = _safeInt(order['quantity']) ?? 1;
     if (product != null) {
       return '$product x$quantity';
@@ -560,8 +639,10 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
   /// Extract customer name from order data
   String _extractCustomerName(Map<String, dynamic> order) {
     final shipping = order['shipping'] as Map<String, dynamic>?;
-    if (shipping != null && shipping['name'] != null) return shipping['name'].toString();
-    if (order['recipient_name'] != null) return order['recipient_name'].toString();
+    if (shipping != null && shipping['name'] != null)
+      return shipping['name'].toString();
+    if (order['recipient_name'] != null)
+      return order['recipient_name'].toString();
     final customer = order['customer'];
     if (customer is Map) return customer['name']?.toString() ?? 'N/A';
     return 'N/A';
@@ -570,22 +651,30 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
   /// Extract customer phone from order data
   String _extractCustomerPhone(Map<String, dynamic> order) {
     final shipping = order['shipping'] as Map<String, dynamic>?;
-    if (shipping != null && shipping['phone'] != null) return shipping['phone'].toString();
-    if (order['recipient_phone'] != null) return order['recipient_phone'].toString();
+    if (shipping != null && shipping['phone'] != null)
+      return shipping['phone'].toString();
+    if (order['recipient_phone'] != null)
+      return order['recipient_phone'].toString();
     final customer = order['customer'];
-    if (customer is Map && customer['phone'] != null) return customer['phone'].toString();
+    if (customer is Map && customer['phone'] != null)
+      return customer['phone'].toString();
     return 'N/A';
   }
 
   /// Extract address from order data
   String _extractAddress(Map<String, dynamic> order) {
     final shipping = order['shipping'] as Map<String, dynamic>?;
-    if (shipping != null && shipping['address'] != null) return shipping['address'].toString();
-    if (order['shipping_address'] != null) return order['shipping_address'].toString();
+    if (shipping != null && shipping['address'] != null)
+      return shipping['address'].toString();
+    if (order['shipping_address'] != null)
+      return order['shipping_address'].toString();
     return 'N/A';
   }
 
-  Future<void> _updateOrderStatus(Map<String, dynamic> order, String newStatus) async {
+  Future<void> _updateOrderStatus(
+    Map<String, dynamic> order,
+    String newStatus,
+  ) async {
     try {
       await _api.updateOrderStatus(order['id'].toString(), newStatus);
       _loadDashboard();
@@ -600,7 +689,10 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${context.tr('error')}: $e'), backgroundColor: MerchantColors.error),
+          SnackBar(
+            content: Text('${context.tr('error')}: $e'),
+            backgroundColor: MerchantColors.error,
+          ),
         );
       }
     }
@@ -615,15 +707,18 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
     bool isLoadingCarriers = true;
     List<String> carrierNames = [];
 
-    _api.fetchDispatchCarriers().then((carriers) {
-      carrierNames = carriers
-          .map((c) => c['name']?.toString() ?? c['code']?.toString() ?? '')
-          .where((n) => n.isNotEmpty)
-          .toList();
-      isLoadingCarriers = false;
-    }).catchError((_) {
-      isLoadingCarriers = false;
-    });
+    _api
+        .fetchDispatchCarriers()
+        .then((carriers) {
+          carrierNames = carriers
+              .map((c) => c['name']?.toString() ?? c['code']?.toString() ?? '')
+              .where((n) => n.isNotEmpty)
+              .toList();
+          isLoadingCarriers = false;
+        })
+        .catchError((_) {
+          isLoadingCarriers = false;
+        });
 
     showDialog(
       context: context,
@@ -647,93 +742,169 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Order #${order['order_number'] ?? order['id']}',
-                      style: TextStyle(fontSize: 13, color: Colors.grey.shade600)),
+                  Text(
+                    'Order #${order['order_number'] ?? order['id']}',
+                    style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                  ),
                   const SizedBox(height: 16),
                   if (isLoadingCarriers)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 8),
-                      child: Row(children: [
-                        SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-                        SizedBox(width: 12),
-                        Text('Loading carriers...', style: TextStyle(fontSize: 13)),
-                      ]),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          SizedBox(width: 12),
+                          Text(
+                            'Loading carriers...',
+                            style: TextStyle(fontSize: 13),
+                          ),
+                        ],
+                      ),
                     )
                   else
                     Autocomplete<String>(
                       optionsBuilder: (v) {
-                        if (carrierNames.isEmpty) return const Iterable<String>.empty();
+                        if (carrierNames.isEmpty)
+                          return const Iterable<String>.empty();
                         if (v.text.isEmpty) return carrierNames;
-                        return carrierNames.where((c) => c.toLowerCase().contains(v.text.toLowerCase()));
-                      },
-                      onSelected: (s) => carrierController.text = s,
-                      fieldViewBuilder: (context, controller, focusNode, onSubmitted) {
-                        carrierController.text = controller.text;
-                        return TextField(
-                          controller: controller,
-                          focusNode: focusNode,
-                          decoration: InputDecoration(
-                            labelText: 'Carrier *',
-                            hintText: carrierNames.isEmpty ? 'Enter carrier name' : 'Select from your carriers',
-                            prefixIcon: const Icon(Icons.business, size: 20),
-                            helperText: carrierNames.isEmpty ? 'No carriers configured. Go to Settings > Shipping.' : null,
-                            helperStyle: TextStyle(color: MerchantColors.warning, fontSize: 11),
-                          ),
-                          onChanged: (v) => carrierController.text = v,
+                        return carrierNames.where(
+                          (c) => c.toLowerCase().contains(v.text.toLowerCase()),
                         );
                       },
+                      onSelected: (s) => carrierController.text = s,
+                      fieldViewBuilder:
+                          (context, controller, focusNode, onSubmitted) {
+                            carrierController.text = controller.text;
+                            return TextField(
+                              controller: controller,
+                              focusNode: focusNode,
+                              decoration: InputDecoration(
+                                labelText: 'Carrier *',
+                                hintText: carrierNames.isEmpty
+                                    ? 'Enter carrier name'
+                                    : 'Select from your carriers',
+                                prefixIcon: const Icon(
+                                  Icons.business,
+                                  size: 20,
+                                ),
+                                helperText: carrierNames.isEmpty
+                                    ? 'No carriers configured. Go to Settings > Shipping.'
+                                    : null,
+                                helperStyle: TextStyle(
+                                  color: MerchantColors.warning,
+                                  fontSize: 11,
+                                ),
+                              ),
+                              onChanged: (v) => carrierController.text = v,
+                            );
+                          },
                     ),
                   const SizedBox(height: 12),
-                  TextField(controller: trackingController, decoration: const InputDecoration(labelText: 'Tracking Number *', prefixIcon: Icon(Icons.qr_code, size: 20))),
+                  TextField(
+                    controller: trackingController,
+                    decoration: const InputDecoration(
+                      labelText: 'Tracking Number *',
+                      prefixIcon: Icon(Icons.qr_code, size: 20),
+                    ),
+                  ),
                   const SizedBox(height: 12),
-                  TextField(controller: trackingUrlController, decoration: const InputDecoration(labelText: 'Tracking URL (optional)', prefixIcon: Icon(Icons.link, size: 20))),
+                  TextField(
+                    controller: trackingUrlController,
+                    decoration: const InputDecoration(
+                      labelText: 'Tracking URL (optional)',
+                      prefixIcon: Icon(Icons.link, size: 20),
+                    ),
+                  ),
                   const SizedBox(height: 12),
-                  TextField(controller: notesController, decoration: const InputDecoration(labelText: 'Notes (optional)', prefixIcon: Icon(Icons.notes, size: 20)), maxLines: 2),
+                  TextField(
+                    controller: notesController,
+                    decoration: const InputDecoration(
+                      labelText: 'Notes (optional)',
+                      prefixIcon: Icon(Icons.notes, size: 20),
+                    ),
+                    maxLines: 2,
+                  ),
                 ],
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
               FilledButton.icon(
-                onPressed: isLoading ? null : () async {
-                  final carrier = carrierController.text.trim();
-                  final tracking = trackingController.text.trim();
-                  if (carrier.isEmpty || tracking.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Carrier and tracking number are required'), backgroundColor: MerchantColors.error),
-                    );
-                    return;
-                  }
-                  setDialogState(() => isLoading = true);
-                  try {
-                    await _api.dispatchOrder(
-                      _safeInt(order['id']) ?? 0,
-                      carrier: carrier,
-                      trackingNumber: tracking,
-                      trackingUrl: trackingUrlController.text.trim().isNotEmpty ? trackingUrlController.text.trim() : null,
-                      notes: notesController.text.trim().isNotEmpty ? notesController.text.trim() : null,
-                    );
-                    if (mounted) Navigator.pop(ctx);
-                    _loadDashboard();
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Order dispatched with tracking info'), backgroundColor: MerchantColors.success),
-                      );
-                    }
-                  } catch (e) {
-                    setDialogState(() => isLoading = false);
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Failed: $e'), backgroundColor: MerchantColors.error),
-                      );
-                    }
-                  }
-                },
+                onPressed: isLoading
+                    ? null
+                    : () async {
+                        final carrier = carrierController.text.trim();
+                        final tracking = trackingController.text.trim();
+                        if (carrier.isEmpty || tracking.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Carrier and tracking number are required',
+                              ),
+                              backgroundColor: MerchantColors.error,
+                            ),
+                          );
+                          return;
+                        }
+                        setDialogState(() => isLoading = true);
+                        try {
+                          await _api.dispatchOrder(
+                            _safeInt(order['id']) ?? 0,
+                            carrier: carrier,
+                            trackingNumber: tracking,
+                            trackingUrl:
+                                trackingUrlController.text.trim().isNotEmpty
+                                ? trackingUrlController.text.trim()
+                                : null,
+                            notes: notesController.text.trim().isNotEmpty
+                                ? notesController.text.trim()
+                                : null,
+                          );
+                          if (mounted) Navigator.pop(ctx);
+                          _loadDashboard();
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Order dispatched with tracking info',
+                                ),
+                                backgroundColor: MerchantColors.success,
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          setDialogState(() => isLoading = false);
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Failed: $e'),
+                                backgroundColor: MerchantColors.error,
+                              ),
+                            );
+                          }
+                        }
+                      },
                 icon: isLoading
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
                     : const Icon(Icons.local_shipping, size: 18),
                 label: Text(context.tr('dispatch')),
-                style: FilledButton.styleFrom(backgroundColor: MerchantColors.info),
+                style: FilledButton.styleFrom(
+                  backgroundColor: MerchantColors.info,
+                ),
               ),
             ],
           );
@@ -742,15 +913,22 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
     );
   }
 
-  Widget _buildExpandedOrderDetails(Map<String, dynamic> order, bool isDark, String status) {
+  Widget _buildExpandedOrderDetails(
+    Map<String, dynamic> order,
+    bool isDark,
+    String status,
+  ) {
     final shipping = order['shipping'] as Map<String, dynamic>? ?? {};
     final items = order['items'] as List<dynamic>? ?? [];
-    
+
     return Container(
       padding: const EdgeInsets.all(16),
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 0).copyWith(bottom: 16),
+      margin: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 0,
+      ).copyWith(bottom: 16),
       decoration: BoxDecoration(
-        color: isDark 
+        color: isDark
             ? MerchantColors.primaryTeal.withOpacity(0.06)
             : MerchantColors.primaryTeal.withOpacity(0.04),
         borderRadius: BorderRadius.circular(12),
@@ -766,12 +944,35 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(context.tr('customer_info'), 
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: isDark ? Colors.white : MerchantColors.lightTextPrimary)),
+                    Text(
+                      context.tr('customer_info'),
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: isDark
+                            ? Colors.white
+                            : MerchantColors.lightTextPrimary,
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    _infoRow(Icons.person, context.tr('name'), _extractCustomerName(order), isDark),
-                    _infoRow(Icons.phone, context.tr('phone'), _extractCustomerPhone(order), isDark),
-                    _infoRow(Icons.location_on, context.tr('address'), _extractAddress(order), isDark),
+                    _infoRow(
+                      Icons.person,
+                      context.tr('name'),
+                      _extractCustomerName(order),
+                      isDark,
+                    ),
+                    _infoRow(
+                      Icons.phone,
+                      context.tr('phone'),
+                      _extractCustomerPhone(order),
+                      isDark,
+                    ),
+                    _infoRow(
+                      Icons.location_on,
+                      context.tr('address'),
+                      _extractAddress(order),
+                      isDark,
+                    ),
                   ],
                 ),
               ),
@@ -780,12 +981,25 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(context.tr('order_items'), 
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: isDark ? Colors.white : MerchantColors.lightTextPrimary)),
+                    Text(
+                      context.tr('order_items'),
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: isDark
+                            ? Colors.white
+                            : MerchantColors.lightTextPrimary,
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     if (items.isNotEmpty)
                       ...items.map((item) {
-                        final unitPrice = (item['unit_price'] is num) ? (item['unit_price'] as num).toDouble() : double.tryParse(item['unit_price']?.toString() ?? '0') ?? 0;
+                        final unitPrice = (item['unit_price'] is num)
+                            ? (item['unit_price'] as num).toDouble()
+                            : double.tryParse(
+                                    item['unit_price']?.toString() ?? '0',
+                                  ) ??
+                                  0;
                         final qty = _safeInt(item['qty']) ?? 1;
                         return _infoRow(
                           Icons.shopping_cart,
@@ -795,7 +1009,12 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                         );
                       })
                     else
-                      _infoRow(Icons.shopping_cart, order['product']?.toString() ?? 'Product', '${_currencySymbol()}${order['total']}', isDark),
+                      _infoRow(
+                        Icons.shopping_cart,
+                        order['product']?.toString() ?? 'Product',
+                        '${_currencySymbol()}${order['total']}',
+                        isDark,
+                      ),
                   ],
                 ),
               ),
@@ -812,35 +1031,52 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                   onPressed: () => _updateOrderStatus(order, 'confirmed'),
                   icon: const Icon(Icons.check, size: 18),
                   label: Text(context.tr('confirm_order')),
-                  style: FilledButton.styleFrom(backgroundColor: MerchantColors.primaryTeal),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: MerchantColors.primaryTeal,
+                  ),
                 ),
               if (status == 'confirmed')
                 FilledButton.icon(
                   onPressed: () => _updateOrderStatus(order, 'processing'),
                   icon: const Icon(Icons.settings, size: 18),
                   label: Text(context.tr('start_processing')),
-                  style: FilledButton.styleFrom(backgroundColor: MerchantColors.warning),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: MerchantColors.warning,
+                  ),
                 ),
               if (status == 'processing')
                 FilledButton.icon(
                   onPressed: () => _showDispatchDialog(order),
                   icon: const Icon(Icons.local_shipping, size: 18),
                   label: Text(context.tr('dispatch')),
-                  style: FilledButton.styleFrom(backgroundColor: MerchantColors.info),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: MerchantColors.info,
+                  ),
                 ),
               if (status == 'dispatched')
                 FilledButton.icon(
                   onPressed: () => _updateOrderStatus(order, 'delivered'),
                   icon: const Icon(Icons.done_all, size: 18),
                   label: Text(context.tr('mark_delivered')),
-                  style: FilledButton.styleFrom(backgroundColor: MerchantColors.success),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: MerchantColors.success,
+                  ),
                 ),
               if (status != 'delivered' && status != 'cancelled')
                 OutlinedButton.icon(
                   onPressed: () => _updateOrderStatus(order, 'cancelled'),
-                  icon: Icon(Icons.cancel, size: 18, color: MerchantColors.error),
-                  label: Text(context.tr('cancel'), style: TextStyle(color: MerchantColors.error)),
-                  style: OutlinedButton.styleFrom(side: BorderSide(color: MerchantColors.error)),
+                  icon: Icon(
+                    Icons.cancel,
+                    size: 18,
+                    color: MerchantColors.error,
+                  ),
+                  label: Text(
+                    context.tr('cancel'),
+                    style: TextStyle(color: MerchantColors.error),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: MerchantColors.error),
+                  ),
                 ),
             ],
           ),
@@ -854,14 +1090,32 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         children: [
-          Icon(icon, size: 14, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+          Icon(
+            icon,
+            size: 14,
+            color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary,
+          ),
           const SizedBox(width: 8),
           SizedBox(
             width: 80,
-            child: Text(label, style: TextStyle(color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary, fontSize: 12)),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: isDark
+                    ? Colors.white54
+                    : MerchantColors.lightTextSecondary,
+                fontSize: 12,
+              ),
+            ),
           ),
           Expanded(
-            child: Text(value, style: TextStyle(color: isDark ? Colors.white : MerchantColors.lightTextPrimary, fontSize: 12)),
+            child: Text(
+              value,
+              style: TextStyle(
+                color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                fontSize: 12,
+              ),
+            ),
           ),
         ],
       ),
@@ -892,7 +1146,7 @@ class _StatCard extends StatelessWidget {
       width: width,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: isDark 
+        color: isDark
             ? MerchantColors.primaryTeal.withOpacity(0.08)
             : MerchantColors.primaryTeal.withOpacity(0.06),
         borderRadius: BorderRadius.circular(16),
@@ -921,7 +1175,9 @@ class _StatCard extends StatelessWidget {
           Text(
             context.tr(labelKey),
             style: TextStyle(
-              color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary,
+              color: isDark
+                  ? Colors.white54
+                  : MerchantColors.lightTextSecondary,
             ),
           ),
         ],
@@ -952,8 +1208,10 @@ class _OrderCard extends StatelessWidget {
 
   static String _extractCustomerNameStatic(Map<String, dynamic> order) {
     final shipping = order['shipping'];
-    if (shipping is Map && shipping['name'] != null) return shipping['name'].toString();
-    if (order['recipient_name'] != null) return order['recipient_name'].toString();
+    if (shipping is Map && shipping['name'] != null)
+      return shipping['name'].toString();
+    if (order['recipient_name'] != null)
+      return order['recipient_name'].toString();
     final customer = order['customer'];
     if (customer is Map) return customer['name']?.toString() ?? '';
     return '';
@@ -961,10 +1219,12 @@ class _OrderCard extends StatelessWidget {
 
   void _showOrderDetails(BuildContext context) {
     final shippingRaw = order['shipping'];
-    final shipping = shippingRaw is Map ? Map<String, dynamic>.from(shippingRaw) : <String, dynamic>{};
+    final shipping = shippingRaw is Map
+        ? Map<String, dynamic>.from(shippingRaw)
+        : <String, dynamic>{};
     final items = (order['items'] as List<dynamic>?) ?? [];
     final placedAt = order['placed_at']?.toString();
-    
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -989,24 +1249,38 @@ class _OrderCard extends StatelessWidget {
               children: [
                 // Customer Info
                 _SectionTitle(context.tr('customer_info')),
-                _DetailRow(context.tr('name'), shipping['name']?.toString() ?? order['recipient_name']?.toString() ?? '-'),
-                _DetailRow(context.tr('phone'), shipping['phone']?.toString() ?? order['recipient_phone']?.toString() ?? '-'),
+                _DetailRow(
+                  context.tr('name'),
+                  shipping['name']?.toString() ??
+                      order['recipient_name']?.toString() ??
+                      '-',
+                ),
+                _DetailRow(
+                  context.tr('phone'),
+                  shipping['phone']?.toString() ??
+                      order['recipient_phone']?.toString() ??
+                      '-',
+                ),
                 const Divider(height: 24),
-                
+
                 // Shipping Address
                 _SectionTitle(context.tr('shipping_address')),
                 Text(
                   '${shipping['address'] ?? order['shipping_address'] ?? '-'}\n${shipping['city'] ?? ''}, ${shipping['province'] ?? ''}',
                   style: TextStyle(
-                    color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
+                    color: isDark
+                        ? Colors.white70
+                        : MerchantColors.lightTextSecondary,
                   ),
                 ),
                 const Divider(height: 24),
-                
+
                 // Order Items
                 _SectionTitle('${context.tr('items')} (${items.length})'),
                 ...items.map((item) {
-                  final itemMap = item is Map ? Map<String, dynamic>.from(item) : <String, dynamic>{};
+                  final itemMap = item is Map
+                      ? Map<String, dynamic>.from(item)
+                      : <String, dynamic>{};
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
@@ -1015,7 +1289,11 @@ class _OrderCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             '${_ti(itemMap['qty']) ?? 1}x ${itemMap['name']?.toString() ?? 'Product'}',
-                            style: TextStyle(color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary),
+                            style: TextStyle(
+                              color: isDark
+                                  ? Colors.white70
+                                  : MerchantColors.lightTextSecondary,
+                            ),
                           ),
                         ),
                         Text(
@@ -1027,9 +1305,13 @@ class _OrderCard extends StatelessWidget {
                   );
                 }),
                 const Divider(height: 24),
-                
+
                 // Total & Date
-                _DetailRow(context.tr('total_amount'), '\$${(_td(order['total']) ?? 0).toStringAsFixed(2)}', bold: true),
+                _DetailRow(
+                  context.tr('total_amount'),
+                  '\$${(_td(order['total']) ?? 0).toStringAsFixed(2)}',
+                  bold: true,
+                ),
                 if (placedAt != null)
                   _DetailRow(context.tr('placed_at'), _formatDate(placedAt)),
               ],
@@ -1065,7 +1347,7 @@ class _OrderCard extends StatelessWidget {
       'confirmed' => MerchantColors.primaryTeal,
       _ => Colors.grey,
     };
-    
+
     // Get localized status
     final statusKey = switch (status) {
       'delivered' => 'delivered',
@@ -1087,7 +1369,9 @@ class _OrderCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: isDark ? MerchantColors.darkCard : Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: isDark ? Colors.white10 : MerchantColors.lightBorder),
+            border: Border.all(
+              color: isDark ? Colors.white10 : MerchantColors.lightBorder,
+            ),
           ),
           child: Row(
             children: [
@@ -1113,7 +1397,9 @@ class _OrderCard extends StatelessWidget {
                       _extractCustomerNameStatic(order),
                       style: TextStyle(
                         fontSize: 13,
-                        color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary,
+                        color: isDark
+                            ? Colors.white54
+                            : MerchantColors.lightTextSecondary,
                       ),
                     ),
                   ],
@@ -1128,7 +1414,10 @@ class _OrderCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: statusColor.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(6),
@@ -1145,7 +1434,10 @@ class _OrderCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(width: 8),
-              Icon(Icons.chevron_right, color: isDark ? Colors.white38 : Colors.black26),
+              Icon(
+                Icons.chevron_right,
+                color: isDark ? Colors.white38 : Colors.black26,
+              ),
             ],
           ),
         ),
@@ -1184,8 +1476,20 @@ class _DetailRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary)),
-          Text(value, style: TextStyle(fontWeight: bold ? FontWeight.w600 : FontWeight.normal)),
+          Text(
+            label,
+            style: TextStyle(
+              color: isDark
+                  ? Colors.white54
+                  : MerchantColors.lightTextSecondary,
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontWeight: bold ? FontWeight.w600 : FontWeight.normal,
+            ),
+          ),
         ],
       ),
     );
@@ -1232,17 +1536,16 @@ class _MiniStatCard extends StatelessWidget {
             children: [
               Text(
                 value,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: color,
-                ),
+                style: TextStyle(fontWeight: FontWeight.bold, color: color),
               ),
               const SizedBox(width: 8),
               Text(
                 context.tr(labelKey),
                 style: TextStyle(
                   fontSize: 13,
-                  color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
+                  color: isDark
+                      ? Colors.white70
+                      : MerchantColors.lightTextSecondary,
                 ),
               ),
             ],

@@ -40,10 +40,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   String? _error;
   String? _currentLogoUrl;
   String? _currentBannerUrl;
-  
+
   List<Map<String, dynamic>> _currencies = [];
   String? _selectedCurrency;
-  
+
   // Integration states
   bool _shopifyConnected = false;
   String? _shopifyShopDomain;
@@ -65,41 +65,27 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       _loadingShopifyStatus = true;
       _loadingWixStatus = true;
     });
-    
+
     // Load Shopify status
     try {
       final status = await _api.getShopifyStatus();
-      debugPrint('[Integrations] Shopify status response: $status');
-      
+
       setState(() {
         _shopifyConnected = status['connected'] == true;
         _shopifyShopDomain = status['shop_domain'] as String?;
       });
-      
-      if (_shopifyConnected) {
-        debugPrint('[Integrations] Shopify connected: $_shopifyShopDomain');
-      } else {
-        debugPrint('[Integrations] Shopify NOT connected');
-      }
     } catch (e) {
       debugPrint('[Integrations] Error loading Shopify status: $e');
     }
     setState(() => _loadingShopifyStatus = false);
-    
+
     // Load Wix status
     try {
       final wixStatus = await _api.getWixStatus();
-      debugPrint('[Integrations] Wix status response: $wixStatus');
-      
+
       setState(() {
         _wixConnected = wixStatus['connected'] == true;
       });
-      
-      if (_wixConnected) {
-        debugPrint('[Integrations] Wix connected');
-      } else {
-        debugPrint('[Integrations] Wix NOT connected');
-      }
     } catch (e) {
       debugPrint('[Integrations] Error loading Wix status: $e');
     }
@@ -128,17 +114,18 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         _nameController.text = profile['name'] as String? ?? '';
         _descriptionController.text = profile['description'] as String? ?? '';
         _phoneController.text = profile['phone'] as String? ?? '';
-        final cashback = profile['cashback_rate'] ?? profile['cashback_percent'] ?? 0;
+        final cashback =
+            profile['cashback_rate'] ?? profile['cashback_percent'] ?? 0;
         _cashbackController.text = cashback.toString();
         _currentLogoUrl = profile['logo_url'] as String?;
         _currentBannerUrl = profile['banner_url'] as String?;
         _selectedCurrency = profile['base_currency'] as String? ?? 'USD';
       });
-      
+
       // Load currencies
       final currencies = await _api.fetchSupportedCurrencies();
       if (mounted) setState(() => _currencies = currencies);
-      
+
       _isLoading = false;
     } catch (e) {
       setState(() {
@@ -171,7 +158,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: MerchantColors.error),
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: MerchantColors.error,
+          ),
         );
       }
     } finally {
@@ -199,7 +189,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Image must be smaller than ${isLogo ? "2MB" : "5MB"}'),
+            content: Text(
+              'Image must be smaller than ${isLogo ? "2MB" : "5MB"}',
+            ),
             backgroundColor: MerchantColors.error,
           ),
         );
@@ -227,7 +219,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${isLogo ? "Logo" : "Banner"} uploaded successfully'),
+            content: Text(
+              '${isLogo ? "Logo" : "Banner"} uploaded successfully',
+            ),
             backgroundColor: MerchantColors.success,
           ),
         );
@@ -235,7 +229,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Upload failed: $e'), backgroundColor: MerchantColors.error),
+          SnackBar(
+            content: Text('Upload failed: $e'),
+            backgroundColor: MerchantColors.error,
+          ),
         );
       }
     } finally {
@@ -264,20 +261,31 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         // Tab bar - borderless premium style
         Container(
           decoration: BoxDecoration(
-            color: isDark 
+            color: isDark
                 ? MerchantColors.primaryTeal.withOpacity(0.06)
                 : MerchantColors.primaryTeal.withOpacity(0.04),
           ),
           child: TabBar(
             controller: _tabController,
             labelColor: MerchantColors.primaryTeal,
-            unselectedLabelColor: isDark ? Colors.white54 : MerchantColors.lightTextSecondary,
+            unselectedLabelColor: isDark
+                ? Colors.white54
+                : MerchantColors.lightTextSecondary,
             indicatorColor: MerchantColors.primaryTeal,
             indicatorWeight: 3,
             tabs: [
-              Tab(icon: const Icon(Icons.store_outlined), text: context.tr('store_profile')),
-              Tab(icon: const Icon(Icons.security_outlined), text: context.tr('account')),
-              Tab(icon: const Icon(Icons.integration_instructions_outlined), text: context.tr('integrations')),
+              Tab(
+                icon: const Icon(Icons.store_outlined),
+                text: context.tr('store_profile'),
+              ),
+              Tab(
+                icon: const Icon(Icons.security_outlined),
+                text: context.tr('account'),
+              ),
+              Tab(
+                icon: const Icon(Icons.integration_instructions_outlined),
+                text: context.tr('integrations'),
+              ),
             ],
           ),
         ),
@@ -287,15 +295,15 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
           child: _isLoading
               ? const Center(child: CircularProgressIndicator())
               : _error != null
-                  ? _buildErrorView()
-                  : TabBarView(
-                      controller: _tabController,
-                      children: [
-                        _buildStoreProfileTab(isDark),
-                        _buildAccountTab(isDark),
-                        _buildIntegrationsTab(isDark),
-                      ],
-                    ),
+              ? _buildErrorView()
+              : TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _buildStoreProfileTab(isDark),
+                    _buildAccountTab(isDark),
+                    _buildIntegrationsTab(isDark),
+                  ],
+                ),
         ),
       ],
     );
@@ -322,8 +330,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
             child: CircleAvatar(
               radius: 32,
               backgroundColor: Colors.white24,
-              backgroundImage:
-                  _currentLogoUrl != null ? NetworkImage(_currentLogoUrl!) : null,
+              backgroundImage: _currentLogoUrl != null
+                  ? NetworkImage(_currentLogoUrl!)
+                  : null,
               child: _currentLogoUrl == null
                   ? Text(
                       (session?.name ?? 'M').substring(0, 1).toUpperCase(),
@@ -352,7 +361,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                 const SizedBox(height: 4),
                 Text(
                   session?.email ?? '',
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 14),
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.8),
+                    fontSize: 14,
+                  ),
                 ),
               ],
             ),
@@ -442,7 +454,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                   decoration: InputDecoration(
                     labelText: context.tr('currency'),
                     prefixIcon: const Icon(Icons.currency_exchange),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                   items: _currencies.map((c) {
                     final code = c['code'] as String;
@@ -464,7 +478,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                         ? const SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
                           )
                         : const Icon(Icons.save),
                     label: Text(context.tr('save_changes')),
@@ -489,7 +506,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                       width: 80,
                       height: 80,
                       decoration: BoxDecoration(
-                        color: isDark 
+                        color: isDark
                             ? MerchantColors.primaryTeal.withOpacity(0.08)
                             : MerchantColors.primaryTeal.withOpacity(0.06),
                         borderRadius: BorderRadius.circular(12),
@@ -510,7 +527,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                             context.tr('store_logo'),
                             style: TextStyle(
                               fontWeight: FontWeight.w600,
-                              color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                              color: isDark
+                                  ? Colors.white
+                                  : MerchantColors.lightTextPrimary,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -525,7 +544,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                       ),
                     ),
                     OutlinedButton.icon(
-                      onPressed: _isUploadingLogo ? null : () => _pickAndUploadImage(true),
+                      onPressed: _isUploadingLogo
+                          ? null
+                          : () => _pickAndUploadImage(true),
                       icon: _isUploadingLogo
                           ? const SizedBox(
                               width: 16,
@@ -533,7 +554,11 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.upload, size: 18),
-                      label: Text(_isUploadingLogo ? context.tr('uploading') : context.tr('upload')),
+                      label: Text(
+                        _isUploadingLogo
+                            ? context.tr('uploading')
+                            : context.tr('upload'),
+                      ),
                     ),
                   ],
                 ),
@@ -549,19 +574,29 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                           context.tr('store_banner'),
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                            color: isDark
+                                ? Colors.white
+                                : MerchantColors.lightTextPrimary,
                           ),
                         ),
                         OutlinedButton.icon(
-                          onPressed: _isUploadingBanner ? null : () => _pickAndUploadImage(false),
+                          onPressed: _isUploadingBanner
+                              ? null
+                              : () => _pickAndUploadImage(false),
                           icon: _isUploadingBanner
                               ? const SizedBox(
                                   width: 16,
                                   height: 16,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
                                 )
                               : const Icon(Icons.upload, size: 18),
-                          label: Text(_isUploadingBanner ? context.tr('uploading') : context.tr('upload')),
+                          label: Text(
+                            _isUploadingBanner
+                                ? context.tr('uploading')
+                                : context.tr('upload'),
+                          ),
                         ),
                       ],
                     ),
@@ -570,7 +605,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                       width: double.infinity,
                       height: 120,
                       decoration: BoxDecoration(
-                        color: isDark 
+                        color: isDark
                             ? MerchantColors.primaryTeal.withOpacity(0.08)
                             : MerchantColors.primaryTeal.withOpacity(0.06),
                         borderRadius: BorderRadius.circular(12),
@@ -578,16 +613,27 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(11),
                         child: _currentBannerUrl != null
-                            ? Image.network(_currentBannerUrl!, fit: BoxFit.cover, width: double.infinity)
+                            ? Image.network(
+                                _currentBannerUrl!,
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                              )
                             : Center(
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(Icons.panorama, size: 32, color: Colors.grey),
+                                    Icon(
+                                      Icons.panorama,
+                                      size: 32,
+                                      color: Colors.grey,
+                                    ),
                                     const SizedBox(height: 4),
                                     Text(
                                       '1200x300px recommended',
-                                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -638,7 +684,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                   icon: Icons.language,
                   iconColor: Colors.blue,
                   title: context.tr('language'),
-                  subtitle: _settings.locale.languageCode == 'en' ? 'English' : '中文',
+                  subtitle: _settings.locale.languageCode == 'en'
+                      ? 'English'
+                      : '中文',
                   isDark: isDark,
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _showLanguagePicker,
@@ -675,7 +723,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                               Navigator.pop(ctx);
                               _authService.logout();
                             },
-                            style: FilledButton.styleFrom(backgroundColor: MerchantColors.error),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: MerchantColors.error,
+                            ),
                             child: Text(context.tr('log_out')),
                           ),
                         ],
@@ -737,7 +787,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const ShippingSettingsScreen()),
+                      MaterialPageRoute(
+                        builder: (_) => const ShippingSettingsScreen(),
+                      ),
                     );
                   },
                 ),
@@ -751,7 +803,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const PickupAddressesScreen()),
+                      MaterialPageRoute(
+                        builder: (_) => const PickupAddressesScreen(),
+                      ),
                     );
                   },
                 ),
@@ -765,7 +819,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const PayoutSettingsScreen()),
+                      MaterialPageRoute(
+                        builder: (_) => const PayoutSettingsScreen(),
+                      ),
                     );
                   },
                 ),
@@ -789,7 +845,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: isDark 
+        color: isDark
             ? MerchantColors.primaryTeal.withOpacity(0.08)
             : MerchantColors.primaryTeal.withOpacity(0.06),
         borderRadius: BorderRadius.circular(16),
@@ -820,7 +876,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                  color: isDark
+                      ? Colors.white
+                      : MerchantColors.lightTextPrimary,
                 ),
               ),
             ],
@@ -847,7 +905,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         labelText: label,
         prefixIcon: Icon(icon, size: 20),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
       ),
     );
   }
@@ -886,7 +947,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
 
   Widget _buildShopifyTile(bool isDark) {
     const color = Color(0xFF95BF47);
-    
+
     if (_loadingShopifyStatus) {
       return Row(
         children: [
@@ -904,18 +965,32 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Shopify', style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
-                )),
-                Text('Checking status...', style: TextStyle(
-                  fontSize: 12,
-                  color: isDark ? Colors.white38 : MerchantColors.lightTextSecondary,
-                )),
+                Text(
+                  'Shopify',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: isDark
+                        ? Colors.white
+                        : MerchantColors.lightTextPrimary,
+                  ),
+                ),
+                Text(
+                  'Checking status...',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark
+                        ? Colors.white38
+                        : MerchantColors.lightTextSecondary,
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+          const SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
         ],
       );
     }
@@ -942,29 +1017,47 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                   children: [
                     Row(
                       children: [
-                        Text('Shopify', style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
-                        )),
+                        Text(
+                          'Shopify',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? Colors.white
+                                : MerchantColors.lightTextPrimary,
+                          ),
+                        ),
                         const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
-                            color: MerchantColors.success.withValues(alpha: 0.15),
+                            color: MerchantColors.success.withValues(
+                              alpha: 0.15,
+                            ),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Text('Connected', style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: MerchantColors.success,
-                          )),
+                          child: const Text(
+                            'Connected',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: MerchantColors.success,
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                    Text(_shopifyShopDomain ?? 'Connected to your store', style: TextStyle(
-                      fontSize: 12,
-                      color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary,
-                    )),
+                    Text(
+                      _shopifyShopDomain ?? 'Connected to your store',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark
+                            ? Colors.white54
+                            : MerchantColors.lightTextSecondary,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -975,11 +1068,22 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
             children: [
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: _importingShopify ? null : () => _importFromShopify(),
-                  icon: _importingShopify 
-                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  onPressed: _importingShopify
+                      ? null
+                      : () => _importFromShopify(),
+                  icon: _importingShopify
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
                       : const Icon(Icons.download, size: 18),
-                  label: Text(_importingShopify ? 'Importing...' : 'Import Products'),
+                  label: Text(
+                    _importingShopify ? 'Importing...' : 'Import Products',
+                  ),
                   style: FilledButton.styleFrom(
                     backgroundColor: color,
                     padding: const EdgeInsets.symmetric(vertical: 12),
@@ -990,9 +1094,14 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
               OutlinedButton(
                 onPressed: () => _disconnectShopify(),
                 style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: MerchantColors.error.withValues(alpha: 0.5)),
+                  side: BorderSide(
+                    color: MerchantColors.error.withValues(alpha: 0.5),
+                  ),
                 ),
-                child: Text('Disconnect', style: TextStyle(color: MerchantColors.error)),
+                child: Text(
+                  'Disconnect',
+                  style: TextStyle(color: MerchantColors.error),
+                ),
               ),
             ],
           ),
@@ -1019,10 +1128,16 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
               child: TextButton.icon(
                 onPressed: _loadIntegrationStatus,
                 icon: const Icon(Icons.refresh, size: 14),
-                label: const Text('Check Connection Status', style: TextStyle(fontSize: 12)),
+                label: const Text(
+                  'Check Connection Status',
+                  style: TextStyle(fontSize: 12),
+                ),
                 style: TextButton.styleFrom(
                   foregroundColor: MerchantColors.primaryTeal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                 ),
               ),
             ),
@@ -1051,18 +1166,32 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Wix', style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
-                )),
-                Text('Checking connection...', style: TextStyle(
-                  fontSize: 12,
-                  color: isDark ? Colors.white38 : MerchantColors.lightTextSecondary,
-                )),
+                Text(
+                  'Wix',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: isDark
+                        ? Colors.white
+                        : MerchantColors.lightTextPrimary,
+                  ),
+                ),
+                Text(
+                  'Checking connection...',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark
+                        ? Colors.white38
+                        : MerchantColors.lightTextSecondary,
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+          const SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
         ],
       );
     }
@@ -1089,29 +1218,47 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                   children: [
                     Row(
                       children: [
-                        Text('Wix', style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
-                        )),
+                        Text(
+                          'Wix',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? Colors.white
+                                : MerchantColors.lightTextPrimary,
+                          ),
+                        ),
                         const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
-                            color: MerchantColors.success.withValues(alpha: 0.15),
+                            color: MerchantColors.success.withValues(
+                              alpha: 0.15,
+                            ),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Text('Connected', style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: MerchantColors.success,
-                          )),
+                          child: const Text(
+                            'Connected',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: MerchantColors.success,
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                    Text('Connected to your Wix store', style: TextStyle(
-                      fontSize: 12,
-                      color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary,
-                    )),
+                    Text(
+                      'Connected to your Wix store',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark
+                            ? Colors.white54
+                            : MerchantColors.lightTextSecondary,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -1135,9 +1282,14 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
               OutlinedButton(
                 onPressed: () => _disconnectWix(),
                 style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: MerchantColors.error.withValues(alpha: 0.5)),
+                  side: BorderSide(
+                    color: MerchantColors.error.withValues(alpha: 0.5),
+                  ),
                 ),
-                child: Text('Disconnect', style: TextStyle(color: MerchantColors.error)),
+                child: Text(
+                  'Disconnect',
+                  style: TextStyle(color: MerchantColors.error),
+                ),
               ),
             ],
           ),
@@ -1164,10 +1316,16 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
               child: TextButton.icon(
                 onPressed: _loadIntegrationStatus,
                 icon: const Icon(Icons.refresh, size: 14),
-                label: const Text('Check Connection Status', style: TextStyle(fontSize: 12)),
+                label: const Text(
+                  'Check Connection Status',
+                  style: TextStyle(fontSize: 12),
+                ),
                 style: TextButton.styleFrom(
                   foregroundColor: MerchantColors.primaryTeal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                 ),
               ),
             ),
@@ -1189,13 +1347,19 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Shopify disconnected'), backgroundColor: MerchantColors.warning),
+          const SnackBar(
+            content: Text('Shopify disconnected'),
+            backgroundColor: MerchantColors.warning,
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Disconnect failed: $e'), backgroundColor: MerchantColors.error),
+          SnackBar(
+            content: Text('Disconnect failed: $e'),
+            backgroundColor: MerchantColors.error,
+          ),
         );
       }
     }
@@ -1208,8 +1372,8 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   /// Show product preview dialog with selection checkboxes
   void _showImportPreviewDialog(String platform) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final platformColor = platform == 'shopify' 
-        ? const Color(0xFF95BF47) 
+    final platformColor = platform == 'shopify'
+        ? const Color(0xFF95BF47)
         : const Color(0xFF0C6EFC);
     final platformName = platform == 'shopify' ? 'Shopify' : 'Wix';
 
@@ -1234,14 +1398,19 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                     ? await _api.importFromShopify(preview: true)
                     : await _api.importFromWix(preview: true);
 
-                final productList = (result['products'] as List<dynamic>?) ?? [];
+                final productList =
+                    (result['products'] as List<dynamic>?) ?? [];
                 if (dialogContext.mounted) {
                   setDialogState(() {
                     products = productList.cast<Map<String, dynamic>>();
                     // Select all by default
-                    selectedIds = products.map((p) => 
-                      (p['shopify_id'] ?? p['wix_id'] ?? p['id'] ?? '').toString()
-                    ).toSet();
+                    selectedIds = products
+                        .map(
+                          (p) =>
+                              (p['shopify_id'] ?? p['wix_id'] ?? p['id'] ?? '')
+                                  .toString(),
+                        )
+                        .toSet();
                     isLoading = false;
                   });
                 }
@@ -1295,201 +1464,271 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                         ),
                       )
                     : error != null
-                        ? Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.error_outline,
+                              size: 48,
+                              color: MerchantColors.error,
+                            ),
+                            const SizedBox(height: 16),
+                            Text('Error: $error'),
+                            const SizedBox(height: 16),
+                            FilledButton(
+                              onPressed: () => loadProducts(),
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      )
+                    : products.isEmpty
+                    ? const Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.inventory_2_outlined,
+                              size: 48,
+                              color: Colors.grey,
+                            ),
+                            SizedBox(height: 16),
+                            Text('No products found in your store'),
+                          ],
+                        ),
+                      )
+                    : Column(
+                        children: [
+                          // Header with select all
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? Colors.white.withOpacity(0.05)
+                                  : Colors.grey.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
                               children: [
-                                Icon(Icons.error_outline, size: 48, color: MerchantColors.error),
-                                const SizedBox(height: 16),
-                                Text('Error: $error'),
-                                const SizedBox(height: 16),
-                                FilledButton(
-                                  onPressed: () => loadProducts(),
-                                  child: const Text('Retry'),
+                                Checkbox(
+                                  value: selectedIds.length == products.length,
+                                  tristate: true,
+                                  onChanged: (val) {
+                                    setDialogState(() {
+                                      if (selectedIds.length ==
+                                          products.length) {
+                                        selectedIds.clear();
+                                      } else {
+                                        selectedIds = products
+                                            .map(
+                                              (p) =>
+                                                  (p['shopify_id'] ??
+                                                          p['wix_id'] ??
+                                                          p['id'] ??
+                                                          '')
+                                                      .toString(),
+                                            )
+                                            .toSet();
+                                      }
+                                    });
+                                  },
+                                ),
+                                Text(
+                                  '${selectedIds.length} of ${products.length} selected',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const Spacer(),
+                                TextButton(
+                                  onPressed: () => setDialogState(() {
+                                    selectedIds = products
+                                        .map(
+                                          (p) =>
+                                              (p['shopify_id'] ??
+                                                      p['wix_id'] ??
+                                                      p['id'] ??
+                                                      '')
+                                                  .toString(),
+                                        )
+                                        .toSet();
+                                  }),
+                                  child: const Text('Select All'),
+                                ),
+                                TextButton(
+                                  onPressed: () =>
+                                      setDialogState(() => selectedIds.clear()),
+                                  child: const Text('Deselect All'),
                                 ),
                               ],
                             ),
-                          )
-                        : products.isEmpty
-                            ? const Center(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.inventory_2_outlined, size: 48, color: Colors.grey),
-                                    SizedBox(height: 16),
-                                    Text('No products found in your store'),
-                                  ],
-                                ),
-                              )
-                            : Column(
-                                children: [
-                                  // Header with select all
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-                                    decoration: BoxDecoration(
-                                      color: isDark 
-                                          ? Colors.white.withOpacity(0.05)
-                                          : Colors.grey.withOpacity(0.1),
-                                      borderRadius: BorderRadius.circular(8),
+                          ),
+                          const SizedBox(height: 12),
+                          // Product list
+                          Expanded(
+                            child: ListView.builder(
+                              itemCount: products.length,
+                              itemBuilder: (context, index) {
+                                final product = products[index];
+                                final id =
+                                    (product['shopify_id'] ??
+                                            product['wix_id'] ??
+                                            product['id'] ??
+                                            '')
+                                        .toString();
+                                final name =
+                                    product['name'] ??
+                                    product['title'] ??
+                                    'Unnamed Product';
+                                final price = product['price'] ?? 0;
+                                final inventory =
+                                    product['inventory'] ??
+                                    product['stock'] ??
+                                    0;
+                                final imageUrl =
+                                    product['primary_image'] ??
+                                    product['image_url'] ??
+                                    product['image'];
+                                final isSelected = selectedIds.contains(id);
+
+                                return Container(
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? platformColor.withOpacity(0.08)
+                                        : (isDark
+                                              ? Colors.white.withOpacity(0.03)
+                                              : Colors.grey.withOpacity(0.05)),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: isSelected
+                                          ? platformColor.withOpacity(0.3)
+                                          : Colors.transparent,
                                     ),
-                                    child: Row(
+                                  ),
+                                  child: ListTile(
+                                    leading: Row(
+                                      mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Checkbox(
-                                          value: selectedIds.length == products.length,
-                                          tristate: true,
+                                          value: isSelected,
+                                          activeColor: platformColor,
                                           onChanged: (val) {
                                             setDialogState(() {
-                                              if (selectedIds.length == products.length) {
-                                                selectedIds.clear();
+                                              if (val == true) {
+                                                selectedIds.add(id);
                                               } else {
-                                                selectedIds = products.map((p) => 
-                                                  (p['shopify_id'] ?? p['wix_id'] ?? p['id'] ?? '').toString()
-                                                ).toSet();
+                                                selectedIds.remove(id);
                                               }
                                             });
                                           },
                                         ),
-                                        Text(
-                                          '${selectedIds.length} of ${products.length} selected',
-                                          style: const TextStyle(fontWeight: FontWeight.w600),
-                                        ),
-                                        const Spacer(),
-                                        TextButton(
-                                          onPressed: () => setDialogState(() {
-                                            selectedIds = products.map((p) => 
-                                              (p['shopify_id'] ?? p['wix_id'] ?? p['id'] ?? '').toString()
-                                            ).toSet();
-                                          }),
-                                          child: const Text('Select All'),
-                                        ),
-                                        TextButton(
-                                          onPressed: () => setDialogState(() => selectedIds.clear()),
-                                          child: const Text('Deselect All'),
+                                        ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                          child: imageUrl != null
+                                              ? Image.network(
+                                                  imageUrl,
+                                                  width: 48,
+                                                  height: 48,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (_, __, ___) =>
+                                                      Container(
+                                                        width: 48,
+                                                        height: 48,
+                                                        color: Colors.grey
+                                                            .withOpacity(0.2),
+                                                        child: const Icon(
+                                                          Icons.image,
+                                                          size: 24,
+                                                        ),
+                                                      ),
+                                                )
+                                              : Container(
+                                                  width: 48,
+                                                  height: 48,
+                                                  color: Colors.grey
+                                                      .withOpacity(0.2),
+                                                  child: const Icon(
+                                                    Icons.image,
+                                                    size: 24,
+                                                  ),
+                                                ),
                                         ),
                                       ],
                                     ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  // Product list
-                                  Expanded(
-                                    child: ListView.builder(
-                                      itemCount: products.length,
-                                      itemBuilder: (context, index) {
-                                        final product = products[index];
-                                        final id = (product['shopify_id'] ?? product['wix_id'] ?? product['id'] ?? '').toString();
-                                        final name = product['name'] ?? product['title'] ?? 'Unnamed Product';
-                                        final price = product['price'] ?? 0;
-                                        final inventory = product['inventory'] ?? product['stock'] ?? 0;
-                                        final imageUrl = product['primary_image'] ?? product['image_url'] ?? product['image'];
-                                        final isSelected = selectedIds.contains(id);
-
-                                        return Container(
-                                          margin: const EdgeInsets.only(bottom: 8),
-                                          decoration: BoxDecoration(
-                                            color: isSelected
-                                                ? platformColor.withOpacity(0.08)
-                                                : (isDark ? Colors.white.withOpacity(0.03) : Colors.grey.withOpacity(0.05)),
-                                            borderRadius: BorderRadius.circular(8),
-                                            border: Border.all(
-                                              color: isSelected ? platformColor.withOpacity(0.3) : Colors.transparent,
-                                            ),
-                                          ),
-                                          child: ListTile(
-                                            leading: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Checkbox(
-                                                  value: isSelected,
-                                                  activeColor: platformColor,
-                                                  onChanged: (val) {
-                                                    setDialogState(() {
-                                                      if (val == true) {
-                                                        selectedIds.add(id);
-                                                      } else {
-                                                        selectedIds.remove(id);
-                                                      }
-                                                    });
-                                                  },
-                                                ),
-                                                ClipRRect(
-                                                  borderRadius: BorderRadius.circular(6),
-                                                  child: imageUrl != null
-                                                      ? Image.network(
-                                                          imageUrl,
-                                                          width: 48,
-                                                          height: 48,
-                                                          fit: BoxFit.cover,
-                                                          errorBuilder: (_, __, ___) => Container(
-                                                            width: 48,
-                                                            height: 48,
-                                                            color: Colors.grey.withOpacity(0.2),
-                                                            child: const Icon(Icons.image, size: 24),
-                                                          ),
-                                                        )
-                                                      : Container(
-                                                          width: 48,
-                                                          height: 48,
-                                                          color: Colors.grey.withOpacity(0.2),
-                                                          child: const Icon(Icons.image, size: 24),
-                                                        ),
-                                                ),
-                                              ],
-                                            ),
-                                            title: Text(
-                                              name,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(fontWeight: FontWeight.w500),
-                                            ),
-                                            subtitle: Row(
-                                              children: [
-                                                Container(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                  decoration: BoxDecoration(
-                                                    color: MerchantColors.success.withOpacity(0.15),
-                                                    borderRadius: BorderRadius.circular(4),
-                                                  ),
-                                                  child: Text(
-                                                    '\$${(price is num ? price : double.tryParse(price.toString()) ?? 0).toStringAsFixed(2)}',
-                                                    style: TextStyle(
-                                                      fontSize: 12,
-                                                      fontWeight: FontWeight.w600,
-                                                      color: MerchantColors.success,
-                                                    ),
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Text(
-                                                  'Stock: $inventory',
-                                                  style: TextStyle(
-                                                    fontSize: 12,
-                                                    color: inventory == 0 
-                                                        ? MerchantColors.error 
-                                                        : (isDark ? Colors.white54 : Colors.grey),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            onTap: () {
-                                              setDialogState(() {
-                                                if (isSelected) {
-                                                  selectedIds.remove(id);
-                                                } else {
-                                                  selectedIds.add(id);
-                                                }
-                                              });
-                                            },
-                                          ),
-                                        );
-                                      },
+                                    title: Text(
+                                      name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w500,
+                                      ),
                                     ),
+                                    subtitle: Row(
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: MerchantColors.success
+                                                .withOpacity(0.15),
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            '\$${(price is num ? price : double.tryParse(price.toString()) ?? 0).toStringAsFixed(2)}',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: MerchantColors.success,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          'Stock: $inventory',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: inventory == 0
+                                                ? MerchantColors.error
+                                                : (isDark
+                                                      ? Colors.white54
+                                                      : Colors.grey),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    onTap: () {
+                                      setDialogState(() {
+                                        if (isSelected) {
+                                          selectedIds.remove(id);
+                                        } else {
+                                          selectedIds.add(id);
+                                        }
+                                      });
+                                    },
                                   ),
-                                ],
-                              ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
               ),
               actions: [
                 TextButton(
-                  onPressed: isImporting ? null : () => Navigator.pop(dialogContext),
+                  onPressed: isImporting
+                      ? null
+                      : () => Navigator.pop(dialogContext),
                   child: const Text('Cancel'),
                 ),
                 FilledButton.icon(
@@ -1508,17 +1747,22 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                                     platform: 'wix',
                                     productIds: selectedIds.toList(),
                                   );
-                            
+
                             if (dialogContext.mounted) {
                               Navigator.pop(dialogContext);
                             }
-                            
+
                             if (mounted) {
-                              final created = result['created'] as int? ?? result['imported'] as int? ?? 0;
+                              final created =
+                                  result['created'] as int? ??
+                                  result['imported'] as int? ??
+                                  0;
                               final updated = result['updated'] as int? ?? 0;
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text('Imported $created new, updated $updated products!'),
+                                  content: Text(
+                                    'Imported $created new, updated $updated products!',
+                                  ),
                                   backgroundColor: MerchantColors.success,
                                 ),
                               );
@@ -1527,7 +1771,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                             setDialogState(() => isImporting = false);
                             if (mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Import failed: $e'), backgroundColor: MerchantColors.error),
+                                SnackBar(
+                                  content: Text('Import failed: $e'),
+                                  backgroundColor: MerchantColors.error,
+                                ),
                               );
                             }
                           }
@@ -1537,12 +1784,17 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : const Icon(Icons.download),
-                  label: Text(isImporting 
-                      ? 'Importing...' 
-                      : 'Import ${selectedIds.length} Products'),
+                  label: Text(
+                    isImporting
+                        ? 'Importing...'
+                        : 'Import ${selectedIds.length} Products',
+                  ),
                 ),
               ],
             );
@@ -1560,13 +1812,19 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Wix disconnected'), backgroundColor: MerchantColors.warning),
+          const SnackBar(
+            content: Text('Wix disconnected'),
+            backgroundColor: MerchantColors.warning,
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Disconnect failed: $e'), backgroundColor: MerchantColors.error),
+          SnackBar(
+            content: Text('Disconnect failed: $e'),
+            backgroundColor: MerchantColors.error,
+          ),
         );
       }
     }
@@ -1600,14 +1858,18 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                 name,
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                  color: isDark
+                      ? Colors.white
+                      : MerchantColors.lightTextPrimary,
                 ),
               ),
               Text(
                 description,
                 style: TextStyle(
                   fontSize: 12,
-                  color: isDark ? Colors.white38 : MerchantColors.lightTextSecondary,
+                  color: isDark
+                      ? Colors.white38
+                      : MerchantColors.lightTextSecondary,
                 ),
               ),
             ],
@@ -1709,13 +1971,20 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                         setDialogState(() => isLoading = false);
                         if (dialogContext.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Error: $e'), backgroundColor: MerchantColors.error),
+                            SnackBar(
+                              content: Text('Error: $e'),
+                              backgroundColor: MerchantColors.error,
+                            ),
                           );
                         }
                       }
                     },
               child: isLoading
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Text('Update Password'),
             ),
           ],
@@ -1741,7 +2010,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
               padding: const EdgeInsets.all(16),
               child: Text(
                 context.tr('language'),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             ListTile(
@@ -1782,7 +2054,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Enter your Shopify store domain to connect and import products.'),
+            const Text(
+              'Enter your Shopify store domain to connect and import products.',
+            ),
             const SizedBox(height: 16),
             TextField(
               controller: storeController,
@@ -1815,7 +2089,6 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
               try {
                 final authUrl = await _api.initiateShopifyAuth(domain);
                 if (authUrl != null) {
-                  debugPrint('Shopify OAuth URL: $authUrl');
                   // Open popup and track it for auto-refresh
                   final popup = html.window.open(authUrl, 'shopify_oauth');
                   _pollForPopupClose(popup, 'Shopify');
@@ -1823,12 +2096,17 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
               } catch (e) {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Error: $e'), backgroundColor: MerchantColors.error),
+                    SnackBar(
+                      content: Text('Error: $e'),
+                      backgroundColor: MerchantColors.error,
+                    ),
                   );
                 }
               }
             },
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF95BF47)),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF95BF47),
+            ),
             child: const Text('Connect'),
           ),
         ],
@@ -1857,12 +2135,11 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     // Poll every 1 second to check if popup is closed
     Future.doWhile(() async {
       await Future.delayed(const Duration(seconds: 1));
-      
+
       // Check if popup is closed
       try {
         final isClosed = popup.closed ?? true;
         if (isClosed) {
-          debugPrint('[$platform] OAuth popup closed, refreshing status...');
           // Popup closed, refresh connection status
           if (mounted) {
             await _loadIntegrationStatus();
@@ -1922,7 +2199,6 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
               try {
                 final authUrl = await _api.initiateWixAuth();
                 if (authUrl != null) {
-                  debugPrint('Wix OAuth URL: $authUrl');
                   // Open popup and track it for auto-refresh
                   final popup = html.window.open(authUrl, 'wix_oauth');
                   _pollForPopupClose(popup, 'Wix');
@@ -1939,18 +2215,24 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
               } catch (e) {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Error: $e'), backgroundColor: MerchantColors.error),
+                    SnackBar(
+                      content: Text('Error: $e'),
+                      backgroundColor: MerchantColors.error,
+                    ),
                   );
                 }
               }
             },
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0C6EFC)),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF0C6EFC),
+            ),
             child: const Text('Connect'),
           ),
         ],
       ),
     );
   }
+
   void _showDeleteAccountDialog() {
     final confirmationController = TextEditingController();
     final passwordController = TextEditingController();
@@ -1979,7 +2261,8 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                 const SizedBox(height: 16),
                 CheckboxListTile(
                   value: isConfirmed,
-                  onChanged: (val) => setDialogState(() => isConfirmed = val ?? false),
+                  onChanged: (val) =>
+                      setDialogState(() => isConfirmed = val ?? false),
                   title: const Text('I understand the consequences'),
                   contentPadding: EdgeInsets.zero,
                   activeColor: MerchantColors.error,
@@ -2014,7 +2297,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                   const SizedBox(height: 16),
                   Text(
                     error!,
-                    style: const TextStyle(color: MerchantColors.error, fontSize: 13),
+                    style: const TextStyle(
+                      color: MerchantColors.error,
+                      fontSize: 13,
+                    ),
                   ),
                 ],
               ],
@@ -2026,7 +2312,8 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
               child: Text(context.tr('cancel')),
             ),
             FilledButton(
-              onPressed: !isConfirmed ||
+              onPressed:
+                  !isConfirmed ||
                       confirmationController.text != 'DELETE' ||
                       passwordController.text.isEmpty ||
                       isLoading
@@ -2049,12 +2336,18 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                         });
                       }
                     },
-              style: FilledButton.styleFrom(backgroundColor: MerchantColors.error),
+              style: FilledButton.styleFrom(
+                backgroundColor: MerchantColors.error,
+              ),
               child: isLoading
                   ? const SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
                   : const Text('Delete Permanently'),
             ),
           ],
@@ -2063,4 +2356,3 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     );
   }
 }
-
