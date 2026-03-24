@@ -311,14 +311,20 @@ class AdminApi {
   }
 
   // ========== Shipments ==========
-  Future<List<Map<String, dynamic>>> fetchShipments() async {
+  Future<List<Map<String, dynamic>>> fetchShipments({String? status}) async {
+    final uri = Uri.parse('$_baseUrl/admin/shipments').replace(
+      queryParameters: status != null && status.isNotEmpty && status != 'all'
+          ? {'status': status}
+          : null,
+    );
+
     final response = await http.get(
-      Uri.parse('$_baseUrl/kmall/shipments'),
+      uri,
       headers: _headers,
     );
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
-      // Handle paginated response: {data: {data: [...], ...}} or {data: [...]}
+      // Handle paginated response: {data: {data: [...], ...}} or {data: [...]} 
       final responseData = data['data'];
       if (responseData is List) {
         return List<Map<String, dynamic>>.from(responseData);
@@ -333,7 +339,7 @@ class AdminApi {
 
   Future<void> updateShipmentStatus(int id, String status) async {
     final response = await http.put(
-      Uri.parse('$_baseUrl/kmall/shipments/$id'),
+      Uri.parse('$_baseUrl/admin/shipments/$id'),
       headers: _headers,
       body: jsonEncode({'status': status}),
     );
@@ -348,7 +354,7 @@ class AdminApi {
     String? trackingNumber,
   }) async {
     final response = await http.put(
-      Uri.parse('$_baseUrl/kmall/shipments/$id'),
+      Uri.parse('$_baseUrl/admin/shipments/$id'),
       headers: _headers,
       body: jsonEncode({
         if (carrier != null) 'carrier': carrier,

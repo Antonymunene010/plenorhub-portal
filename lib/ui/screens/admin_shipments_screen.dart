@@ -30,7 +30,7 @@ class _AdminShipmentsScreenState extends State<AdminShipmentsScreen> {
     });
 
     try {
-      final response = await AdminApi.instance.fetchShipments();
+      final response = await AdminApi.instance.fetchShipments(status: _statusFilter);
       if (!mounted) return;
       setState(() {
         _shipments = response;
@@ -47,7 +47,7 @@ class _AdminShipmentsScreenState extends State<AdminShipmentsScreen> {
 
   List<Map<String, dynamic>> get _filteredShipments {
     if (_statusFilter == 'all') return _shipments;
-    return _shipments.where((s) => s['status'] == _statusFilter).toList();
+    return _shipments.where((s) => s['state'] == _statusFilter).toList();
   }
 
   @override
@@ -88,10 +88,13 @@ class _AdminShipmentsScreenState extends State<AdminShipmentsScreen> {
                       items: [
                         DropdownMenuItem(value: 'all', child: Text(context.tr('all'))),
                         DropdownMenuItem(value: 'dispatched', child: Text(context.tr('dispatched'))),
-                        DropdownMenuItem(value: 'shipped', child: Text(context.tr('shipped'))),
                         DropdownMenuItem(value: 'delivered', child: Text(context.tr('delivered'))),
                       ],
-                      onChanged: (value) => setState(() => _statusFilter = value!),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() => _statusFilter = value);
+                        _loadShipments();
+                      },
                     ),
                   ),
                 ),
@@ -250,8 +253,6 @@ class _AdminShipmentsScreenState extends State<AdminShipmentsScreen> {
             onSelected: (action) => _handleShipmentAction(shipment, action),
             itemBuilder: (context) => [
               if (status == 'dispatched')
-                PopupMenuItem(value: 'shipped', child: Text(context.tr('mark_shipped'))),
-              if (status == 'shipped')
                 PopupMenuItem(value: 'delivered', child: Text(context.tr('mark_delivered'))),
               PopupMenuItem(value: 'edit', child: Text(context.tr('edit_tracking'))),
             ],
@@ -269,10 +270,6 @@ class _AdminShipmentsScreenState extends State<AdminShipmentsScreen> {
       case 'dispatched':
         color = Colors.orange;
         label = context.tr('dispatched');
-        break;
-      case 'shipped':
-        color = Colors.indigo;
-        label = context.tr('shipped');
         break;
       case 'delivered':
         color = Colors.green;
