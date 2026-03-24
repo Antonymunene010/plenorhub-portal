@@ -377,7 +377,7 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
   Widget _buildOrderCard(Map<String, dynamic> order, bool isDark) {
     final orderId = _safeInt(order['id']);
     final isExpanded = _expandedOrderId == orderId;
-    final status = order['state']?.toString() ?? order['status']?.toString() ?? 'pending';
+    final status = order['state']?.toString() ?? 'pending';
     final statusColor = _getStatusColor(status);
 
     return Container(
