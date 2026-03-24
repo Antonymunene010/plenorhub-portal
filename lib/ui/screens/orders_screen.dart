@@ -302,7 +302,6 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
   String _extractCustomerName(Map<String, dynamic> order) {
     final shipping = order['shipping'] as Map<String, dynamic>?;
     if (shipping != null && shipping['name'] != null) return shipping['name'].toString();
-    if (order['recipient_name'] != null) return order['recipient_name'].toString();
     final customer = order['customer'];
     if (customer is Map) return customer['name']?.toString() ?? 'N/A';
     return 'N/A';
@@ -312,7 +311,6 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
   String _extractCustomerPhone(Map<String, dynamic> order) {
     final shipping = order['shipping'] as Map<String, dynamic>?;
     if (shipping != null && shipping['phone'] != null) return shipping['phone'].toString();
-    if (order['recipient_phone'] != null) return order['recipient_phone'].toString();
     final customer = order['customer'];
     if (customer is Map && customer['phone'] != null) return customer['phone'].toString();
     return 'N/A';
@@ -322,7 +320,6 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
   String _extractAddress(Map<String, dynamic> order) {
     final shipping = order['shipping'] as Map<String, dynamic>?;
     if (shipping != null && shipping['address'] != null) return shipping['address'].toString();
-    if (order['shipping_address'] != null) return order['shipping_address'].toString();
     return 'N/A';
   }
 

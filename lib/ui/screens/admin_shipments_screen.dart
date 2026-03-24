@@ -182,6 +182,7 @@ class _AdminShipmentsScreenState extends State<AdminShipmentsScreen> {
     final customer = shipment['customer'] as Map<String, dynamic>?;
     final merchant = shipment['merchant'] as Map<String, dynamic>?;
     final items = shipment['items'] as List<dynamic>? ?? [];
+    final shipping = shipment['shipping'] as Map<String, dynamic>?;
     
     String productName = shipment['item_name'] as String? ?? '';
     if (productName.isEmpty && items.isNotEmpty) {
@@ -190,8 +191,8 @@ class _AdminShipmentsScreenState extends State<AdminShipmentsScreen> {
     }
     if (productName.isEmpty) productName = '-';
     
-    final city = shipment['city'] as String? ?? '';
-    final province = shipment['province'] as String? ?? '';
+    final city = shipping?['city'] as String? ?? '';
+    final province = shipping?['province'] as String? ?? '';
     final destination = [city, province].where((s) => s.isNotEmpty).join(', ');
 
     return DataRow(
@@ -202,7 +203,7 @@ class _AdminShipmentsScreenState extends State<AdminShipmentsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(customer?['name'] ?? shipment['recipient_name'] ?? '-', style: const TextStyle(fontWeight: FontWeight.w500)),
+              Text(customer?['name'] ?? shipping?['name'] ?? '-', style: const TextStyle(fontWeight: FontWeight.w500)),
               if (customer?['handle'] != null)
                 Text('@${customer!['handle']}', style: TextStyle(fontSize: 11, color: isDark ? Colors.white54 : Colors.black45)),
             ],
@@ -231,7 +232,7 @@ class _AdminShipmentsScreenState extends State<AdminShipmentsScreen> {
             child: Text(productName, overflow: TextOverflow.ellipsis),
           ),
         ),
-        DataCell(Text(destination.isNotEmpty ? destination : shipment['shipping_address'] as String? ?? '-')),
+        DataCell(Text(destination.isNotEmpty ? destination : shipping?['address'] as String? ?? '-')),
         DataCell(
           shipment['tracking_number'] != null && shipment['tracking_number'].toString().isNotEmpty
               ? InkWell(
