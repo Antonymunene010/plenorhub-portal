@@ -28,10 +28,24 @@ void main() {
       expect(result['name'], 'Shop');
     });
 
+    test('extractMap unwraps canonical data payloads without legacy fallback keys', () {
+      final result = client.extractMap({
+        'data': {'id': 12, 'name': 'Canonical Shop'},
+      });
+
+      expect(result['id'], 12);
+      expect(result['name'], 'Canonical Shop');
+    });
+
     test('inferContentType detects common image types', () {
       expect(client.inferContentType('logo.png'), 'image/png');
       expect(client.inferContentType('photo.jpeg'), 'image/jpeg');
       expect(client.inferContentType('document.bin'), 'application/octet-stream');
+    });
+
+    test('merchant path helpers build canonical merchant-scoped endpoints', () {
+      expect(client.merchantPathFor(12), '/kmall/merchant/12');
+      expect(client.merchantScopedPathFor(12, '/shipping/carriers'), '/kmall/merchant/12/shipping/carriers');
     });
   });
 }

@@ -33,7 +33,21 @@ class MerchantApiClient {
     return id;
   }
 
-  String get merchantPath => '/kmall/merchant/$merchantId';
+  String merchantPathFor(int merchantId) => '/kmall/merchant/$merchantId';
+
+  String get merchantPath => merchantPathFor(merchantId);
+
+  String merchantScopedPath(String suffix) {
+    return merchantScopedPathFor(merchantId, suffix);
+  }
+
+  String merchantScopedPathFor(int merchantId, String suffix) {
+    if (!suffix.startsWith('/')) {
+      throw ArgumentError.value(suffix, 'suffix', 'Merchant-scoped path suffix must start with /.');
+    }
+
+    return '${merchantPathFor(merchantId)}$suffix';
+  }
 
   Map<String, String> get jsonHeaders => {
         'Content-Type': 'application/json',

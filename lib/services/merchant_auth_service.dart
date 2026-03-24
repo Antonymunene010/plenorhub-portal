@@ -165,7 +165,7 @@ class MerchantAuthService {
 
       // Fetch merchant profile from PlenorHub backend
       final meResponse = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/merchant/me'),
+        Uri.parse('${ApiConfig.baseUrl}/kmall/me'),
         headers: {
           'Accept': 'application/json',
           'Authorization': 'Bearer ${tokenResult.accessToken}',
@@ -181,7 +181,6 @@ class MerchantAuthService {
       final dataNode = meData['data'] as Map<String, dynamic>?;
       final merchant = (dataNode?['merchant'] as Map<String, dynamic>?) ??
           dataNode ??
-          (meData['merchant'] as Map<String, dynamic>?) ??
           {};
 
       final merchantIdsList = merchant['merchant_ids'] as List<dynamic>?;
@@ -229,9 +228,14 @@ class MerchantAuthService {
   }) async {
     if (_currentSession == null) throw Exception('Not authenticated');
 
+    final merchantId = _currentSession!.merchantId;
+    final endpoint = merchantId != null
+        ? '${ApiConfig.baseUrl}/kmall/merchant/$merchantId/change-password'
+        : '${ApiConfig.baseUrl}/merchant/change-password';
+
     try {
       final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/merchant/change-password'),
+        Uri.parse(endpoint),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -294,9 +298,14 @@ class MerchantAuthService {
   /// Logout
   Future<void> logout() async {
     if (_currentSession != null) {
+      final merchantId = _currentSession!.merchantId;
+      final endpoint = merchantId != null
+          ? '${ApiConfig.baseUrl}/kmall/merchant/$merchantId/logout'
+          : '${ApiConfig.baseUrl}/merchant/logout';
+
       try {
         await http.post(
-          Uri.parse('${ApiConfig.baseUrl}/merchant/logout'),
+          Uri.parse(endpoint),
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',

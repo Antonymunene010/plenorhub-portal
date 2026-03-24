@@ -17,7 +17,7 @@ class MerchantIntegrationApi {
   }
 
   Future<Map<String, dynamic>> importFromShopify({bool preview = true}) async {
-    return _client.postJson('/merchant/import/shopify', body: {
+    return _client.postJson('${_client.merchantPath}/imports/shopify', body: {
       'type': 'products',
       'preview': preview,
     });
@@ -37,7 +37,7 @@ class MerchantIntegrationApi {
   }
 
   Future<Map<String, dynamic>> importFromWix({bool preview = true, String type = 'products'}) async {
-    return _client.postJson('/merchant/import/wix', body: {
+    return _client.postJson('${_client.merchantPath}/imports/wix', body: {
       'type': type,
       'preview': preview,
     });
@@ -51,7 +51,7 @@ class MerchantIntegrationApi {
     required String platform,
     required List<String> productIds,
   }) async {
-    return _client.postJson('/merchant/import/$platform', body: {
+    return _client.postJson('${_client.merchantPath}/imports/$platform', body: {
       'type': 'products',
       'preview': false,
       'product_ids': productIds,
@@ -59,7 +59,7 @@ class MerchantIntegrationApi {
   }
 
   Future<void> deleteAccount(String password) async {
-    await _client.postJson('/merchant/account', body: {
+    await _client.postJson(_client.merchantScopedPath('/account'), body: {
       'confirmation': 'DELETE',
       'password': password,
       '_method': 'DELETE',
@@ -71,7 +71,7 @@ class MerchantIntegrationApi {
     required String platform,
     bool publish = true,
   }) async {
-    return _client.postJson('/merchant/products/$productId/export', body: {
+    return _client.postJson('${_client.merchantPath}/products/$productId/export', body: {
       'platform': platform,
       'publish': publish,
     });
@@ -82,7 +82,7 @@ class MerchantIntegrationApi {
     required String platform,
     bool publish = true,
   }) async {
-    return _client.postJson('/merchant/products/export/bulk', body: {
+    return _client.postJson('${_client.merchantPath}/products/export/bulk', body: {
       'product_ids': productIds,
       'platform': platform,
       'publish': publish,
@@ -91,7 +91,7 @@ class MerchantIntegrationApi {
 
   Future<Map<String, dynamic>> getSyncStatus({String? platform}) async {
     return _client.getJson(
-      '/merchant/products/sync-status',
+      '${_client.merchantPath}/products/sync-status',
       queryParams: platform != null ? {'platform': platform} : null,
     );
   }
@@ -100,7 +100,7 @@ class MerchantIntegrationApi {
     int productId, {
     required String platform,
   }) async {
-    return _client.postJson('/merchant/products/$productId/resync', body: {
+    return _client.postJson('${_client.merchantPath}/products/$productId/resync', body: {
       'platform': platform,
     });
   }

@@ -7,7 +7,7 @@ class MerchantAccountApi {
 
   Future<Map<String, dynamic>> fetchProfile() async {
     final response = await _client.getJson('${_client.merchantPath}/profile');
-    return _client.extractMap(response, fallbackKey: 'merchant');
+    return _client.extractMap(response);
   }
 
   Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> data) async {
@@ -16,7 +16,7 @@ class MerchantAccountApi {
   }
 
   Future<void> changePassword({required String currentPassword, required String newPassword}) async {
-    await _client.postJson('/merchant/change-password', body: {
+    await _client.postJson(_client.merchantScopedPath('/change-password'), body: {
       'current_password': currentPassword,
       'new_password': newPassword,
       'new_password_confirmation': newPassword,
@@ -55,7 +55,7 @@ class MerchantAccountApi {
   }
 
   Future<Map<String, dynamic>> getPaymentDetails() async {
-    final response = await _client.getJson('/merchant/payment-details');
+    final response = await _client.getJson('${_client.merchantPath}/payment-details');
     return _client.extractMap(response);
   }
 
@@ -63,7 +63,7 @@ class MerchantAccountApi {
     required String payoutMethod,
     required Map<String, dynamic> payoutDetails,
   }) async {
-    await _client.putJson('/merchant/payment-details', body: {
+    await _client.putJson('${_client.merchantPath}/payment-details', body: {
       'payout_method': payoutMethod,
       'payout_details': payoutDetails,
     });
@@ -71,14 +71,14 @@ class MerchantAccountApi {
 
   Future<List<dynamic>> getPayouts({String? status}) async {
     final response = await _client.getJson(
-      '/merchant/payouts',
+      '${_client.merchantPath}/payouts',
       queryParams: status != null ? {'status': status} : null,
     );
     return response['data'] as List<dynamic>? ?? [];
   }
 
   Future<Map<String, dynamic>> requestPayout(double amount) async {
-    return _client.postJson('/merchant/payouts/request', body: {'amount': amount});
+    return _client.postJson('${_client.merchantPath}/payouts/request', body: {'amount': amount});
   }
 
   Future<List<Map<String, dynamic>>> fetchPickupAddresses() async {
@@ -106,47 +106,47 @@ class MerchantAccountApi {
 
   Future<Map<String, dynamic>> fetchCarrierOptions({String? country}) async {
     return _client.getJson(
-      '/merchant/shipping/carriers',
+      _client.merchantScopedPath('/shipping/carriers'),
       queryParams: country != null ? {'country': country} : null,
     );
   }
 
   Future<List<Map<String, dynamic>>> fetchCarrierConfigs() async {
-    final response = await _client.getJson('/merchant/shipping/carrier-configs');
+    final response = await _client.getJson(_client.merchantScopedPath('/shipping/carrier-configs'));
     return _client.extractList(response);
   }
 
   Future<Map<String, dynamic>> createCarrierConfig(Map<String, dynamic> data) async {
-    final response = await _client.postJson('/merchant/shipping/carrier-configs', body: data);
+    final response = await _client.postJson(_client.merchantScopedPath('/shipping/carrier-configs'), body: data);
     return _client.extractMap(response);
   }
 
   Future<Map<String, dynamic>> updateCarrierConfig(int configId, Map<String, dynamic> data) async {
-    final response = await _client.putJson('/merchant/shipping/carrier-configs/$configId', body: data);
+    final response = await _client.putJson(_client.merchantScopedPath('/shipping/carrier-configs/$configId'), body: data);
     return _client.extractMap(response);
   }
 
   Future<void> deleteCarrierConfig(int configId) async {
-    await _client.deleteJson('/merchant/shipping/carrier-configs/$configId');
+    await _client.deleteJson(_client.merchantScopedPath('/shipping/carrier-configs/$configId'));
   }
 
   Future<List<Map<String, dynamic>>> fetchShippingOptions() async {
-    final response = await _client.getJson('/merchant/shipping/options');
+    final response = await _client.getJson(_client.merchantScopedPath('/shipping/options'));
     return _client.extractList(response);
   }
 
   Future<Map<String, dynamic>> createShippingOption(Map<String, dynamic> data) async {
-    final response = await _client.postJson('/merchant/shipping/options', body: data);
+    final response = await _client.postJson(_client.merchantScopedPath('/shipping/options'), body: data);
     return _client.extractMap(response);
   }
 
   Future<Map<String, dynamic>> updateShippingOption(int optionId, Map<String, dynamic> data) async {
-    final response = await _client.putJson('/merchant/shipping/options/$optionId', body: data);
+    final response = await _client.putJson(_client.merchantScopedPath('/shipping/options/$optionId'), body: data);
     return _client.extractMap(response);
   }
 
   Future<void> deleteShippingOption(int optionId) async {
-    await _client.deleteJson('/merchant/shipping/options/$optionId');
+    await _client.deleteJson(_client.merchantScopedPath('/shipping/options/$optionId'));
   }
 
   Future<Map<String, dynamic>> dispatchOrder(

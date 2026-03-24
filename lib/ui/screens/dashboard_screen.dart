@@ -620,7 +620,7 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
     if (items != null && items.isNotEmpty) {
       final firstItem = items[0] as Map<String, dynamic>;
       final name = firstItem['name']?.toString() ?? 'Product';
-      final qty = _safeInt(firstItem['qty']) ?? 1;
+      final qty = _safeInt(firstItem['quantity']) ?? 1;
       if (items.length > 1) {
         return '$name x$qty (+${items.length - 1} more)';
       }
@@ -918,7 +918,6 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
     bool isDark,
     String status,
   ) {
-    final shipping = order['shipping'] as Map<String, dynamic>? ?? {};
     final items = order['items'] as List<dynamic>? ?? [];
 
     return Container(
@@ -1000,7 +999,7 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                                     item['unit_price']?.toString() ?? '0',
                                   ) ??
                                   0;
-                        final qty = _safeInt(item['qty']) ?? 1;
+                        final qty = _safeInt(item['quantity']) ?? 1;
                         return _infoRow(
                           Icons.shopping_cart,
                           '${item['name']?.toString() ?? 'Item'} x$qty',
@@ -1288,7 +1287,7 @@ class _OrderCard extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            '${_ti(itemMap['qty']) ?? 1}x ${itemMap['name']?.toString() ?? 'Product'}',
+                            '${_ti(itemMap['quantity']) ?? 1}x ${itemMap['name']?.toString() ?? 'Product'}',
                             style: TextStyle(
                               color: isDark
                                   ? Colors.white70
