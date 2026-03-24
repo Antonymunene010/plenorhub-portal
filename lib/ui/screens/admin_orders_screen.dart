@@ -254,7 +254,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
       itemCount: _orders.length,
       itemBuilder: (context, index) {
         final order = _orders[index];
-        final status = order['status'] ?? 'pending';
+        final status = order['state'] ?? order['status'] ?? 'pending';
         final statusColor = _getStatusColor(status);
         final total = double.tryParse(order['total']?.toString() ?? '0') ?? 0;
         final itemCount = (order['items'] as List?)?.length ?? order['item_count'] ?? 0;

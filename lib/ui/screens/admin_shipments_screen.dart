@@ -178,7 +178,7 @@ class _AdminShipmentsScreenState extends State<AdminShipmentsScreen> {
   }
 
   DataRow _buildShipmentRow(Map<String, dynamic> shipment, bool isDark) {
-    final status = shipment['status'] as String? ?? 'dispatched';
+    final status = shipment['state'] as String? ?? shipment['status'] as String? ?? 'dispatched';
     final customer = shipment['customer'] as Map<String, dynamic>?;
     final merchant = shipment['merchant'] as Map<String, dynamic>?;
     final items = shipment['items'] as List<dynamic>? ?? [];
