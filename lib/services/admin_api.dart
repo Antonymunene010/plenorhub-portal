@@ -28,6 +28,12 @@ class AdminApi {
 
   // ========== Dashboard ==========
   Future<Map<String, dynamic>> fetchDashboard() async {
+    try {
+      return await _buildDashboardFallback();
+    } catch (fallbackError) {
+      debugPrint('[AdminApi] fetchDashboard fallback failed: $fallbackError');
+    }
+
     final response = await http.get(
       Uri.parse('$_baseUrl/admin/dashboard'),
       headers: _headers,
@@ -37,8 +43,7 @@ class AdminApi {
       return _extractMapData(data);
     }
 
-    debugPrint('[AdminApi] fetchDashboard fallback: ${response.statusCode}');
-    return _buildDashboardFallback();
+    throw Exception('Failed to load dashboard: ${response.statusCode}');
   }
 
   // ========== Merchants ==========
