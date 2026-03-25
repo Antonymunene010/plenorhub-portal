@@ -34,9 +34,11 @@ class AdminApi {
     );
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
-      return data['data'] ?? data;
+      return _extractMapData(data);
     }
-    throw Exception('Failed to load dashboard: ${response.statusCode}');
+
+    debugPrint('[AdminApi] fetchDashboard fallback: ${response.statusCode}');
+    return _buildDashboardFallback();
   }
 
   // ========== Merchants ==========
@@ -294,18 +296,19 @@ class AdminApi {
   }
 
   // ========== Orders ==========
-  Future<List<Map<String, dynamic>>> fetchOrders({String? status}) async {
+  Future<List<Map<String, dynamic>>> fetchOrders({String? status, int? perPage}) async {
     final queryParams = <String, String>{
       if (status != null && status != 'all') 'status': status,
+      if (perPage != null) 'per_page': '$perPage',
     };
 
-    final uri = Uri.parse('$_baseUrl/kmall/orders')
+    final uri = Uri.parse('$_baseUrl/admin/orders')
         .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
 
     final response = await http.get(uri, headers: _headers);
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
-      return List<Map<String, dynamic>>.from(data['data'] ?? []);
+      return _extractListData(data);
     }
     throw Exception('Failed to load orders: ${response.statusCode}');
   }
@@ -324,17 +327,12 @@ class AdminApi {
     );
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
-      // Handle paginated response: {data: {data: [...], ...}} or {data: [...]} 
-      final responseData = data['data'];
-      if (responseData is List) {
-        return List<Map<String, dynamic>>.from(responseData);
-      } else if (responseData is Map && responseData['data'] is List) {
-        // Paginated response with nested data
-        return List<Map<String, dynamic>>.from(responseData['data'] ?? []);
-      }
-      return [];
+      return _extractListData(data);
     }
-    throw Exception('Failed to load shipments: ${response.statusCode}');
+
+    debugPrint('[AdminApi] fetchShipments fallback: ${response.statusCode}');
+    final orders = await fetchOrders(perPage: 200);
+    return _buildShipmentsFromOrders(orders, status: status);
   }
 
   Future<void> updateShipmentStatus(int id, String status) async {
@@ -364,6 +362,202 @@ class AdminApi {
     if (response.statusCode != 200) {
       throw Exception('Failed to update shipment: ${response.statusCode}');
     }
+  }
+
+  Map<String, dynamic> _extractMapData(dynamic body) {
+    if (body is Map<String, dynamic>) {
+      final data = body['data'];
+      if (data is Map) {
+        return Map<String, dynamic>.from(data);
+      }
+      return body;
+    }
+    return <String, dynamic>{};
+  }
+
+  List<Map<String, dynamic>> _extractListData(dynamic body) {
+    if (body is Map<String, dynamic>) {
+      final data = body['data'];
+      if (data is List) {
+        return data
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList();
+      }
+      if (data is Map && data['data'] is List) {
+        final nested = data['data'] as List<dynamic>;
+        return nested
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList();
+      }
+    }
+    return <Map<String, dynamic>>[];
+  }
+
+  Future<Map<String, dynamic>> _buildDashboardFallback() async {
+    final merchants = await fetchMerchants();
+    final applications = await getMerchantApplicationStats();
+    final products = await fetchProducts();
+    final orders = await fetchOrders(perPage: 200);
+
+    final completedOrders = orders.where((order) {
+      final state = order['state']?.toString();
+      return state == 'confirmed' ||
+          state == 'processing' ||
+          state == 'dispatched' ||
+          state == 'delivered';
+    }).toList();
+
+    final weekStart = DateTime.now().subtract(Duration(days: DateTime.now().weekday - 1));
+    final weeklyOrders = orders.where((order) {
+      final createdAt = _parseDate(order['created_at'] ?? order['placed_at']);
+      return createdAt != null && !createdAt.isBefore(DateTime(weekStart.year, weekStart.month, weekStart.day));
+    }).toList();
+
+    final topMerchants = merchants
+        .map((merchant) => {
+              'id': merchant['id'],
+              'name': merchant['name'],
+              'logo_url': merchant['logo_url'],
+              'order_count': merchant['orders_count'] ?? merchant['order_count'] ?? 0,
+            })
+        .toList()
+      ..sort((a, b) => (_asInt(b['order_count'])).compareTo(_asInt(a['order_count'])));
+
+    return {
+      'merchants': {
+        'total': merchants.length,
+        'active': merchants.where((m) => m['status'] == 'active').length,
+      },
+      'applications': {
+        'pending': _asInt(applications['pending']),
+      },
+      'products': {
+        'total': products.length,
+        'active': products.where((p) => p['status'] == 'active').length,
+      },
+      'orders': {
+        'total': orders.length,
+        'pending': orders.where((o) => o['state'] == 'pending').length,
+        'monthly': weeklyOrders.length,
+      },
+      'revenue': {
+        'total': completedOrders.fold<double>(0, (sum, order) => sum + _asDouble(order['total_fiat'] ?? order['total_amount'] ?? order['total'])),
+        'monthly': weeklyOrders
+            .where((order) {
+              final state = order['state']?.toString();
+              return state == 'confirmed' ||
+                  state == 'processing' ||
+                  state == 'dispatched' ||
+                  state == 'delivered';
+            })
+            .fold<double>(0, (sum, order) => sum + _asDouble(order['total_fiat'] ?? order['total_amount'] ?? order['total'])),
+        'by_month': _buildWeeklyRevenue(orders),
+      },
+      'top_merchants': topMerchants.take(5).toList(),
+    };
+  }
+
+  List<Map<String, dynamic>> _buildWeeklyRevenue(List<Map<String, dynamic>> orders) {
+    final now = DateTime.now();
+    final buckets = <Map<String, dynamic>>[];
+
+    for (int i = 7; i >= 0; i--) {
+      final anchor = now.subtract(Duration(days: i * 7));
+      final start = DateTime(anchor.year, anchor.month, anchor.day)
+          .subtract(Duration(days: anchor.weekday - 1));
+      final end = start.add(const Duration(days: 7));
+
+      final bucketOrders = orders.where((order) {
+        final createdAt = _parseDate(order['created_at'] ?? order['placed_at']);
+        final state = order['state']?.toString();
+        final completed = state == 'confirmed' ||
+            state == 'processing' ||
+            state == 'dispatched' ||
+            state == 'delivered';
+        return completed && createdAt != null && !createdAt.isBefore(start) && createdAt.isBefore(end);
+      }).toList();
+
+      buckets.add({
+        'month': '${start.year}-${start.month.toString().padLeft(2, '0')}',
+        'label': 'W${_weekNumber(start).toString().padLeft(2, '0')}',
+        'week_start': start.toIso8601String().split('T').first,
+        'revenue': bucketOrders.fold<double>(0, (sum, order) => sum + _asDouble(order['total_fiat'] ?? order['total_amount'] ?? order['total'])),
+        'order_count': bucketOrders.length,
+      });
+    }
+
+    return buckets;
+  }
+
+  List<Map<String, dynamic>> _buildShipmentsFromOrders(List<Map<String, dynamic>> orders, {String? status}) {
+    return orders
+        .where((order) {
+          final state = order['state']?.toString() ?? '';
+          if (state != 'dispatched' && state != 'delivered') return false;
+          if (status != null && status != 'all' && state != status) return false;
+          return true;
+        })
+        .map(_shipmentFromOrder)
+        .toList();
+  }
+
+  Map<String, dynamic> _shipmentFromOrder(Map<String, dynamic> order) {
+    final shipping = order['shipping'] is Map
+        ? Map<String, dynamic>.from(order['shipping'] as Map)
+        : <String, dynamic>{};
+
+    return {
+      'id': order['id'],
+      'order_id': order['id'],
+      'order_number': order['order_number'],
+      'external_id': order['external_id'],
+      'state': order['state'],
+      'tracking_number': order['tracking_number'],
+      'tracking_url': order['tracking_url'],
+      'carrier': order['carrier'],
+      'label_url': order['label_url'],
+      'shipping': shipping,
+      'subtotal_fiat': order['subtotal_fiat'],
+      'shipping_fee': order['shipping_fee'],
+      'total_fiat': order['total_fiat'],
+      'total_amount': order['total_amount'] ?? order['total'],
+      'item_name': order['item_name'],
+      'items_count': order['items_count'] ?? ((order['items'] as List?)?.length ?? 0),
+      'items': order['items'] is List ? List<Map<String, dynamic>>.from(order['items']) : <Map<String, dynamic>>[],
+      'merchant': order['merchant'] is Map ? Map<String, dynamic>.from(order['merchant'] as Map) : null,
+      'customer': order['customer'] is Map ? Map<String, dynamic>.from(order['customer'] as Map) : {
+        'id': null,
+        'name': shipping['name'],
+        'handle': null,
+      },
+      'created_at': order['created_at'] ?? order['placed_at'],
+      'updated_at': order['updated_at'] ?? order['created_at'] ?? order['placed_at'],
+    };
+  }
+
+  DateTime? _parseDate(dynamic value) {
+    if (value == null) return null;
+    return DateTime.tryParse(value.toString())?.toLocal();
+  }
+
+  double _asDouble(dynamic value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  int _asInt(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  int _weekNumber(DateTime date) {
+    final firstDayOfYear = DateTime(date.year, 1, 1);
+    final daysOffset = firstDayOfYear.weekday - 1;
+    final firstWeekStart = firstDayOfYear.subtract(Duration(days: daysOffset));
+    return ((date.difference(firstWeekStart).inDays) / 7).floor() + 1;
   }
   // ========== Email Settings ==========
 

@@ -1,15 +1,10 @@
-import 'dart:convert';
-
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 
-import '../../config/api_config.dart';
+import '../../services/admin_api.dart';
 import '../../services/localization_service.dart';
-import '../../services/merchant_auth_service.dart';
 import '../../theme/admin_colors.dart';
 import '../../theme/merchant_theme.dart';
-import 'admin_merchants_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -19,7 +14,6 @@ class AdminDashboardScreen extends StatefulWidget {
 }
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
-  final _authService = MerchantAuthService();
   bool _isLoading = true;
   String? _error;
   Map<String, dynamic>? _stats;
@@ -37,27 +31,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     });
 
     try {
-      final session = _authService.currentSession;
-      if (session == null) throw Exception('Not authenticated');
-
-      final response = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/admin/dashboard'),
-        headers: {
-          'Accept': 'application/json',
-          'Authorization': 'Bearer ${session.token}',
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        setState(() {
-          _stats = data['data'] ?? data;
-          _isLoading = false;
-        });
-      } else {
-        throw Exception('Failed to load dashboard');
-      }
+      final data = await AdminApi.instance.fetchDashboard();
+      if (!mounted) return;
+      setState(() {
+        _stats = data;
+        _isLoading = false;
+      });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.toString();
         _isLoading = false;
