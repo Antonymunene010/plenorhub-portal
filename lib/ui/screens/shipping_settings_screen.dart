@@ -151,10 +151,10 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isDark ? MerchantColors.primaryTeal.withOpacity(0.08) : MerchantColors.primaryTeal.withOpacity(0.04),
+        color: isDark ? MerchantColors.primaryTeal.withAlpha(20) : MerchantColors.primaryTeal.withAlpha(10),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isActive ? MerchantColors.primaryTeal.withOpacity(0.3) : Colors.transparent,
+          color: isActive ? MerchantColors.primaryTeal.withAlpha(76) : Colors.transparent,
           width: 1.5,
         ),
       ),
@@ -180,7 +180,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: isActive ? MerchantColors.success.withOpacity(0.15) : MerchantColors.warning.withOpacity(0.15),
+                    color: isActive ? MerchantColors.success.withAlpha(38) : MerchantColors.warning.withAlpha(38),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -229,7 +229,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.04) : Colors.grey.withOpacity(0.06),
+        color: isDark ? Colors.white.withAlpha(10) : Colors.grey.withAlpha(15),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Padding(
@@ -283,7 +283,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withAlpha(25),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
@@ -310,7 +310,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: MerchantColors.primaryTeal.withOpacity(0.15),
+        color: MerchantColors.primaryTeal.withAlpha(38),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Icon(iconMap[code] ?? Icons.local_shipping, color: MerchantColors.primaryTeal, size: size * 0.55),
@@ -385,7 +385,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isDark ? MerchantColors.primaryTeal.withOpacity(0.06) : Colors.white,
+        color: isDark ? MerchantColors.primaryTeal.withAlpha(15) : Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: isDark ? Colors.white10 : MerchantColors.lightBorder),
       ),
@@ -396,7 +396,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: MerchantColors.primaryTeal.withOpacity(0.12),
+                color: MerchantColors.primaryTeal.withAlpha(30),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(typeIcons[type] ?? Icons.local_shipping, color: MerchantColors.primaryTeal, size: 22),
@@ -457,7 +457,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
             Switch(
               value: isActive,
               onChanged: (v) => _toggleOption(id, v),
-              activeColor: MerchantColors.primaryTeal,
+              activeThumbColor: MerchantColors.primaryTeal,
             ),
             PopupMenuButton<String>(
               onSelected: (action) {
@@ -498,8 +498,8 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: isComplete
-                    ? [MerchantColors.success.withOpacity(0.15), MerchantColors.success.withOpacity(0.05)]
-                    : [MerchantColors.warning.withOpacity(0.15), MerchantColors.warning.withOpacity(0.05)],
+                    ? [MerchantColors.success.withAlpha(38), MerchantColors.success.withAlpha(13)]
+                    : [MerchantColors.warning.withAlpha(38), MerchantColors.warning.withAlpha(13)],
               ),
               borderRadius: BorderRadius.circular(16),
             ),
@@ -561,7 +561,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: ready ? MerchantColors.success.withOpacity(0.14) : (isDark ? Colors.white10 : Colors.grey.shade200),
+        color: ready ? MerchantColors.success.withAlpha(35) : (isDark ? Colors.white10 : Colors.grey.shade200),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -579,9 +579,9 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.04) : Colors.white,
+        color: isDark ? Colors.white.withAlpha(10) : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: done ? MerchantColors.success.withOpacity(0.3) : (isDark ? Colors.white10 : MerchantColors.lightBorder)),
+        border: Border.all(color: done ? MerchantColors.success.withAlpha(76) : (isDark ? Colors.white10 : MerchantColors.lightBorder)),
       ),
       child: ListTile(
         leading: Icon(
@@ -719,7 +719,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
                   title: const Text('Active'),
                   value: isActive,
                   onChanged: (v) => setDialogState(() => isActive = v),
-                  activeColor: MerchantColors.primaryTeal,
+                  activeThumbColor: MerchantColors.primaryTeal,
                 ),
                 if (requiresKey) ...[
                   const SizedBox(height: 12),
@@ -824,7 +824,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
-                  value: type,
+                  initialValue: type,
                   decoration: const InputDecoration(labelText: 'Type'),
                   items: const [
                     DropdownMenuItem(value: 'flat_rate', child: Text('Flat Rate')),
@@ -839,7 +839,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
                 if (type == 'carrier') ...[
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int>(
-                    value: selectedCarrierConfigId,
+                    initialValue: selectedCarrierConfigId,
                     decoration: const InputDecoration(labelText: 'Carrier Configuration'),
                     items: _carrierConfigs
                         .map(
@@ -1003,7 +1003,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: dimensionUnit,
+                        initialValue: dimensionUnit,
                         decoration: const InputDecoration(labelText: 'Dimension Unit'),
                         items: const [
                           DropdownMenuItem(value: 'cm', child: Text('cm')),
@@ -1015,7 +1015,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
                     const SizedBox(width: 12),
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: weightUnit,
+                        initialValue: weightUnit,
                         decoration: const InputDecoration(labelText: 'Weight Unit'),
                         items: const [
                           DropdownMenuItem(value: 'kg', child: Text('kg')),
