@@ -125,7 +125,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
           if (_carrierConfigs.isNotEmpty) ...[
             Text('Connected Platforms', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: isDark ? Colors.white : MerchantColors.lightTextPrimary)),
             const SizedBox(height: 12),
-            ..._carrierConfigs.map((config) => _buildConnectedPlatformCard(config, isDark)),
+            ..._carrierConfigs.where((config) => (config['carrier_code'] as String? ?? '') != 'manual').map((config) => _buildConnectedPlatformCard(config, isDark)),
             const SizedBox(height: 24),
           ],
           // Available platforms
@@ -133,6 +133,9 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
           const SizedBox(height: 12),
           ..._allPlatforms.where((p) {
             final code = p['code'] as String? ?? '';
+            if (code == 'manual') {
+              return false;
+            }
             return !_carrierConfigs.any((c) => c['carrier_code'] == code);
           }).map((platform) => _buildAvailablePlatformCard(platform, isDark)),
         ],
@@ -320,6 +323,20 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
   // ============ OPTIONS TAB ============
 
   Widget _buildOptionsTab(bool isDark) {
+    final connectedRateConfigs = _carrierConfigs.where((config) {
+      if (config['is_active'] != true) {
+        return false;
+      }
+      final code = config['carrier_code'] as String? ?? '';
+      final platform = _allPlatforms.firstWhere((p) => p['code'] == code, orElse: () => <String, dynamic>{});
+      return platform['rate_capable'] == true;
+    }).toList();
+    final carrierLinkedOptionIds = _shippingOptions
+        .where((option) => option['type'] == 'carrier')
+        .map((option) => (option['carrier_config_id'] as num?)?.toInt())
+        .whereType<int>()
+        .toSet();
+
     return RefreshIndicator(
       onRefresh: _loadAll,
       child: ListView(
@@ -338,6 +355,80 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
             ],
           ),
           const SizedBox(height: 12),
+          if (connectedRateConfigs.isNotEmpty) ...[
+            Container(
+              margin: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: isDark ? MerchantColors.primaryTeal.withAlpha(15) : MerchantColors.primaryTeal.withAlpha(10),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: isDark ? Colors.white10 : MerchantColors.lightBorder),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Connected rate platforms', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: isDark ? Colors.white : MerchantColors.lightTextPrimary)),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Connected platforms do not appear as checkout methods until you create a carrier-linked shipping option for them.',
+                    style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary),
+                  ),
+                  const SizedBox(height: 12),
+                  ...connectedRateConfigs.map((config) {
+                    final configId = (config['id'] as num?)?.toInt();
+                    final carrierName = config['carrier_name'] as String? ?? config['carrier_code'] as String? ?? 'Carrier';
+                    final hasLinkedOption = configId != null && carrierLinkedOptionIds.contains(configId);
+
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.white10 : Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: isDark ? Colors.white10 : MerchantColors.lightBorder),
+                      ),
+                      child: Row(
+                        children: [
+                          _platformIcon(config['carrier_code'] as String? ?? '', 32),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(carrierName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                const SizedBox(height: 2),
+                                Text(
+                                  hasLinkedOption ? 'Already linked to a checkout shipping option' : 'Not yet visible at checkout',
+                                  style: TextStyle(fontSize: 12, color: hasLinkedOption ? MerchantColors.success : (isDark ? Colors.white60 : MerchantColors.lightTextSecondary)),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (hasLinkedOption)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: MerchantColors.success.withAlpha(35),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text('Linked', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: MerchantColors.success)),
+                            )
+                          else
+                            FilledButton(
+                              onPressed: configId == null
+                                  ? null
+                                  : () => _showAddOptionDialog(initialType: 'carrier', initialCarrierConfigId: configId, initialName: '$carrierName Shipping'),
+                              style: FilledButton.styleFrom(backgroundColor: MerchantColors.primaryTeal),
+                              child: const Text('Add live-rate option'),
+                            ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ],
           if (_shippingOptions.isEmpty)
             _emptyState(
               isDark,
@@ -800,18 +891,19 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
     );
   }
 
-  void _showAddOptionDialog() => _showOptionDialog(null);
+  void _showAddOptionDialog({String? initialType, int? initialCarrierConfigId, String? initialName}) =>
+      _showOptionDialog(null, initialType: initialType, initialCarrierConfigId: initialCarrierConfigId, initialName: initialName);
   void _showEditOptionDialog(Map<String, dynamic> option) => _showOptionDialog(option);
 
-  void _showOptionDialog(Map<String, dynamic>? existing) {
+  void _showOptionDialog(Map<String, dynamic>? existing, {String? initialType, int? initialCarrierConfigId, String? initialName}) {
     final isEdit = existing != null;
-    final nameController = TextEditingController(text: existing?['name'] as String? ?? '');
+    final nameController = TextEditingController(text: existing?['name'] as String? ?? initialName ?? '');
     final priceController = TextEditingController(text: existing?['price']?.toString() ?? '');
     final minDaysController = TextEditingController(text: existing?['estimated_days_min']?.toString() ?? '');
     final maxDaysController = TextEditingController(text: existing?['estimated_days_max']?.toString() ?? '');
     final thresholdController = TextEditingController(text: existing?['free_shipping_threshold']?.toString() ?? '');
-    String type = existing?['type'] as String? ?? 'flat_rate';
-    int? selectedCarrierConfigId = (existing?['carrier_config_id'] as num?)?.toInt();
+    String type = existing?['type'] as String? ?? initialType ?? 'flat_rate';
+    int? selectedCarrierConfigId = (existing?['carrier_config_id'] as num?)?.toInt() ?? initialCarrierConfigId;
     bool isLoading = false;
 
     showDialog(
@@ -832,7 +924,12 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
                     DropdownMenuItem(value: 'carrier', child: Text('Carrier-linked')),
                     DropdownMenuItem(value: 'own_shipping', child: Text('Own Shipping')),
                   ],
-                  onChanged: (v) => setDialogState(() => type = v!),
+                  onChanged: (v) => setDialogState(() {
+                    type = v!;
+                    if (type != 'carrier') {
+                      selectedCarrierConfigId = null;
+                    }
+                  }),
                 ),
                 const SizedBox(height: 12),
                 TextField(controller: nameController, decoration: const InputDecoration(labelText: 'Name', hintText: 'e.g. Standard Shipping')),
@@ -850,6 +947,11 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
                         )
                         .toList(),
                     onChanged: (value) => setDialogState(() => selectedCarrierConfigId = value),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'This creates the checkout method customers will select. Connecting a platform alone is not enough.',
+                    style: TextStyle(fontSize: 12, color: Theme.of(context).brightness == Brightness.dark ? Colors.white60 : MerchantColors.lightTextSecondary),
                   ),
                 ],
                 if (type != 'pickup' && type != 'carrier') ...[
@@ -876,6 +978,12 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
                   ? null
                   : () async {
                       if (nameController.text.isEmpty) return;
+                      if (type == 'carrier' && selectedCarrierConfigId == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: const Text('Select a connected carrier platform first'), backgroundColor: MerchantColors.error),
+                        );
+                        return;
+                      }
                       setDialogState(() => isLoading = true);
                       try {
                         final body = <String, dynamic>{
