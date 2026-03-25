@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/merchant_api.dart';
 import '../../theme/merchant_theme.dart';
+import 'pickup_addresses_screen.dart';
 
 class ShippingSettingsScreen extends StatefulWidget {
   const ShippingSettingsScreen({super.key});
@@ -19,7 +20,6 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
   List<Map<String, dynamic>> _carrierConfigs = [];
   List<Map<String, dynamic>> _shippingOptions = [];
   List<Map<String, dynamic>> _allPlatforms = [];
-  List<String> _trackingCarriers = [];
   String _baseCurrency = 'USD';
 
   String get _currencySymbol {
@@ -68,8 +68,6 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
         final carrierData = results[3] as Map<String, dynamic>;
         final platformsRaw = carrierData['data']?['all_platforms'] as List<dynamic>? ?? [];
         _allPlatforms = platformsRaw.map((e) => e as Map<String, dynamic>).toList();
-        final trackingRaw = carrierData['data']?['tracking_carriers'] as List<dynamic>? ?? [];
-        _trackingCarriers = trackingRaw.map((e) => e.toString()).toList();
         final profile = results[4] as Map<String, dynamic>;
         _baseCurrency = profile['base_currency'] as String? ?? 'USD';
         _isLoading = false;
@@ -345,7 +343,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
               isDark,
               icon: Icons.local_shipping_outlined,
               title: 'No shipping options yet',
-              subtitle: 'Add flat rate, pickup, or custom shipping options for your customers.',
+              subtitle: 'Add flat rate, pickup, carrier-linked, or custom shipping options for your customers.',
             )
           else
             ..._shippingOptions.map((option) => _buildOptionCard(option, isDark)),
@@ -359,12 +357,12 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
     final name = option['name'] as String? ?? 'Shipping';
     final priceRaw = option['price'];
     final price = priceRaw is num ? priceRaw.toDouble() : (priceRaw is String ? (double.tryParse(priceRaw) ?? 0.0) : null);
-    final currency = option['price_currency'] as String? ?? _baseCurrency;
     final isActive = option['is_active'] == true;
     final minDays = option['estimated_days_min'];
     final maxDays = option['estimated_days_max'];
     final threshold = option['free_shipping_threshold'];
     final id = option['id'];
+    final carrierConfig = option['carrier_config'] as Map<String, dynamic>?;
 
     final typeIcons = {
       'flat_rate': Icons.attach_money,
@@ -377,8 +375,12 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
       'flat_rate': 'Flat Rate',
       'pickup': 'Pickup',
       'own_shipping': 'Own Shipping',
-      'carrier': 'Carrier',
+      'carrier': 'Carrier-linked',
     };
+
+    final thresholdValue = threshold is num
+        ? threshold.toDouble()
+        : double.tryParse(threshold?.toString() ?? '');
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -411,7 +413,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: (isDark ? Colors.white10 : Colors.grey.shade200),
+                          color: isDark ? Colors.white10 : Colors.grey.shade200,
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(typeLabels[type] ?? type, style: TextStyle(fontSize: 10, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary)),
@@ -421,8 +423,12 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      if (price != null && price > 0) Text('$_currencySymbol${price.toStringAsFixed(2)}', style: TextStyle(fontSize: 13, color: MerchantColors.primaryTeal, fontWeight: FontWeight.w600)),
-                      if (price == null || price == 0) Text('Free', style: TextStyle(fontSize: 13, color: MerchantColors.success, fontWeight: FontWeight.w600)),
+                      if (type == 'carrier')
+                        Text('Live rates', style: TextStyle(fontSize: 13, color: MerchantColors.primaryTeal, fontWeight: FontWeight.w600)),
+                      if (type != 'carrier' && price != null && price > 0)
+                        Text('$_currencySymbol${price.toStringAsFixed(2)}', style: TextStyle(fontSize: 13, color: MerchantColors.primaryTeal, fontWeight: FontWeight.w600)),
+                      if (type != 'carrier' && (price == null || price == 0))
+                        Text('Free', style: TextStyle(fontSize: 13, color: MerchantColors.success, fontWeight: FontWeight.w600)),
                       if (minDays != null || maxDays != null) ...[
                         const SizedBox(width: 12),
                         Icon(Icons.schedule, size: 12, color: isDark ? Colors.white38 : MerchantColors.lightTextSecondary),
@@ -432,12 +438,19 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
                           style: TextStyle(fontSize: 12, color: isDark ? Colors.white38 : MerchantColors.lightTextSecondary),
                         ),
                       ],
-                      if (threshold != null && (threshold is num ? threshold > 0 : double.tryParse(threshold.toString()) != null && double.tryParse(threshold.toString())! > 0)) ...[
+                      if (thresholdValue != null && thresholdValue > 0) ...[
                         const SizedBox(width: 12),
-                        Text('Free over $_currencySymbol${(threshold is num ? threshold : double.tryParse(threshold.toString()) ?? 0).toStringAsFixed(0)}', style: TextStyle(fontSize: 11, color: MerchantColors.success)),
+                        Text('Free over $_currencySymbol${thresholdValue.toStringAsFixed(0)}', style: TextStyle(fontSize: 11, color: MerchantColors.success)),
                       ],
                     ],
                   ),
+                  if (carrierConfig != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Carrier: ${carrierConfig['carrier_name'] ?? carrierConfig['carrier_code'] ?? 'Linked carrier'}',
+                      style: TextStyle(fontSize: 12, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -471,13 +484,15 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
     final hasOptions = _setupStatus['has_shipping_options'] == true;
     final hasPickup = _setupStatus['has_pickup_address'] == true;
     final hasParcel = _setupStatus['has_default_parcel'] == true;
+    final manualReady = _setupStatus['manual_shipping_ready'] == true;
+    final liveReady = _setupStatus['live_rates_ready'] == true;
+    final statusMessage = _setupStatus['message'] as String?;
 
     return RefreshIndicator(
       onRefresh: _loadAll,
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Overall status card
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -506,10 +521,21 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        isComplete
-                            ? 'Your shipping is configured. Customers can see your shipping options at checkout.'
-                            : 'Complete the steps below to enable shipping for your products.',
+                        statusMessage?.isNotEmpty == true
+                            ? statusMessage!
+                            : (isComplete
+                                ? 'Your shipping is configured. Customers can see your shipping options at checkout.'
+                                : 'Complete the steps below to enable shipping for your products.'),
                         style: TextStyle(fontSize: 13, color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _readinessChip('Manual', manualReady, isDark),
+                          _readinessChip('Live Rates', liveReady, isDark),
+                        ],
                       ),
                     ],
                   ),
@@ -518,16 +544,33 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
             ),
           ),
           const SizedBox(height: 24),
-          // Checklist
           _statusItem(isDark, 'Connect a shipping platform', 'Connect Shippo, EasyPost, or another carrier to get live rates.', hasCarrier, () {
             _tabController.animateTo(0);
           }),
-          _statusItem(isDark, 'Add shipping options', 'Set up flat rate, pickup, or custom shipping methods.', hasOptions, () {
+          _statusItem(isDark, 'Add shipping options', 'Set up flat rate, pickup, carrier-linked, or custom shipping methods.', hasOptions, () {
             _tabController.animateTo(1);
           }),
-          _statusItem(isDark, 'Set pickup address', 'Add your warehouse or store address for shipping origin.', hasPickup, null),
-          _statusItem(isDark, 'Set default parcel', 'Configure default package dimensions for rate calculations.', hasParcel, null),
+          _statusItem(isDark, 'Set pickup address', 'Add your warehouse or store address for shipping origin.', hasPickup, _openPickupAddresses),
+          _statusItem(isDark, 'Set default parcel', 'Configure default package dimensions for rate calculations.', hasParcel, _showDefaultParcelDialog),
         ],
+      ),
+    );
+  }
+
+  Widget _readinessChip(String label, bool ready, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: ready ? MerchantColors.success.withOpacity(0.14) : (isDark ? Colors.white10 : Colors.grey.shade200),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        '$label ${ready ? 'ready' : 'pending'}',
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: ready ? MerchantColors.success : (isDark ? Colors.white70 : MerchantColors.lightTextSecondary),
+        ),
       ),
     );
   }
@@ -548,8 +591,8 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
         ),
         title: Text(title, style: TextStyle(fontWeight: FontWeight.w600, decoration: done ? TextDecoration.lineThrough : null)),
         subtitle: Text(subtitle, style: TextStyle(fontSize: 12, color: isDark ? Colors.white38 : MerchantColors.lightTextSecondary)),
-        trailing: onTap != null && !done ? Icon(Icons.arrow_forward_ios, size: 16, color: MerchantColors.primaryTeal) : null,
-        onTap: onTap != null && !done ? onTap : null,
+        trailing: onTap != null ? Icon(Icons.arrow_forward_ios, size: 16, color: MerchantColors.primaryTeal) : null,
+        onTap: onTap,
       ),
     );
   }
@@ -734,7 +777,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Remove Carrier'),
-        content: Text('Are you sure you want to remove $name? This will also remove any shipping options linked to it.'),
+        content: Text('Are you sure you want to remove $name? Remove or update linked shipping options first if this carrier is still in use.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           FilledButton(
@@ -768,6 +811,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
     final maxDaysController = TextEditingController(text: existing?['estimated_days_max']?.toString() ?? '');
     final thresholdController = TextEditingController(text: existing?['free_shipping_threshold']?.toString() ?? '');
     String type = existing?['type'] as String? ?? 'flat_rate';
+    int? selectedCarrierConfigId = (existing?['carrier_config_id'] as num?)?.toInt();
     bool isLoading = false;
 
     showDialog(
@@ -785,13 +829,30 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
                   items: const [
                     DropdownMenuItem(value: 'flat_rate', child: Text('Flat Rate')),
                     DropdownMenuItem(value: 'pickup', child: Text('Pickup')),
+                    DropdownMenuItem(value: 'carrier', child: Text('Carrier-linked')),
                     DropdownMenuItem(value: 'own_shipping', child: Text('Own Shipping')),
                   ],
                   onChanged: (v) => setDialogState(() => type = v!),
                 ),
                 const SizedBox(height: 12),
                 TextField(controller: nameController, decoration: const InputDecoration(labelText: 'Name', hintText: 'e.g. Standard Shipping')),
-                if (type != 'pickup') ...[
+                if (type == 'carrier') ...[
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<int>(
+                    value: selectedCarrierConfigId,
+                    decoration: const InputDecoration(labelText: 'Carrier Configuration'),
+                    items: _carrierConfigs
+                        .map(
+                          (config) => DropdownMenuItem<int>(
+                            value: config['id'] as int,
+                            child: Text(config['carrier_name'] as String? ?? config['carrier_code'] as String? ?? 'Carrier'),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) => setDialogState(() => selectedCarrierConfigId = value),
+                  ),
+                ],
+                if (type != 'pickup' && type != 'carrier') ...[
                   const SizedBox(height: 12),
                   TextField(controller: priceController, decoration: InputDecoration(labelText: 'Price', prefixText: '$_currencySymbol '), keyboardType: TextInputType.number),
                   const SizedBox(height: 12),
@@ -820,6 +881,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
                         final body = <String, dynamic>{
                           'name': nameController.text,
                           'type': type,
+                          if (type == 'carrier' && selectedCarrierConfigId != null) 'carrier_config_id': selectedCarrierConfigId,
                           if (priceController.text.isNotEmpty) 'price': double.tryParse(priceController.text) ?? 0,
                           if (minDaysController.text.isNotEmpty) 'estimated_days_min': int.tryParse(minDaysController.text),
                           if (maxDaysController.text.isNotEmpty) 'estimated_days_max': int.tryParse(maxDaysController.text),
@@ -887,5 +949,117 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: $e'), backgroundColor: MerchantColors.error));
       }
     }
+  }
+
+  Future<void> _openPickupAddresses() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const PickupAddressesScreen()),
+    );
+    if (mounted) {
+      _loadAll();
+    }
+  }
+
+  Future<void> _showDefaultParcelDialog() async {
+    Map<String, dynamic> existing = {};
+    try {
+      existing = await _api.fetchDefaultParcel();
+    } catch (_) {}
+
+    final lengthController = TextEditingController(text: existing['length']?.toString() ?? '');
+    final widthController = TextEditingController(text: existing['width']?.toString() ?? '');
+    final heightController = TextEditingController(text: existing['height']?.toString() ?? '');
+    final weightController = TextEditingController(text: existing['weight']?.toString() ?? '');
+    String dimensionUnit = existing['dimension_unit'] as String? ?? 'cm';
+    String weightUnit = existing['weight_unit'] as String? ?? 'kg';
+    bool isLoading = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Default Parcel'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: TextField(controller: lengthController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Length'))),
+                    const SizedBox(width: 12),
+                    Expanded(child: TextField(controller: widthController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Width'))),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(child: TextField(controller: heightController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Height'))),
+                    const SizedBox(width: 12),
+                    Expanded(child: TextField(controller: weightController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Weight'))),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        value: dimensionUnit,
+                        decoration: const InputDecoration(labelText: 'Dimension Unit'),
+                        items: const [
+                          DropdownMenuItem(value: 'cm', child: Text('cm')),
+                          DropdownMenuItem(value: 'in', child: Text('in')),
+                        ],
+                        onChanged: (value) => setDialogState(() => dimensionUnit = value ?? 'cm'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        value: weightUnit,
+                        decoration: const InputDecoration(labelText: 'Weight Unit'),
+                        items: const [
+                          DropdownMenuItem(value: 'kg', child: Text('kg')),
+                          DropdownMenuItem(value: 'lb', child: Text('lb')),
+                        ],
+                        onChanged: (value) => setDialogState(() => weightUnit = value ?? 'kg'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: isLoading
+                  ? null
+                  : () async {
+                      setDialogState(() => isLoading = true);
+                      try {
+                        await _api.saveDefaultParcel({
+                          'length': double.tryParse(lengthController.text) ?? 0,
+                          'width': double.tryParse(widthController.text) ?? 0,
+                          'height': double.tryParse(heightController.text) ?? 0,
+                          'weight': double.tryParse(weightController.text) ?? 0,
+                          'dimension_unit': dimensionUnit,
+                          'weight_unit': weightUnit,
+                        });
+                        if (mounted) Navigator.pop(ctx);
+                        _loadAll();
+                      } catch (e) {
+                        setDialogState(() => isLoading = false);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: $e'), backgroundColor: MerchantColors.error));
+                        }
+                      }
+                    },
+              style: FilledButton.styleFrom(backgroundColor: MerchantColors.primaryTeal),
+              child: isLoading ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

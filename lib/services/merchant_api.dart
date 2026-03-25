@@ -140,6 +140,10 @@ class MerchantApi {
 
   Future<void> setDefaultPickupAddress(String addressId) => _account.setDefaultPickupAddress(addressId);
 
+  Future<Map<String, dynamic>> fetchDefaultParcel() => _account.fetchDefaultParcel();
+
+  Future<Map<String, dynamic>> saveDefaultParcel(Map<String, dynamic> data) => _account.saveDefaultParcel(data);
+
   Future<Map<String, dynamic>> fetchCarrierOptions({String? country}) =>
       _account.fetchCarrierOptions(country: country);
 

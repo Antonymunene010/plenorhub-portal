@@ -104,6 +104,16 @@ class MerchantAccountApi {
     await _client.postJson('${_client.merchantPath}/pickup-addresses/$addressId/default');
   }
 
+  Future<Map<String, dynamic>> fetchDefaultParcel() async {
+    final response = await _client.getJson(_client.merchantScopedPath('/shipping/default-parcel'));
+    return _client.extractMap(response);
+  }
+
+  Future<Map<String, dynamic>> saveDefaultParcel(Map<String, dynamic> data) async {
+    final response = await _client.putJson(_client.merchantScopedPath('/shipping/default-parcel'), body: data);
+    return _client.extractMap(response);
+  }
+
   Future<Map<String, dynamic>> fetchCarrierOptions({String? country}) async {
     return _client.getJson(
       _client.merchantScopedPath('/shipping/carriers'),
