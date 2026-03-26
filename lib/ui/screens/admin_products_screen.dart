@@ -214,7 +214,10 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
       itemCount: _products.length,
       itemBuilder: (context, index) {
         final product = _products[index];
-        final price = double.tryParse(product['fiat_price']?.toString() ?? product['price']?.toString() ?? '0') ?? 0;
+        // usd_price is the backend-converted USD value; fall back to fiat_price/price if not present
+        final usdPrice = double.tryParse(product['usd_price']?.toString() ?? '0') ?? 0;
+        final merchantCurrency = product['price_currency']?.toString() ?? 'USD';
+        final rawPrice = double.tryParse(product['fiat_price']?.toString() ?? product['price']?.toString() ?? '0') ?? 0;
         final stock = product['inventory'] ?? product['stock'] ?? 0;
         final status = product['status'] ?? 'active';
         final statusColor = status == 'active' ? Colors.green : Colors.grey;
@@ -282,7 +285,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  '\$${price.toStringAsFixed(2)} • Stock: $stock',
+                  '\$${usdPrice.toStringAsFixed(2)} USD${merchantCurrency != 'USD' ? ' (${merchantCurrency == 'CNY' ? '¥' : merchantCurrency}${rawPrice.toStringAsFixed(2)})' : ''} • Stock: $stock',
                   style: TextStyle(
                     fontSize: 12,
                     color: isDark ? Colors.white54 : Colors.grey,
