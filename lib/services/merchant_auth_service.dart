@@ -104,6 +104,9 @@ class MerchantAuthService {
   static const _sessionKey = 'merchant_session';
   static const _defaultScope = 'openid profile email';
 
+  /// Mutex flag to prevent concurrent refresh attempts
+  bool _isRefreshing = false;
+
   MerchantSession? _currentSession;
   
   /// Callback for authentication failures
@@ -121,14 +124,24 @@ class MerchantAuthService {
   /// Check if authenticated
   bool get isAuthenticated => _currentSession != null && !_currentSession!.isExpired;
   
-  /// Handle authentication failure
-  Future<void> handleAuthFailure() async {
-    debugPrint('[MerchantAuth] Authentication failure - clearing session');
+  /// Handle authentication failure — tries silent refresh first.
+  /// Returns true if refresh succeeded (caller can retry the request),
+  /// false if the session was cleared and the user must re-login.
+  Future<bool> handleAuthFailure() async {
+    debugPrint('[MerchantAuth] Authentication failure — attempting silent refresh');
+    final refreshed = await refreshSession();
+    if (refreshed) {
+      debugPrint('[MerchantAuth] Silent refresh succeeded');
+      return true;
+    }
+    debugPrint('[MerchantAuth] Silent refresh failed — clearing session');
     await clearSession();
     onAuthFailure?.call();
+    return false;
   }
 
-  /// Load saved session
+  /// Load saved session. If the token is expired, attempts a silent refresh
+  /// using the stored refresh token before giving up.
   Future<MerchantSession?> loadSession() async {
     final prefs = await SharedPreferences.getInstance();
     final rawSession = prefs.getString(_sessionKey);
@@ -140,14 +153,89 @@ class MerchantAuthService {
 
     final decoded = jsonDecode(rawSession) as Map<String, dynamic>;
     final session = MerchantSession.fromJson(decoded);
+
     if (session.isExpired) {
-      await clearSession();
-      return null;
+      // Try to silently refresh before giving up
+      _currentSession = session; // temporarily set so refreshSession can read refreshToken
+      final refreshed = await refreshSession();
+      if (!refreshed) {
+        await clearSession();
+        return null;
+      }
+      return _currentSession;
     }
 
     _currentSession = session;
     sessionNotifier.value = session;
     return session;
+  }
+
+  /// Silently refresh the access token using the stored refresh token.
+  /// Returns true if refresh succeeded, false otherwise.
+  Future<bool> refreshSession() async {
+    if (_isRefreshing) {
+      // Wait for concurrent refresh to finish
+      await Future.delayed(const Duration(milliseconds: 500));
+      return _currentSession != null && !_currentSession!.isExpired;
+    }
+
+    final refreshToken = _currentSession?.refreshToken;
+    if (refreshToken == null || refreshToken.isEmpty) {
+      debugPrint('[MerchantAuth] No refresh token available');
+      return false;
+    }
+
+    _isRefreshing = true;
+    try {
+      debugPrint('[MerchantAuth] Refreshing access token...');
+      final response = await http.post(
+        Uri.parse('${ApiConfig.kccIdBaseUrl}/kcc-id/token'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({
+          'grant_type': 'refresh_token',
+          'refresh_token': refreshToken,
+          'client_id': ApiConfig.merchantKccClientId,
+        }),
+      ).timeout(const Duration(seconds: 30));
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        debugPrint('[MerchantAuth] Refresh token rejected: ${response.statusCode}');
+        return false;
+      }
+
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final tokens = _parseTokenResponse(body);
+
+      // Rebuild session with new tokens, preserving all other fields
+      final existing = _currentSession!;
+      final refreshedSession = MerchantSession(
+        token: tokens.accessToken,
+        refreshToken: tokens.refreshToken ?? existing.refreshToken,
+        idToken: tokens.idToken ?? existing.idToken,
+        email: existing.email,
+        name: existing.name,
+        role: existing.role,
+        expiresAt: tokens.expiresAt,
+        merchantIds: existing.merchantIds,
+        permissions: existing.permissions,
+        logoUrl: existing.logoUrl,
+        mustChangePassword: existing.mustChangePassword,
+      );
+
+      await _saveSession(refreshedSession);
+      _currentSession = refreshedSession;
+      sessionNotifier.value = refreshedSession;
+      debugPrint('[MerchantAuth] Token refreshed — new expiry: ${tokens.expiresAt}');
+      return true;
+    } catch (e) {
+      debugPrint('[MerchantAuth] Refresh error: $e');
+      return false;
+    } finally {
+      _isRefreshing = false;
+    }
   }
 
   /// Login with email and password via KCC ID.
@@ -229,9 +317,7 @@ class MerchantAuthService {
     if (_currentSession == null) throw Exception('Not authenticated');
 
     final merchantId = _currentSession!.merchantId;
-    final endpoint = merchantId != null
-        ? '${ApiConfig.baseUrl}/kmall/merchant/$merchantId/change-password'
-        : '${ApiConfig.baseUrl}/merchant/change-password';
+    final endpoint = '${ApiConfig.baseUrl}/kmall/merchant/$merchantId/change-password';
 
     try {
       final response = await http.post(
@@ -299,9 +385,7 @@ class MerchantAuthService {
   Future<void> logout() async {
     if (_currentSession != null) {
       final merchantId = _currentSession!.merchantId;
-      final endpoint = merchantId != null
-          ? '${ApiConfig.baseUrl}/kmall/merchant/$merchantId/logout'
-          : '${ApiConfig.baseUrl}/merchant/logout';
+      final endpoint = '${ApiConfig.baseUrl}/kmall/merchant/$merchantId/logout';
 
       try {
         await http.post(
