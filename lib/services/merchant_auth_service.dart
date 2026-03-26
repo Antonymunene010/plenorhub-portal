@@ -189,7 +189,7 @@ class MerchantAuthService {
     try {
       debugPrint('[MerchantAuth] Refreshing access token...');
       final response = await http.post(
-        Uri.parse('${ApiConfig.kccIdBaseUrl}/kcc-id/token'),
+        Uri.parse('${ApiConfig.kccIdBaseUrl}/kcc-id/v1/token'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -415,7 +415,7 @@ class MerchantAuthService {
     required String clientId,
   }) async {
     final response = await http.post(
-      Uri.parse('${ApiConfig.kccIdBaseUrl}/kcc-id/login'),
+      Uri.parse('${ApiConfig.kccIdBaseUrl}/kcc-id/v1/login'),
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',

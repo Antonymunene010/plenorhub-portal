@@ -92,8 +92,8 @@ KCC_CLIENT_ID=bigk_merchant
 
 ```text
 cd frontend
-flutter build web
-firebase deploy
+flutter build web --release
+firebase deploy --only hosting
 ```
 
 ## Hosting notes

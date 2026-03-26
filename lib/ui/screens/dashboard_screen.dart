@@ -1253,7 +1253,7 @@ class _OrderCard extends StatelessWidget {
                 // Shipping Address
                 _SectionTitle(context.tr('shipping_address')),
                 Text(
-                  '${shipping['address'] ?? '-'}\n${shipping['city'] ?? ''}, ${shipping['province'] ?? ''}',
+                  '${shipping['address'] ?? '-'}\n${shipping['city'] ?? ''}, ${shipping['state'] ?? shipping['province'] ?? ''}',
                   style: TextStyle(
                     color: isDark
                         ? Colors.white70

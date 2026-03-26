@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:universal_html/html.dart' as html;
+import '../config/api_config.dart';
+import 'merchant_auth_service.dart';
 
 /// Service for importing merchant data from Wix
 class WixImportService {
@@ -9,11 +11,21 @@ class WixImportService {
   factory WixImportService() => _instance;
   WixImportService._internal();
 
+  final MerchantAuthService _authService = MerchantAuthService();
+
   /// Base URL for API - use environment or fallback to localhost
   /// In production, this should be your deployed server URL
   String get _baseUrl {
-    // Try to get from window.location for web, fallback to localhost
-    return const String.fromEnvironment('API_BASE_URL', defaultValue: 'http://localhost:8000/api/v1');
+    return ApiConfig.baseUrl;
+  }
+
+  String get _merchantPath {
+    final merchantId = _authService.merchantId;
+    if (merchantId == null) {
+      throw Exception('Not authenticated');
+    }
+
+    return '/kmall/merchant/$merchantId';
   }
 
   /// Get headers with authorization
@@ -102,7 +114,7 @@ class WixImportService {
   }) async {
     try {
       final response = await http.post(
-        Uri.parse('$_baseUrl/merchant/import/wix'),
+        Uri.parse('$_baseUrl$_merchantPath/imports/wix'),
         headers: _headers(token),
         body: json.encode({
           'type': type,

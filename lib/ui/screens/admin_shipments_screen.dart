@@ -195,7 +195,7 @@ class _AdminShipmentsScreenState extends State<AdminShipmentsScreen> {
     if (productName.isEmpty) productName = '-';
     
     final city = shipping?['city'] as String? ?? '';
-    final province = shipping?['province'] as String? ?? '';
+    final province = shipping?['state'] as String? ?? shipping?['province'] as String? ?? '';
     final destination = [city, province].where((s) => s.isNotEmpty).join(', ');
 
     return DataRow(

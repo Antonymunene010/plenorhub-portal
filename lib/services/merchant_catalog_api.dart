@@ -146,7 +146,7 @@ class MerchantCatalogApi {
   Future<Map<String, dynamic>> fetchAnalytics({String? period}) async {
     try {
       final response = await _client.getJson(
-        '/kmall/analytics',
+        '${_client.merchantPath}/analytics',
         queryParams: period != null ? {'period': period} : null,
       );
       return _client.extractMap(response);

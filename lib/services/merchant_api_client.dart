@@ -59,36 +59,45 @@ class MerchantApiClient {
   Future<Map<String, dynamic>> getJson(String path, {Map<String, String>? queryParams}) async {
     final uri = Uri.parse('${ApiConfig.baseUrl}$path').replace(queryParameters: queryParams);
     final response = await http.get(uri, headers: jsonHeaders).timeout(const Duration(seconds: 30));
-    return _handleJsonResponse(response);
+    return _handleJsonResponse(
+      response,
+      retryRequest: () => http.get(uri, headers: jsonHeaders).timeout(const Duration(seconds: 30)),
+    );
   }
 
   Future<Map<String, dynamic>> postJson(String path, {Map<String, dynamic>? body}) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}$path');
+    final encoded = body != null ? jsonEncode(body) : null;
     final response = await http
-        .post(
-          Uri.parse('${ApiConfig.baseUrl}$path'),
-          headers: jsonHeaders,
-          body: body != null ? jsonEncode(body) : null,
-        )
+        .post(uri, headers: jsonHeaders, body: encoded)
         .timeout(const Duration(seconds: 30));
-    return _handleJsonResponse(response);
+    return _handleJsonResponse(
+      response,
+      retryRequest: () => http.post(uri, headers: jsonHeaders, body: encoded).timeout(const Duration(seconds: 30)),
+    );
   }
 
   Future<Map<String, dynamic>> putJson(String path, {Map<String, dynamic>? body}) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}$path');
+    final encoded = body != null ? jsonEncode(body) : null;
     final response = await http
-        .put(
-          Uri.parse('${ApiConfig.baseUrl}$path'),
-          headers: jsonHeaders,
-          body: body != null ? jsonEncode(body) : null,
-        )
+        .put(uri, headers: jsonHeaders, body: encoded)
         .timeout(const Duration(seconds: 30));
-    return _handleJsonResponse(response);
+    return _handleJsonResponse(
+      response,
+      retryRequest: () => http.put(uri, headers: jsonHeaders, body: encoded).timeout(const Duration(seconds: 30)),
+    );
   }
 
   Future<Map<String, dynamic>> deleteJson(String path) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}$path');
     final response = await http
-        .delete(Uri.parse('${ApiConfig.baseUrl}$path'), headers: jsonHeaders)
+        .delete(uri, headers: jsonHeaders)
         .timeout(const Duration(seconds: 30));
-    return _handleJsonResponse(response);
+    return _handleJsonResponse(
+      response,
+      retryRequest: () => http.delete(uri, headers: jsonHeaders).timeout(const Duration(seconds: 30)),
+    );
   }
 
   Future<Map<String, dynamic>> sendMultipart(
@@ -178,10 +187,25 @@ class MerchantApiClient {
     };
   }
 
-  Future<Map<String, dynamic>> _handleJsonResponse(http.Response response) async {
+  Future<Map<String, dynamic>> _handleJsonResponse(
+    http.Response response, {
+    Future<http.Response> Function()? retryRequest,
+  }) async {
     if (response.statusCode == 401) {
-      await _authService.handleAuthFailure();
-      throw Exception('Session expired');
+      // Try silent refresh first
+      if (retryRequest != null) {
+        final refreshed = await _authService.handleAuthFailure();
+        if (refreshed) {
+          // Retry once with the new token
+          final retried = await retryRequest();
+          if (retried.statusCode != 401) {
+            return _handleJsonResponse(retried); // no retry on second call
+          }
+        }
+      } else {
+        await _authService.handleAuthFailure();
+      }
+      throw Exception('Session expired. Please log in again.');
     }
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
