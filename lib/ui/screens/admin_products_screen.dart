@@ -285,7 +285,17 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  '\$${usdPrice.toStringAsFixed(2)} USD${merchantCurrency != 'USD' ? ' (${merchantCurrency == 'CNY' ? '¥' : merchantCurrency}${rawPrice.toStringAsFixed(2)})' : ''} • Stock: $stock',
+                  () {
+                    const symbols = {
+                      'CNY': '¥', 'JPY': '¥', 'GBP': '£', 'EUR': '€',
+                      'HKD': 'HK\$', 'TWD': 'NT\$', 'SGD': 'S\$', 'MYR': 'RM ',
+                    };
+                    final sym = symbols[merchantCurrency] ?? '$merchantCurrency ';
+                    final original = merchantCurrency != 'USD'
+                        ? ' ($sym${rawPrice.toStringAsFixed(2)})'
+                        : '';
+                    return '\$${usdPrice.toStringAsFixed(2)}$original • Stock: $stock';
+                  }(),
                   style: TextStyle(
                     fontSize: 12,
                     color: isDark ? Colors.white54 : Colors.grey,
