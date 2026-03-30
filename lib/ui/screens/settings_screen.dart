@@ -258,7 +258,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         // Header with profile summary
         _buildHeader(isDark, session),
 
-        // Tab bar - borderless premium style
+        // Tab bar
         Container(
           decoration: BoxDecoration(
             color: isDark

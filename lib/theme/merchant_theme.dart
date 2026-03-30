@@ -65,7 +65,7 @@ class MerchantTheme {
         centerTitle: false,
       ),
       
-      // Card theme - borderless premium style
+      // Card theme
       cardTheme: CardThemeData(
         color: dark ? MerchantColors.darkCard : MerchantColors.lightCard,
         elevation: 0,

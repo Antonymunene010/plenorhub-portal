@@ -49,7 +49,7 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
       _error = null;
     });
 
-    // Ensure session is available before making API calls
+    // Check session is available before API calls
     // This handles timing issues after password change where the widget mounts
     // before the session is fully synchronized
     if (!_authService.isAuthenticated || _authService.merchantId == null) {
