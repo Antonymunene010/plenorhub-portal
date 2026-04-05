@@ -39,6 +39,7 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
     'email_merchant_approved',
     'email_merchant_application_rejected',
     'email_order_placed',
+    'email_order_payment_received',
     'email_order_shipped',
     'email_order_delivered',
     'email_order_status_updated',
