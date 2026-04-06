@@ -131,6 +131,16 @@ class AdminApi {
     }
   }
 
+  Future<void> cancelInvitation(dynamic id) async {
+    final response = await http.delete(
+      Uri.parse('$_baseUrl/admin/invitations/$id'),
+      headers: _headers,
+    );
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      throw Exception('Failed to cancel invitation: ${response.statusCode}');
+    }
+  }
+
   Future<Map<String, dynamic>> fetchMerchantDashboard(dynamic merchantId) async {
     final response = await http.get(
       Uri.parse('$_baseUrl/admin/merchants/$merchantId/stats'),

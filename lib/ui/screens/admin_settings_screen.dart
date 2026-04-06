@@ -237,7 +237,6 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
 
   /// Build email templates tab — only PlenorHub templates.
   Widget _buildEmailTab(List categorySettings, bool isDark) {
-    // Filter to only PlenorHub templates and group by template type.
     final Map<String, List<Map<String, dynamic>>> groupedTemplates = {};
 
     for (var setting in categorySettings) {
@@ -247,17 +246,9 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
       final key = settingMap['key']?.toString() ?? '';
       if (key.isEmpty) continue;
 
-      // Only include PlenorHub merchant/commerce templates
       if (!_isPlenorHubTemplate(key)) continue;
 
-      // Group by template name (remove last part like _subject, _intro)
-      final parts = key.split('_');
-      String templateName;
-      if (parts.length >= 3) {
-        templateName = parts.sublist(0, parts.length - 1).join('_');
-      } else {
-        templateName = key;
-      }
+      final templateName = _templateGroupKey(key);
 
       groupedTemplates.putIfAbsent(templateName, () => []);
       groupedTemplates[templateName]!.add(settingMap);
@@ -278,7 +269,11 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
           _buildInfoCard(isDark),
           const SizedBox(height: 20),
           for (var entry in groupedTemplates.entries)
-            _buildEmailTemplateCard(entry.key, entry.value, isDark),
+            _buildEmailTemplateCard(
+              entry.key,
+              [...entry.value]..sort((a, b) => _fieldSortOrder(a['key']?.toString() ?? '').compareTo(_fieldSortOrder(b['key']?.toString() ?? ''))),
+              isDark,
+            ),
         ],
       ),
     );
@@ -549,6 +544,56 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
     controller.selection =
         TextSelection.collapsed(offset: pos + insert.length);
     setState(() => _modifiedKeys.add(key));
+  }
+
+  String _templateGroupKey(String key) {
+    const suffixes = [
+      '_soft_merchant_detail',
+      '_soft_user_detail',
+      '_button_text',
+      '_salutation',
+      '_soft_body',
+      '_hard_body',
+      '_subject',
+      '_footer',
+      '_message',
+      '_outro',
+      '_intro',
+      '_body',
+    ];
+
+    for (final suffix in suffixes) {
+      if (key.endsWith(suffix)) {
+        return key.substring(0, key.length - suffix.length);
+      }
+    }
+
+    return key;
+  }
+
+  int _fieldSortOrder(String key) {
+    const orderedSuffixes = [
+      '_subject',
+      '_intro',
+      '_body',
+      '_soft_body',
+      '_soft_merchant_detail',
+      '_soft_user_detail',
+      '_hard_body',
+      '_message',
+      '_button_text',
+      '_outro',
+      '_footer',
+      '_salutation',
+    ];
+
+    for (var index = 0; index < orderedSuffixes.length; index++) {
+      if (key.endsWith(orderedSuffixes[index])) {
+        return index;
+      }
+    }
+
+    return orderedSuffixes.length;
   }
 
   IconData _getTemplateIcon(String templateName) {

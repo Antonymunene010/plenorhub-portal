@@ -176,6 +176,56 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
     }
   }
 
+  Future<void> _handleCancelMerchantInvitation(
+    Map<String, dynamic> merchant, {
+    bool closeDialog = false,
+  }) async {
+    final merchantName = merchant['name']?.toString() ?? context.tr('merchant');
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Cancel invitation for $merchantName?'),
+        content: const Text(
+          'This will revoke the pending invitation and remove it from the merchants list.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(context.tr('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: AdminColors.danger),
+            child: const Text('Cancel Invitation'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      await AdminApi.instance.cancelInvitation(merchant['invitation_id']);
+      await _loadMerchants();
+      if (closeDialog && mounted) Navigator.pop(context);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Invitation cancelled for ${merchant['email'] ?? merchantName}'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to cancel invitation: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   Future<void> _loadMerchants() async {
     if (!mounted) return;
     setState(() {
@@ -297,6 +347,7 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
               Navigator.pop(ctx);
               try {
                 await AdminApi.instance.inviteMerchant(email: email);
+                await _loadMerchants();
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
@@ -322,6 +373,11 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
         ],
       ),
     );
+  }
+
+  bool _isPendingInvitation(Map<String, dynamic> merchant) {
+    return merchant['is_pending_invitation'] == true ||
+        merchant['record_type'] == 'invitation';
   }
 
   @override
@@ -477,13 +533,17 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
       itemCount: _merchants.length,
       itemBuilder: (context, index) {
         final merchant = _merchants[index];
+        final isPendingInvitation = _isPendingInvitation(merchant);
         return _MerchantCard(
           merchant: merchant,
-          onEdit: () => _showEditMerchantDialog(merchant),
-          onSuspend: () => _handleSuspendMerchant(merchant),
-          onRestore: () => _handleRestoreMerchant(merchant),
-          onDelete: () => _handlePermanentDeleteMerchant(merchant),
+          onEdit: isPendingInvitation ? null : () => _showEditMerchantDialog(merchant),
+          onSuspend: isPendingInvitation ? null : () => _handleSuspendMerchant(merchant),
+          onRestore: isPendingInvitation ? null : () => _handleRestoreMerchant(merchant),
+          onDelete: isPendingInvitation
+              ? () => _handleCancelMerchantInvitation(merchant)
+              : () => _handlePermanentDeleteMerchant(merchant),
           onViewProducts: () {
+            if (isPendingInvitation) return;
             Navigator.push(
               context,
               MaterialPageRoute(
@@ -505,15 +565,23 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
       context: context,
       builder: (context) => _MerchantDetailDialog(
         merchant: merchant,
-        onEdit: () {
-          Navigator.pop(context);
-          _showEditMerchantDialog(merchant);
-        },
-        onSuspend: () => _handleSuspendMerchant(merchant, closeDialog: true),
-        onRestore: () => _handleRestoreMerchant(merchant, closeDialog: true),
-        onDelete: () =>
-            _handlePermanentDeleteMerchant(merchant, closeDialog: true),
+        onEdit: _isPendingInvitation(merchant)
+            ? null
+            : () {
+                Navigator.pop(context);
+                _showEditMerchantDialog(merchant);
+              },
+        onSuspend: _isPendingInvitation(merchant)
+            ? null
+            : () => _handleSuspendMerchant(merchant, closeDialog: true),
+        onRestore: _isPendingInvitation(merchant)
+            ? null
+            : () => _handleRestoreMerchant(merchant, closeDialog: true),
+        onDelete: () => _isPendingInvitation(merchant)
+            ? _handleCancelMerchantInvitation(merchant, closeDialog: true)
+            : _handlePermanentDeleteMerchant(merchant, closeDialog: true),
         onViewProducts: () {
+          if (_isPendingInvitation(merchant)) return;
           Navigator.pop(context);
           Navigator.push(
             context,
@@ -692,18 +760,18 @@ class _MerchantProductsViewState extends State<_MerchantProductsView> {
 class _MerchantCard extends StatelessWidget {
   const _MerchantCard({
     required this.merchant,
-    required this.onEdit,
-    required this.onSuspend,
-    required this.onRestore,
+    this.onEdit,
+    this.onSuspend,
+    this.onRestore,
     required this.onDelete,
     required this.onViewProducts,
     this.onTap,
   });
 
   final Map<String, dynamic> merchant;
-  final VoidCallback onEdit;
-  final VoidCallback onSuspend;
-  final VoidCallback onRestore;
+  final VoidCallback? onEdit;
+  final VoidCallback? onSuspend;
+  final VoidCallback? onRestore;
   final VoidCallback onDelete;
   final VoidCallback onViewProducts;
   final VoidCallback? onTap;
@@ -718,6 +786,8 @@ class _MerchantCard extends StatelessWidget {
         session?.role == 'super_admin' ||
         session?.role == 'admin' ||
         session?.role == 'plenorhub_admin';
+    final isPendingInvitation = merchant['is_pending_invitation'] == true ||
+        merchant['record_type'] == 'invitation';
 
     final coverImageUrl = merchant['banner_url'] ?? merchant['logo_url'];
 
@@ -854,13 +924,19 @@ class _MerchantCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: onViewProducts,
-                      child: Text(context.tr('products')),
+                      onPressed: isPendingInvitation ? null : onViewProducts,
+                      child: Text(isPendingInvitation ? 'Awaiting signup' : context.tr('products')),
                     ),
                   ),
                   const SizedBox(width: 8),
                   if (canManageMerchants) ...[
-                    if (status == 'active')
+                    if (isPendingInvitation)
+                      IconButton(
+                        onPressed: onDelete,
+                        icon: const Icon(Icons.cancel_outlined, size: 20),
+                        tooltip: 'Cancel Invitation',
+                      )
+                    else if (status == 'active')
                       IconButton(
                         onPressed: onSuspend,
                         icon: const Icon(Icons.pause_circle_outline, size: 20),
@@ -872,17 +948,19 @@ class _MerchantCard extends StatelessWidget {
                         icon: const Icon(Icons.play_circle_outline, size: 20),
                         tooltip: context.tr('restore'),
                       ),
-                    IconButton(
-                      onPressed: onDelete,
-                      icon: const Icon(Icons.delete_outline, size: 20),
-                      tooltip: context.tr('delete'),
-                    ),
+                    if (!isPendingInvitation)
+                      IconButton(
+                        onPressed: onDelete,
+                        icon: const Icon(Icons.delete_outline, size: 20),
+                        tooltip: context.tr('delete'),
+                      ),
                   ],
-                  IconButton(
-                    onPressed: onEdit,
-                    icon: const Icon(Icons.edit_outlined, size: 20),
-                    tooltip: context.tr('edit'),
-                  ),
+                  if (!isPendingInvitation)
+                    IconButton(
+                      onPressed: onEdit,
+                      icon: const Icon(Icons.edit_outlined, size: 20),
+                      tooltip: context.tr('edit'),
+                    ),
                 ],
               ),
             ),
@@ -895,9 +973,9 @@ class _MerchantCard extends StatelessWidget {
 
 class _MerchantDetailDialog extends StatefulWidget {
   final Map<String, dynamic> merchant;
-  final VoidCallback onEdit;
-  final VoidCallback onSuspend;
-  final VoidCallback onRestore;
+  final VoidCallback? onEdit;
+  final VoidCallback? onSuspend;
+  final VoidCallback? onRestore;
   final VoidCallback onDelete;
   final VoidCallback onViewProducts;
 
@@ -921,7 +999,12 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
   @override
   void initState() {
     super.initState();
-    _loadDashboard();
+    if (widget.merchant['is_pending_invitation'] == true ||
+        widget.merchant['record_type'] == 'invitation') {
+      _isLoading = false;
+    } else {
+      _loadDashboard();
+    }
   }
 
   Future<void> _loadDashboard() async {
@@ -950,6 +1033,8 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
         session?.role == 'super_admin' ||
         session?.role == 'admin' ||
         session?.role == 'plenorhub_admin';
+    final isPendingInvitation = m['is_pending_invitation'] == true ||
+        m['record_type'] == 'invitation';
 
     return Dialog(
       child: Container(
@@ -1109,6 +1194,22 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
                         ],
                       ),
                       const SizedBox(height: 24),
+                    ] else if (isPendingInvitation) ...[
+                      Text(
+                        'Invitation details',
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 12),
+                      _DetailRow(
+                        label: 'Invite status',
+                        value: 'Pending acceptance',
+                      ),
+                      _DetailRow(
+                        label: 'Expires',
+                        value: (m['expires_at'] ?? '-').toString(),
+                      ),
+                      const SizedBox(height: 24),
                     ],
                     // Details
                     Text(
@@ -1163,7 +1264,16 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
                 runSpacing: 8,
                 children: [
                   if (canManageMerchants) ...[
-                    if (status == 'active')
+                    if (isPendingInvitation)
+                      OutlinedButton.icon(
+                        onPressed: widget.onDelete,
+                        icon: const Icon(Icons.cancel_outlined),
+                        label: const Text('Cancel Invitation'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AdminColors.danger,
+                        ),
+                      )
+                    else if (status == 'active')
                       OutlinedButton.icon(
                         onPressed: widget.onSuspend,
                         icon: const Icon(Icons.pause_circle_outline),
@@ -1175,26 +1285,30 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
                         icon: const Icon(Icons.play_circle_outline),
                         label: Text(context.tr('restore')),
                       ),
-                    const SizedBox(width: 12),
-                    OutlinedButton.icon(
-                      onPressed: widget.onDelete,
-                      icon: const Icon(Icons.delete_outline),
-                      label: Text(context.tr('delete')),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AdminColors.danger,
+                    if (!isPendingInvitation) ...[
+                      const SizedBox(width: 12),
+                      OutlinedButton.icon(
+                        onPressed: widget.onDelete,
+                        icon: const Icon(Icons.delete_outline),
+                        label: Text(context.tr('delete')),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AdminColors.danger,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
-                  OutlinedButton.icon(
-                    onPressed: widget.onViewProducts,
-                    icon: const Icon(Icons.inventory_2_outlined),
-                    label: Text(context.tr('view_products')),
-                  ),
-                  ElevatedButton.icon(
-                    onPressed: widget.onEdit,
-                    icon: const Icon(Icons.edit),
-                    label: Text(context.tr('edit')),
-                  ),
+                  if (!isPendingInvitation)
+                    OutlinedButton.icon(
+                      onPressed: widget.onViewProducts,
+                      icon: const Icon(Icons.inventory_2_outlined),
+                      label: Text(context.tr('view_products')),
+                    ),
+                  if (!isPendingInvitation)
+                    ElevatedButton.icon(
+                      onPressed: widget.onEdit,
+                      icon: const Icon(Icons.edit),
+                      label: Text(context.tr('edit')),
+                    ),
                 ],
               ),
             ),
