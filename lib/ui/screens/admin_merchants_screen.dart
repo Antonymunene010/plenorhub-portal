@@ -20,11 +20,40 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
   String? _error;
   String _searchQuery = '';
   String _statusFilter = 'all';
+  int _merchantInvitationExpiryHours = 72;
 
   @override
   void initState() {
     super.initState();
     _loadMerchants();
+    _loadInviteExpiryHours();
+  }
+
+  Future<void> _loadInviteExpiryHours() async {
+    try {
+      final settings = await AdminApi.instance.fetchAppSettings();
+      final merchantSettings = settings['merchant'];
+      if (merchantSettings is! List) {
+        return;
+      }
+
+      for (final rawSetting in merchantSettings) {
+        final setting = rawSetting is Map
+            ? Map<String, dynamic>.from(rawSetting)
+            : <String, dynamic>{};
+        if (setting['key']?.toString() != 'merchant_invitation_expiry_hours') {
+          continue;
+        }
+
+        final hours = int.tryParse(setting['value']?.toString() ?? '');
+        if (hours != null && mounted) {
+          setState(() {
+            _merchantInvitationExpiryHours = hours;
+          });
+        }
+        return;
+      }
+    } catch (_) {}
   }
 
   Future<void> _handleSuspendMerchant(
@@ -297,7 +326,8 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
     );
   }
 
-  void _showInviteMerchantDialog() {
+  Future<void> _showInviteMerchantDialog() async {
+    await _loadInviteExpiryHours();
     final emailController = TextEditingController();
 
     showDialog(
@@ -313,6 +343,11 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
               Text(
                 'Send an invitation email for a merchant to register their business.',
                 style: TextStyle(fontSize: 14, color: Colors.grey),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'This invite will expire in $_merchantInvitationExpiryHours hour${_merchantInvitationExpiryHours == 1 ? '' : 's'} based on the current admin setting.',
+                style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -351,7 +386,7 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Invitation sent to $email'),
+                      content: Text('Invitation sent to $email. Expires in $_merchantInvitationExpiryHours hour${_merchantInvitationExpiryHours == 1 ? '' : 's'}.'),
                       backgroundColor: Colors.green,
                     ),
                   );

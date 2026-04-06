@@ -52,6 +52,10 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
     'email_staff_added',
   ];
 
+  static const _merchantSettingKeys = [
+    'merchant_invitation_expiry_hours',
+  ];
+
   /// Check if an email setting key belongs to PlenorHub.
   bool _isPlenorHubTemplate(String key) {
     for (final prefix in _plenorHubPrefixes) {
@@ -171,14 +175,14 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Email Templates',
+                      Text('Merchant Settings',
                           style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
                               color: isDark ? Colors.white : Colors.black87)),
                       const SizedBox(height: 2),
                       Text(
-                          'Manage PlenorHub merchant & commerce email templates',
+                          'Manage merchant invitation expiry and PlenorHub email templates',
                           style: TextStyle(
                               fontSize: 13,
                               color:
@@ -226,18 +230,31 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
     }
 
     final emailSettings = _settings['email'];
-    if (emailSettings == null || emailSettings is! List || emailSettings.isEmpty) {
+    final merchantSettings = _settings['merchant'];
+    final emailList = emailSettings is List ? emailSettings : const [];
+    final merchantList = merchantSettings is List ? merchantSettings : const [];
+
+    if (emailList.isEmpty && merchantList.isEmpty) {
       return const Center(
-          child:
-              Text('No email templates found', style: TextStyle(fontSize: 14)));
+          child: Text('No settings found', style: TextStyle(fontSize: 14)));
     }
 
-    return _buildEmailTab(emailSettings, isDark);
+    return _buildEmailTab(emailList, merchantList, isDark);
   }
 
   /// Build email templates tab — only PlenorHub templates.
-  Widget _buildEmailTab(List categorySettings, bool isDark) {
+  Widget _buildEmailTab(List categorySettings, List merchantSettings, bool isDark) {
     final Map<String, List<Map<String, dynamic>>> groupedTemplates = {};
+    final merchantConfig = <Map<String, dynamic>>[];
+
+    for (var setting in merchantSettings) {
+      final settingMap = setting is Map
+          ? Map<String, dynamic>.from(setting)
+          : <String, dynamic>{};
+      final key = settingMap['key']?.toString() ?? '';
+      if (key.isEmpty || !_merchantSettingKeys.contains(key)) continue;
+      merchantConfig.add(settingMap);
+    }
 
     for (var setting in categorySettings) {
       final settingMap = setting is Map
@@ -254,9 +271,9 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
       groupedTemplates[templateName]!.add(settingMap);
     }
 
-    if (groupedTemplates.isEmpty) {
+    if (groupedTemplates.isEmpty && merchantConfig.isEmpty) {
       return const Center(
-          child: Text('No PlenorHub email templates found',
+          child: Text('No PlenorHub settings found',
               style: TextStyle(fontSize: 14)));
     }
 
@@ -267,6 +284,10 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
         children: [
           // Info card
           _buildInfoCard(isDark),
+          if (merchantConfig.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            _buildMerchantSettingsCard(merchantConfig, isDark),
+          ],
           const SizedBox(height: 20),
           for (var entry in groupedTemplates.entries)
             _buildEmailTemplateCard(
@@ -298,13 +319,62 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'These are PlenorHub merchant & commerce email templates.',
+              'These settings control merchant invitation expiry and the PlenorHub emails sent to merchants.',
               style: TextStyle(
                   fontSize: 12,
                   color: isDark ? Colors.white70 : Colors.black54),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildMerchantSettingsCard(
+      List<Map<String, dynamic>> settings, bool isDark) {
+    return Card(
+      color: isDark ? MerchantColors.darkCard : Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: isDark ? 0 : 1,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: MerchantColors.primaryTeal.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(Icons.timer_outlined,
+                      color: MerchantColors.primaryTeal, size: 24),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Merchant Invitation Settings',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                        color: isDark ? Colors.white : Colors.black87),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Changes apply to new merchant invitations and resends. Existing invites keep their current expiry time.',
+              style: TextStyle(
+                  fontSize: 12,
+                  color: isDark ? Colors.white60 : Colors.black54),
+            ),
+            const SizedBox(height: 16),
+            for (final setting in settings) _buildSettingFieldEditor(setting, isDark),
+          ],
+        ),
       ),
     );
   }
@@ -362,6 +432,66 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildSettingFieldEditor(Map<String, dynamic> setting, bool isDark) {
+    final key = setting['key']?.toString() ?? '';
+    final label = setting['label']?.toString() ?? key;
+    final type = setting['type']?.toString() ?? 'text';
+    final isModified = _modifiedKeys.contains(key);
+    final controller = _controllers[key];
+
+    if (controller == null) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(label,
+                    style: TextStyle(
+                        fontWeight: FontWeight.w500,
+                        fontSize: 13,
+                        color: isDark ? Colors.white70 : Colors.black87)),
+              ),
+              if (isModified) _buildSaveButton(key),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: controller,
+            keyboardType: type == 'number'
+                ? const TextInputType.numberWithOptions(decimal: false)
+                : TextInputType.text,
+            style: TextStyle(
+                fontSize: 14,
+                color: isDark ? Colors.white : Colors.black87),
+            decoration: InputDecoration(
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              filled: true,
+              fillColor: isDark
+                  ? MerchantColors.darkBackground
+                  : const Color(0xFFF5F7FA),
+              helperText: key == 'merchant_invitation_expiry_hours'
+                  ? 'Used for new merchant invites and resends. Enter a whole number between 1 and 720.'
+                  : null,
+              hintText: type == 'number' ? 'Enter a number' : 'Enter value',
+              hintStyle: TextStyle(
+                  color: isDark ? Colors.white24 : Colors.black26),
+            ),
+            onChanged: (_) => setState(() => _modifiedKeys.add(key)),
+          ),
+        ],
       ),
     );
   }
