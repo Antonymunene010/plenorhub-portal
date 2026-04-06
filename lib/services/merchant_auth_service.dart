@@ -244,11 +244,13 @@ class MerchantAuthService {
     required String password,
     String? clientId,
   }) async {
+    final resolvedClientId = clientId ?? ApiConfig.merchantKccClientId;
+
     try {
       final tokenResult = await _loginWithKccId(
         identifier: email,
         password: password,
-        clientId: clientId ?? ApiConfig.merchantKccClientId,
+        clientId: resolvedClientId,
       );
 
       // Fetch merchant profile from PlenorHub backend
@@ -304,8 +306,97 @@ class MerchantAuthService {
       debugPrint('[MerchantAuth] Network error: $e');
       throw Exception('Network error. Please check your internet connection.');
     } catch (e) {
+      if (_shouldAttemptMerchantRecovery(e.toString())) {
+        final recovered = await _attemptMerchantRecovery(email: email, password: password);
+        if (recovered) {
+          final tokenResult = await _loginWithKccId(
+            identifier: email,
+            password: password,
+            clientId: resolvedClientId,
+          );
+
+          final meResponse = await http.get(
+            Uri.parse('${ApiConfig.baseUrl}/kmall/me'),
+            headers: {
+              'Accept': 'application/json',
+              'Authorization': 'Bearer ${tokenResult.accessToken}',
+            },
+          ).timeout(const Duration(seconds: 30));
+
+          if (meResponse.statusCode < 200 || meResponse.statusCode >= 300) {
+            final error = jsonDecode(meResponse.body);
+            throw Exception(error['message'] ?? 'Failed to load merchant profile');
+          }
+
+          final meData = jsonDecode(meResponse.body) as Map<String, dynamic>;
+          final dataNode = meData['data'] as Map<String, dynamic>?;
+          final merchant = (dataNode?['merchant'] as Map<String, dynamic>?) ?? dataNode ?? {};
+
+          final merchantIdsList = merchant['merchant_ids'] as List<dynamic>?;
+          final merchantIds = merchantIdsList
+                  ?.map((value) => value is int ? value : int.tryParse(value.toString()) ?? 0)
+                  .where((value) => value > 0)
+                  .toList() ??
+              [];
+
+          final permsList = merchant['permissions'] as List<dynamic>?;
+          final permissions = permsList?.map((value) => value.toString()).toList() ?? [];
+
+          final session = MerchantSession(
+            token: tokenResult.accessToken,
+            refreshToken: tokenResult.refreshToken,
+            idToken: tokenResult.idToken,
+            email: merchant['email'] as String? ?? email,
+            name: merchant['name'] as String? ?? merchant['contact_person'] as String? ?? 'Merchant',
+            role: merchant['role'] as String? ?? 'merchant_admin',
+            expiresAt: tokenResult.expiresAt,
+            merchantIds: merchantIds,
+            permissions: permissions,
+            logoUrl: merchant['logo_url'] as String?,
+            mustChangePassword: merchant['must_change_password'] as bool? ?? false,
+          );
+
+          await _saveSession(session);
+          _currentSession = session;
+          sessionNotifier.value = session;
+
+          return session;
+        }
+      }
+
       debugPrint('[MerchantAuth] Login error: $e');
       rethrow;
+    }
+  }
+
+  bool _shouldAttemptMerchantRecovery(String error) {
+    final normalized = error.toLowerCase();
+    return normalized.contains('invalid credentials') ||
+        normalized.contains('provided credentials are invalid') ||
+        normalized.contains('invalid_grant');
+  }
+
+  Future<bool> _attemptMerchantRecovery({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${ApiConfig.baseUrl}/auth/merchant/recover-login'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({
+          'email': email.trim(),
+          'password': password,
+        }),
+      ).timeout(const Duration(seconds: 30));
+
+      return response.statusCode >= 200 && response.statusCode < 300;
+    } catch (e) {
+      debugPrint('[MerchantAuth] Recovery error: $e');
+      return false;
     }
   }
 
