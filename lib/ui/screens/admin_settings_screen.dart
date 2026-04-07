@@ -680,15 +680,21 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
     const suffixes = [
       '_soft_merchant_detail',
       '_soft_user_detail',
+      '_top_products_title',
       '_button_text',
+      '_sold_suffix',
       '_salutation',
       '_soft_body',
       '_hard_body',
+      '_subtitle',
       '_subject',
       '_footer',
+      '_notice',
       '_message',
       '_outro',
       '_intro',
+      '_label',
+      '_title',
       '_body',
     ];
 
@@ -704,6 +710,8 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
   int _fieldSortOrder(String key) {
     const orderedSuffixes = [
       '_subject',
+      '_title',
+      '_subtitle',
       '_intro',
       '_body',
       '_soft_body',
@@ -711,6 +719,10 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
       '_soft_user_detail',
       '_hard_body',
       '_message',
+      '_label',
+      '_notice',
+      '_top_products_title',
+      '_sold_suffix',
       '_button_text',
       '_outro',
       '_footer',
