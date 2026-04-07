@@ -10,6 +10,7 @@ import 'theme/merchant_theme.dart';
 import 'ui/screens/login_screen.dart';
 import 'ui/screens/change_password_screen.dart';
 import 'ui/screens/merchant_apply_screen.dart';
+import 'ui/screens/set_password_screen.dart';
 import 'ui/shell/merchant_shell.dart';
 
 void main() async {
@@ -40,7 +41,9 @@ class _KCoinMerchantAppState extends State<KCoinMerchantApp> {
   bool _isAuthenticated = false;
   bool _mustChangePassword = false;
   bool _showInviteApply = false;
+  bool _showSetPassword = false;
   String? _inviteEmail;
+  String? _inviteToken;
 
   @override
   void initState() {
@@ -91,9 +94,23 @@ class _KCoinMerchantAppState extends State<KCoinMerchantApp> {
         });
         return;
       }
-    } catch (_) {
-      // Not running on web, ignore
-    }
+      // Handle set-password URL from invitation email: /#/set-password?token=...&email=...
+      final fragment = uri.fragment; // everything after '#'
+      if (fragment.startsWith('/set-password')) {
+        final params = Uri.parse('http://x$fragment').queryParameters;
+        final token = params['token'];
+        final email = params['email'];
+        if (token != null && token.isNotEmpty) {
+          setState(() {
+            _showSetPassword = true;
+            _inviteToken = token;
+            _inviteEmail = email;
+            _isLoading = false;
+          });
+          return;
+        }
+      }
+    } catch (_) {}
 
     final session = await _authService.loadSession();
     setState(() {
@@ -125,8 +142,8 @@ class _KCoinMerchantAppState extends State<KCoinMerchantApp> {
     });
   }
 
-  void _toggleTheme() {
-    _settings.toggleTheme();
+  void _setThemeMode(ThemeMode mode) {
+    _settings.setThemeMode(mode);
   }
 
   @override
@@ -134,7 +151,9 @@ class _KCoinMerchantAppState extends State<KCoinMerchantApp> {
     return MaterialApp(
       title: 'PlenorHub',
       debugShowCheckedModeBanner: false,
-      theme: MerchantTheme.build(dark: _settings.isDarkMode),
+      theme: MerchantTheme.build(dark: false),
+      darkTheme: MerchantTheme.build(dark: true),
+      themeMode: _settings.themeMode,
       locale: _settings.locale,
       localizationsDelegates: const [
         AppLocalizations.delegate,
@@ -148,17 +167,26 @@ class _KCoinMerchantAppState extends State<KCoinMerchantApp> {
       ],
       home: _isLoading
           ? const _LoadingScreen()
-          : _showInviteApply
-              ? MerchantApplyScreen(inviteEmail: _inviteEmail)
-              : _isAuthenticated
-                  ? _mustChangePassword
-                      ? ChangePasswordScreen(onPasswordChanged: _onPasswordChanged)
-                      : MerchantShell(
-                          onLogout: _onLogout,
-                          isDarkMode: _settings.isDarkMode,
-                          onToggleTheme: _toggleTheme,
-                        )
-                  : MerchantLoginScreen(onLoginSuccess: _onLoginSuccess),
+          : _showSetPassword
+              ? SetPasswordScreen(
+                  token: _inviteToken!,
+                  email: _inviteEmail ?? '',
+                  onSuccess: () => setState(() {
+                    _showSetPassword = false;
+                    _isAuthenticated = false;
+                  }),
+                )
+              : _showInviteApply
+                  ? MerchantApplyScreen(inviteEmail: _inviteEmail)
+                  : _isAuthenticated
+                      ? _mustChangePassword
+                          ? ChangePasswordScreen(onPasswordChanged: _onPasswordChanged)
+                          : MerchantShell(
+                              onLogout: _onLogout,
+                              themeMode: _settings.themeMode,
+                              onThemeModeChanged: _setThemeMode,
+                            )
+                      : MerchantLoginScreen(onLoginSuccess: _onLoginSuccess),
     );
   }
 }

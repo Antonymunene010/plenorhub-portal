@@ -9,23 +9,35 @@ class SettingsService extends ChangeNotifier {
   SettingsService._internal();
   
   Locale _locale = const Locale('en');
-  bool _isDarkMode = true;
+  ThemeMode _themeMode = ThemeMode.system;
+  static const String _themeKey = 'theme_mode';
+  static const String _legacyDarkModeKey = 'dark_mode';
   
   Locale get locale => _locale;
-  bool get isDarkMode => _isDarkMode;
+  bool get isDarkMode => _themeMode == ThemeMode.dark;
+  ThemeMode get themeMode => _themeMode;
   
   /// Initialize settings from shared preferences
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
     final langCode = prefs.getString('language_code') ?? 'en';
     _locale = Locale(langCode);
-    final savedDarkMode = prefs.getBool('dark_mode');
-    if (savedDarkMode != null) {
-      _isDarkMode = savedDarkMode;
+    final savedThemeMode = prefs.getString(_themeKey);
+    if (savedThemeMode != null) {
+      _themeMode = switch (savedThemeMode) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      };
     } else {
-      // Auto: light mode 6AM-6PM, dark mode otherwise
-      final hour = DateTime.now().hour;
-      _isDarkMode = hour < 6 || hour >= 18;
+      final savedDarkMode = prefs.getBool(_legacyDarkModeKey);
+      if (savedDarkMode != null) {
+        _themeMode = savedDarkMode ? ThemeMode.dark : ThemeMode.light;
+        await prefs.setString(_themeKey, savedDarkMode ? 'dark' : 'light');
+      } else {
+        _themeMode = ThemeMode.system;
+        await prefs.setString(_themeKey, 'system');
+      }
     }
     notifyListeners();
   }
@@ -42,19 +54,29 @@ class SettingsService extends ChangeNotifier {
   
   /// Toggle between light and dark mode
   Future<void> toggleTheme() async {
-    _isDarkMode = !_isDarkMode;
+    final nextMode = switch (_themeMode) {
+      ThemeMode.system => ThemeMode.light,
+      ThemeMode.light => ThemeMode.dark,
+      ThemeMode.dark => ThemeMode.system,
+    };
+    await setThemeMode(nextMode);
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    _themeMode = mode;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('dark_mode', _isDarkMode);
+    final value = switch (mode) {
+      ThemeMode.light => 'light',
+      ThemeMode.dark => 'dark',
+      ThemeMode.system => 'system',
+    };
+    await prefs.setString(_themeKey, value);
+    await prefs.remove(_legacyDarkModeKey);
     notifyListeners();
   }
   
   /// Set dark mode explicitly
   Future<void> setDarkMode(bool value) async {
-    if (_isDarkMode == value) return;
-    
-    _isDarkMode = value;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('dark_mode', value);
-    notifyListeners();
+    await setThemeMode(value ? ThemeMode.dark : ThemeMode.light);
   }
 }

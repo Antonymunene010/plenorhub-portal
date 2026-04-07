@@ -23,13 +23,13 @@ class MerchantShell extends StatefulWidget {
   const MerchantShell({
     super.key,
     this.onLogout,
-    required this.isDarkMode,
-    required this.onToggleTheme,
+    required this.themeMode,
+    required this.onThemeModeChanged,
   });
 
   final VoidCallback? onLogout;
-  final bool isDarkMode;
-  final VoidCallback onToggleTheme;
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
 
   @override
   State<MerchantShell> createState() => _MerchantShellState();
@@ -41,6 +41,61 @@ class _MerchantShellState extends State<MerchantShell> {
   bool _isLanguageExpanded = false;
   bool _isAdminMode = false; // For PlenorHub admin role switching
   final _authService = MerchantAuthService();
+
+  IconData _themeIconForMode(ThemeMode mode) {
+    return switch (mode) {
+      ThemeMode.system => Icons.brightness_auto_outlined,
+      ThemeMode.light => Icons.light_mode_outlined,
+      ThemeMode.dark => Icons.dark_mode_outlined,
+    };
+  }
+
+  String _themeLabelForMode(BuildContext context, ThemeMode mode) {
+    return switch (mode) {
+      ThemeMode.system => 'System',
+      ThemeMode.light => context.tr('light_mode'),
+      ThemeMode.dark => context.tr('dark_mode'),
+    };
+  }
+
+  Widget _buildThemeModeMenu(bool isDark, SettingsService settings) {
+    final color = isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary;
+
+    return PopupMenuButton<ThemeMode>(
+      tooltip: 'Theme',
+      onSelected: widget.onThemeModeChanged,
+      itemBuilder: (context) => ThemeMode.values
+          .map(
+            (mode) => PopupMenuItem<ThemeMode>(
+              value: mode,
+              child: Row(
+                children: [
+                  if (settings.themeMode == mode)
+                    const Icon(Icons.check, size: 18)
+                  else
+                    const SizedBox(width: 18),
+                  const SizedBox(width: 8),
+                  Icon(_themeIconForMode(mode), size: 18),
+                  const SizedBox(width: 8),
+                  Text(_themeLabelForMode(context, mode)),
+                ],
+              ),
+            ),
+          )
+          .toList(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            Icon(_themeIconForMode(settings.themeMode), color: color, size: 20),
+            const SizedBox(width: 12),
+            Expanded(child: Text(_themeLabelForMode(context, settings.themeMode), style: TextStyle(color: color))),
+            Icon(Icons.expand_more, color: color, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -323,13 +378,8 @@ class _MerchantShellState extends State<MerchantShell> {
                             // Language toggle - inline dropdown
                             _buildLanguageDropdown(isDark, settings),
                             const SizedBox(height: 4),
-                            // Theme toggle
-                            _buildBottomAction(
-                              icon: widget.isDarkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-                              label: widget.isDarkMode ? context.tr('light_mode') : context.tr('dark_mode'),
-                              onTap: widget.onToggleTheme,
-                              isDark: isDark,
-                            ),
+                            // Theme selector
+                            _buildThemeModeMenu(isDark, settings),
                             const SizedBox(height: 8),
                             // Logout
                             _buildBottomAction(
@@ -409,13 +459,35 @@ class _MerchantShellState extends State<MerchantShell> {
                           ),
                         ),
                       ),
-                      IconButton(
-                        onPressed: widget.onToggleTheme,
-                        icon: Icon(
-                          widget.isDarkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-                          color: isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary,
+                      PopupMenuButton<ThemeMode>(
+                        tooltip: 'Theme',
+                        onSelected: widget.onThemeModeChanged,
+                        itemBuilder: (context) => ThemeMode.values
+                            .map(
+                              (mode) => PopupMenuItem<ThemeMode>(
+                                value: mode,
+                                child: Row(
+                                  children: [
+                                    if (settings.themeMode == mode)
+                                      const Icon(Icons.check, size: 18)
+                                    else
+                                      const SizedBox(width: 18),
+                                    const SizedBox(width: 8),
+                                    Icon(_themeIconForMode(mode), size: 18),
+                                    const SizedBox(width: 8),
+                                    Text(_themeLabelForMode(context, mode)),
+                                  ],
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Icon(
+                            _themeIconForMode(settings.themeMode),
+                            color: isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary,
+                          ),
                         ),
-                        tooltip: widget.isDarkMode ? context.tr('light_mode') : context.tr('dark_mode'),
                       ),
                       IconButton(
                         onPressed: widget.onLogout,

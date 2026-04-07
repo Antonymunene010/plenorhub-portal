@@ -112,6 +112,22 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
     return msg;
   }
 
+   IconData _themeIconForMode(ThemeMode mode) {
+     return switch (mode) {
+       ThemeMode.system => Icons.brightness_auto_outlined,
+       ThemeMode.light => Icons.light_mode_rounded,
+       ThemeMode.dark => Icons.dark_mode_rounded,
+     };
+   }
+
+   String _themeLabelForMode(ThemeMode mode) {
+     return switch (mode) {
+       ThemeMode.system => 'System',
+       ThemeMode.light => 'Light',
+       ThemeMode.dark => 'Dark',
+     };
+   }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -128,32 +144,38 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Animated sun/moon toggle
-                  GestureDetector(
-                    onTap: () => _settings.toggleTheme(),
+                  PopupMenuButton<ThemeMode>(
+                    tooltip: 'Theme',
+                    onSelected: _settings.setThemeMode,
+                    itemBuilder: (context) => ThemeMode.values
+                        .map(
+                          (mode) => PopupMenuItem<ThemeMode>(
+                            value: mode,
+                            child: Row(
+                              children: [
+                                if (_settings.themeMode == mode)
+                                  const Icon(Icons.check, size: 18)
+                                else
+                                  const SizedBox(width: 18),
+                                const SizedBox(width: 8),
+                                Icon(_themeIconForMode(mode), size: 18),
+                                const SizedBox(width: 8),
+                                Text(_themeLabelForMode(mode)),
+                              ],
+                            ),
+                          ),
+                        )
+                        .toList(),
                     child: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade100,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 400),
-                        transitionBuilder: (child, animation) {
-                          return ScaleTransition(
-                            scale: animation,
-                            child: RotationTransition(
-                              turns: Tween<double>(begin: 0.5, end: 1.0).animate(animation),
-                              child: child,
-                            ),
-                          );
-                        },
-                        child: Icon(
-                          isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-                          key: ValueKey(isDark),
-                          color: isDark ? Colors.amber.shade300 : Colors.orange,
-                          size: 22,
-                        ),
+                      child: Icon(
+                        _themeIconForMode(_settings.themeMode),
+                        color: isDark ? Colors.amber.shade300 : Colors.orange,
+                        size: 22,
                       ),
                     ),
                   ),
