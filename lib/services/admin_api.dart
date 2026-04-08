@@ -100,6 +100,18 @@ class AdminApi {
     }
   }
 
+  Future<void> permanentlyDeleteMerchant(dynamic id) async {
+    final response = await http.delete(
+      Uri.parse('$_baseUrl/admin/merchants/$id/permanent'),
+      headers: _headers,
+    );
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      throw Exception(
+        'Failed to permanently delete merchant: ${response.statusCode}',
+      );
+    }
+  }
+
   Future<void> suspendMerchant(dynamic id) async {
     final response = await http.post(
       Uri.parse('$_baseUrl/admin/merchants/$id/suspend'),

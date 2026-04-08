@@ -155,6 +155,56 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
     }
   }
 
+  Future<void> _handleDeleteMerchant(
+    Map<String, dynamic> merchant, {
+    bool closeDialog = false,
+  }) async {
+    final merchantName = merchant['name']?.toString() ?? context.tr('merchant');
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Delete $merchantName?'),
+        content: const Text(
+          'The merchant will be deactivated and can be restored later.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(context.tr('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: AdminColors.danger),
+            child: Text(context.tr('delete')),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      await AdminApi.instance.deleteMerchant(merchant['id']);
+      await _loadMerchants();
+      if (closeDialog && mounted) Navigator.pop(context);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('$merchantName deleted and deactivated'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${context.tr('error_occurred')}: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   Future<void> _handlePermanentDeleteMerchant(
     Map<String, dynamic> merchant, {
     bool closeDialog = false,
@@ -184,7 +234,7 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
     if (confirmed != true) return;
 
     try {
-      await AdminApi.instance.deleteMerchant(merchant['id']);
+      await AdminApi.instance.permanentlyDeleteMerchant(merchant['id']);
       _loadMerchants();
       if (closeDialog && mounted) Navigator.pop(context);
       if (!mounted) return;
@@ -415,6 +465,10 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
         merchant['record_type'] == 'invitation';
   }
 
+  bool _isDeletedMerchant(Map<String, dynamic> merchant) {
+    return merchant['status']?.toString().toLowerCase() == 'deleted';
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -471,6 +525,10 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
                     DropdownMenuItem(
                       value: 'suspended',
                       child: Text(context.tr('suspended')),
+                    ),
+                    const DropdownMenuItem(
+                      value: 'deleted',
+                      child: Text('Deleted'),
                     ),
                   ],
                   onChanged: (value) {
@@ -569,13 +627,19 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
       itemBuilder: (context, index) {
         final merchant = _merchants[index];
         final isPendingInvitation = _isPendingInvitation(merchant);
+        final isDeletedMerchant = _isDeletedMerchant(merchant);
         return _MerchantCard(
           merchant: merchant,
-          onEdit: isPendingInvitation ? null : () => _showEditMerchantDialog(merchant),
+          onEdit: isPendingInvitation || isDeletedMerchant
+              ? null
+              : () => _showEditMerchantDialog(merchant),
           onSuspend: isPendingInvitation ? null : () => _handleSuspendMerchant(merchant),
           onRestore: isPendingInvitation ? null : () => _handleRestoreMerchant(merchant),
           onDelete: isPendingInvitation
               ? () => _handleCancelMerchantInvitation(merchant)
+              : () => _handleDeleteMerchant(merchant),
+          onPermanentDelete: isPendingInvitation || !isDeletedMerchant
+              ? null
               : () => _handlePermanentDeleteMerchant(merchant),
           onViewProducts: () {
             if (isPendingInvitation) return;
@@ -600,7 +664,7 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
       context: context,
       builder: (context) => _MerchantDetailDialog(
         merchant: merchant,
-        onEdit: _isPendingInvitation(merchant)
+        onEdit: _isPendingInvitation(merchant) || _isDeletedMerchant(merchant)
             ? null
             : () {
                 Navigator.pop(context);
@@ -614,7 +678,10 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
             : () => _handleRestoreMerchant(merchant, closeDialog: true),
         onDelete: () => _isPendingInvitation(merchant)
             ? _handleCancelMerchantInvitation(merchant, closeDialog: true)
-            : _handlePermanentDeleteMerchant(merchant, closeDialog: true),
+            : _handleDeleteMerchant(merchant, closeDialog: true),
+        onPermanentDelete: _isPendingInvitation(merchant) || !_isDeletedMerchant(merchant)
+            ? null
+            : () => _handlePermanentDeleteMerchant(merchant, closeDialog: true),
         onViewProducts: () {
           if (_isPendingInvitation(merchant)) return;
           Navigator.pop(context);
@@ -799,6 +866,7 @@ class _MerchantCard extends StatelessWidget {
     this.onSuspend,
     this.onRestore,
     required this.onDelete,
+    this.onPermanentDelete,
     required this.onViewProducts,
     this.onTap,
   });
@@ -808,6 +876,7 @@ class _MerchantCard extends StatelessWidget {
   final VoidCallback? onSuspend;
   final VoidCallback? onRestore;
   final VoidCallback onDelete;
+  final VoidCallback? onPermanentDelete;
   final VoidCallback onViewProducts;
   final VoidCallback? onTap;
 
@@ -823,6 +892,7 @@ class _MerchantCard extends StatelessWidget {
         session?.role == 'plenorhub_admin';
     final isPendingInvitation = merchant['is_pending_invitation'] == true ||
         merchant['record_type'] == 'invitation';
+    final isDeletedMerchant = status == 'deleted';
 
     final coverImageUrl = merchant['banner_url'] ?? merchant['logo_url'];
 
@@ -983,14 +1053,14 @@ class _MerchantCard extends StatelessWidget {
                         icon: const Icon(Icons.play_circle_outline, size: 20),
                         tooltip: context.tr('restore'),
                       ),
-                    if (!isPendingInvitation)
+                    if (!isPendingInvitation && !isDeletedMerchant)
                       IconButton(
                         onPressed: onDelete,
                         icon: const Icon(Icons.delete_outline, size: 20),
                         tooltip: context.tr('delete'),
                       ),
                   ],
-                  if (!isPendingInvitation)
+                  if (!isPendingInvitation && !isDeletedMerchant)
                     IconButton(
                       onPressed: onEdit,
                       icon: const Icon(Icons.edit_outlined, size: 20),
@@ -1012,6 +1082,7 @@ class _MerchantDetailDialog extends StatefulWidget {
   final VoidCallback? onSuspend;
   final VoidCallback? onRestore;
   final VoidCallback onDelete;
+  final VoidCallback? onPermanentDelete;
   final VoidCallback onViewProducts;
 
   const _MerchantDetailDialog({
@@ -1020,6 +1091,7 @@ class _MerchantDetailDialog extends StatefulWidget {
     required this.onSuspend,
     required this.onRestore,
     required this.onDelete,
+    required this.onPermanentDelete,
     required this.onViewProducts,
   });
 
@@ -1070,6 +1142,7 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
         session?.role == 'plenorhub_admin';
     final isPendingInvitation = m['is_pending_invitation'] == true ||
         m['record_type'] == 'invitation';
+    final isDeletedMerchant = status == 'deleted';
 
     return Dialog(
       child: Container(
@@ -1320,12 +1393,23 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
                         icon: const Icon(Icons.play_circle_outline),
                         label: Text(context.tr('restore')),
                       ),
-                    if (!isPendingInvitation) ...[
+                    if (!isPendingInvitation && !isDeletedMerchant) ...[
                       const SizedBox(width: 12),
                       OutlinedButton.icon(
                         onPressed: widget.onDelete,
                         icon: const Icon(Icons.delete_outline),
                         label: Text(context.tr('delete')),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AdminColors.danger,
+                        ),
+                      ),
+                    ],
+                    if (widget.onPermanentDelete != null) ...[
+                      const SizedBox(width: 12),
+                      OutlinedButton.icon(
+                        onPressed: widget.onPermanentDelete,
+                        icon: const Icon(Icons.delete_forever_outlined),
+                        label: const Text('Delete Permanently'),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AdminColors.danger,
                         ),
@@ -1338,7 +1422,7 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
                       icon: const Icon(Icons.inventory_2_outlined),
                       label: Text(context.tr('view_products')),
                     ),
-                  if (!isPendingInvitation)
+                  if (!isPendingInvitation && !isDeletedMerchant)
                     ElevatedButton.icon(
                       onPressed: widget.onEdit,
                       icon: const Icon(Icons.edit),
@@ -1447,6 +1531,9 @@ class _StatusBadge extends StatelessWidget {
         color = AdminColors.warning;
         break;
       case 'suspended':
+        color = AdminColors.danger;
+        break;
+      case 'deleted':
         color = AdminColors.danger;
         break;
       default:
