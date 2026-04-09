@@ -5,9 +5,10 @@ import '../../services/merchant_auth_service.dart';
 import '../../theme/merchant_theme.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
-  const ChangePasswordScreen({super.key, this.onPasswordChanged});
+  const ChangePasswordScreen({super.key, this.onPasswordChanged, this.passwordWarning});
 
   final VoidCallback? onPasswordChanged;
+  final Map<String, dynamic>? passwordWarning;
 
   @override
   State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
@@ -63,12 +64,64 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   bool get _isPasswordValid => _hasMinLength && _hasUppercase && _hasNumber && _hasSpecialChar && _passwordsMatch;
 
+  bool get _isSharedIdentity => widget.passwordWarning?['is_shared_identity'] == true;
+
+  String get _warningMessage {
+    final msg = widget.passwordWarning?['message'] as String?;
+    if (msg != null) return msg;
+    final apps = widget.passwordWarning?['connected_apps'] as List<dynamic>?;
+    final names = apps?.map((a) => (a as Map<String, dynamic>)['display_name']?.toString() ?? '').where((n) => n.isNotEmpty).toList() ?? [];
+    if (names.isEmpty) return 'This account is managed by KCC ID. Changes will apply across all connected apps.';
+    return 'This account is managed by KCC ID. Changing your password will also apply to: ${names.join(', ')}.';
+  }
+
+  List<String> get _connectedAppNames {
+    final apps = widget.passwordWarning?['connected_apps'] as List<dynamic>?;
+    if (apps == null) return [];
+    return apps.map((a) => (a as Map<String, dynamic>)['display_name']?.toString() ?? '').where((n) => n.isNotEmpty).toList();
+  }
+
   Future<void> _handleChangePassword() async {
     if (!_formKey.currentState!.validate()) return;
 
     if (!_isPasswordValid) {
       setState(() => _error = 'Please ensure all password requirements are met');
       return;
+    }
+
+    // Show confirmation dialog if shared identity
+    if (_isSharedIdentity && _connectedAppNames.isNotEmpty) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, color: Colors.amber.shade700),
+              const SizedBox(width: 8),
+              const Text('Confirm Password Change'),
+            ],
+          ),
+          content: Text(
+            'This will change your password for all connected apps:\n\n'
+            '${_connectedAppNames.map((n) => '  \u2022 $n').join('\n')}\n\n'
+            'Are you sure you want to continue?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.amber.shade700,
+              ),
+              child: const Text('Change Password'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
     }
 
     setState(() {
@@ -188,7 +241,58 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       color: Colors.grey.shade600,
                     ),
                   ),
-                  const SizedBox(height: 48),
+                  const SizedBox(height: 24),
+
+                  // KCC ID shared identity warning
+                  if (_isSharedIdentity) ...[
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.shade50,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.amber.shade300),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: Colors.amber.shade100,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Icon(Icons.link, size: 20, color: Colors.amber.shade800),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Linked KCC ID Account',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                    color: Colors.amber.shade900,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _warningMessage,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    height: 1.4,
+                                    color: Colors.amber.shade800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
                   
                   // Form Card
                   Container(

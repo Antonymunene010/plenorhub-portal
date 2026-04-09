@@ -1894,6 +1894,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     final newController = TextEditingController();
     final confirmController = TextEditingController();
     bool isLoading = false;
+    final session = _authService.currentSession;
+    final isShared = session?.isSharedIdentity ?? false;
+    final warningMessage = session?.passwordWarningMessage;
+    final connectedApps = session?.connectedAppNames ?? [];
 
     showDialog(
       context: context,
@@ -1905,6 +1909,48 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                // KCC ID shared identity warning
+                if (isShared && connectedApps.isNotEmpty) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.amber.shade300),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.link, size: 20, color: Colors.amber.shade800),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Linked KCC ID Account',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                  color: Colors.amber.shade900,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                warningMessage ?? 'This account is managed by KCC ID. Changing your password will also apply to: ${connectedApps.join(', ')}.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.amber.shade800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 TextField(
                   controller: currentController,
                   obscureText: true,
@@ -1952,6 +1998,42 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                         );
                         return;
                       }
+
+                      // Show confirmation dialog if shared identity
+                      if (isShared && connectedApps.isNotEmpty) {
+                        final confirmed = await showDialog<bool>(
+                          context: dialogContext,
+                          builder: (ctx) => AlertDialog(
+                            title: Row(
+                              children: [
+                                Icon(Icons.warning_amber_rounded, color: Colors.amber.shade700),
+                                const SizedBox(width: 8),
+                                const Text('Confirm Password Change'),
+                              ],
+                            ),
+                            content: Text(
+                              'This will change your password for all connected apps:\n\n'
+                              '${connectedApps.map((n) => '  \u2022 $n').join('\n')}\n\n'
+                              'Are you sure you want to continue?',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx, false),
+                                child: const Text('Cancel'),
+                              ),
+                              FilledButton(
+                                onPressed: () => Navigator.pop(ctx, true),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: Colors.amber.shade700,
+                                ),
+                                child: const Text('Change Password'),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirmed != true) return;
+                      }
+
                       setDialogState(() => isLoading = true);
                       try {
                         await _api.changePassword(

@@ -19,6 +19,7 @@ class MerchantSession {
   final List<String> permissions;
   final String? logoUrl;
   final bool mustChangePassword;
+  final Map<String, dynamic>? passwordWarning;
 
   MerchantSession({
     required this.token,
@@ -32,6 +33,7 @@ class MerchantSession {
     this.permissions = const [],
     this.logoUrl,
     this.mustChangePassword = false,
+    this.passwordWarning,
   });
 
   bool get isExpired => DateTime.now().isAfter(expiresAt);
@@ -42,6 +44,19 @@ class MerchantSession {
   
   /// Check if this is any kind of platform-level admin (not merchant specific)
   bool get isPlatformAdmin => isPlenorHubAdmin || isSuperAdmin;
+
+  /// Whether this identity is shared across multiple KCC ID apps
+  bool get isSharedIdentity => passwordWarning?['is_shared_identity'] == true;
+
+  /// Human-readable warning message for password changes
+  String? get passwordWarningMessage => passwordWarning?['message'] as String?;
+
+  /// List of other connected app names
+  List<String> get connectedAppNames {
+    final apps = passwordWarning?['connected_apps'] as List<dynamic>?;
+    if (apps == null) return [];
+    return apps.map((a) => (a as Map<String, dynamic>)['display_name']?.toString() ?? '').where((n) => n.isNotEmpty).toList();
+  }
   
   /// Get primary merchant ID
   int? get merchantId => merchantIds.isNotEmpty ? merchantIds.first : null;
@@ -64,6 +79,7 @@ class MerchantSession {
     'permissions': permissions,
     'logoUrl': logoUrl,
     'mustChangePassword': mustChangePassword,
+    'passwordWarning': passwordWarning,
   };
 
   factory MerchantSession.fromJson(Map<String, dynamic> json) => MerchantSession(
@@ -78,6 +94,7 @@ class MerchantSession {
     permissions: (json['permissions'] as List<dynamic>?)?.cast<String>() ?? [],
     logoUrl: json['logoUrl'] as String?,
     mustChangePassword: json['mustChangePassword'] as bool? ?? false,
+    passwordWarning: json['passwordWarning'] as Map<String, dynamic>?,
   );
 }
 
@@ -283,6 +300,8 @@ class MerchantAuthService {
       final permsList = merchant['permissions'] as List<dynamic>?;
       final permissions = permsList?.map((e) => e.toString()).toList() ?? [];
 
+      final passwordWarning = merchant['password_warning'] as Map<String, dynamic>?;
+
       final session = MerchantSession(
         token: tokenResult.accessToken,
         refreshToken: tokenResult.refreshToken,
@@ -295,6 +314,7 @@ class MerchantAuthService {
         permissions: permissions,
         logoUrl: merchant['logo_url'] as String?,
         mustChangePassword: merchant['must_change_password'] as bool? ?? false,
+        passwordWarning: passwordWarning,
       );
 
       await _saveSession(session);
