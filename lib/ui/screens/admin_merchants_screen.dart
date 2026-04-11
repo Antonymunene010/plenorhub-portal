@@ -1429,7 +1429,7 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
                       child: OutlinedButton.icon(
                         onPressed: widget.onViewProducts,
                         icon: const Icon(Icons.inventory_2_outlined, size: 18),
-                        label: Text(context.tr('view_products')),
+                        label: Text(context.tr('products')),
                       ),
                     ),
                   ],
