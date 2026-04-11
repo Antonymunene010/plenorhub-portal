@@ -1366,71 +1366,86 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
             // Actions
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Wrap(
-                alignment: WrapAlignment.end,
-                spacing: 12,
-                runSpacing: 8,
+              child: Row(
                 children: [
                   if (canManageMerchants) ...[
                     if (isPendingInvitation)
-                      OutlinedButton.icon(
-                        onPressed: widget.onDelete,
-                        icon: const Icon(Icons.cancel_outlined),
-                        label: const Text('Cancel Invitation'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AdminColors.danger,
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: widget.onDelete,
+                          icon: const Icon(Icons.cancel_outlined, size: 18),
+                          label: const Text('Cancel'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AdminColors.danger,
+                          ),
                         ),
                       )
                     else if (status == 'active')
-                      OutlinedButton.icon(
-                        onPressed: widget.onSuspend,
-                        icon: const Icon(Icons.pause_circle_outline),
-                        label: Text(context.tr('suspend')),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: widget.onSuspend,
+                          icon: const Icon(Icons.pause_circle_outline, size: 18),
+                          label: Text(context.tr('suspend')),
+                        ),
                       )
                     else
-                      OutlinedButton.icon(
-                        onPressed: widget.onRestore,
-                        icon: const Icon(Icons.play_circle_outline),
-                        label: Text(context.tr('restore')),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: widget.onRestore,
+                          icon: const Icon(Icons.play_circle_outline, size: 18),
+                          label: Text(context.tr('restore')),
+                        ),
                       ),
                     if (!isPendingInvitation && !isDeletedMerchant) ...[
-                      const SizedBox(width: 12),
-                      OutlinedButton.icon(
-                        onPressed: widget.onDelete,
-                        icon: const Icon(Icons.delete_outline),
-                        label: Text(context.tr('delete')),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AdminColors.danger,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: widget.onDelete,
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          label: Text(context.tr('delete')),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AdminColors.danger,
+                          ),
                         ),
                       ),
                     ],
                     if (widget.onPermanentDelete != null) ...[
-                      const SizedBox(width: 12),
-                      OutlinedButton.icon(
-                        onPressed: widget.onPermanentDelete,
-                        icon: const Icon(Icons.delete_forever_outlined),
-                        label: const Text('Delete Permanently'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AdminColors.danger,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: widget.onPermanentDelete,
+                          icon: const Icon(Icons.delete_forever_outlined, size: 18),
+                          label: const Text('Permanent'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AdminColors.danger,
+                          ),
                         ),
                       ),
                     ],
                   ],
-                  if (!isPendingInvitation)
-                    OutlinedButton.icon(
-                      onPressed: widget.onViewProducts,
-                      icon: const Icon(Icons.inventory_2_outlined),
-                      label: Text(context.tr('view_products')),
-                    ),
-                  if (!isPendingInvitation && !isDeletedMerchant)
-                    OutlinedButton.icon(
-                      onPressed: widget.onEdit,
-                      icon: const Icon(Icons.edit_outlined),
-                      label: Text(context.tr('edit')),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AdminColors.accentStart,
+                  if (!isPendingInvitation) ...[
+                    if (canManageMerchants) const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: widget.onViewProducts,
+                        icon: const Icon(Icons.inventory_2_outlined, size: 18),
+                        label: Text(context.tr('view_products')),
                       ),
                     ),
+                  ],
+                  if (!isPendingInvitation && !isDeletedMerchant) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: widget.onEdit,
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        label: Text(context.tr('edit')),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AdminColors.accentStart,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
