@@ -1423,10 +1423,13 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
                       label: Text(context.tr('view_products')),
                     ),
                   if (!isPendingInvitation && !isDeletedMerchant)
-                    ElevatedButton.icon(
+                    OutlinedButton.icon(
                       onPressed: widget.onEdit,
-                      icon: const Icon(Icons.edit),
+                      icon: const Icon(Icons.edit_outlined),
                       label: Text(context.tr('edit')),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AdminColors.accentStart,
+                      ),
                     ),
                 ],
               ),
