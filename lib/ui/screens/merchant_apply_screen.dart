@@ -6,15 +6,12 @@ import '../../config/api_config.dart';
 import '../../theme/merchant_theme.dart';
 
 const _primaryBlue = Color(0xFF0EA5A4);
-const _lightBlue = Color(0xFF109C92);
 const _darkBlue = Color(0xFF0B3B3D);
 const _surfaceBlue = Color(0xFF143340);
 
 /// Animated multi-step merchant enrollment form for PlenorHub.
 class MerchantApplyScreen extends StatefulWidget {
-  const MerchantApplyScreen({super.key, this.inviteEmail});
-
-  final String? inviteEmail;
+  const MerchantApplyScreen({super.key});
 
   @override
   State<MerchantApplyScreen> createState() => _MerchantApplyScreenState();
@@ -52,11 +49,6 @@ class _MerchantApplyScreenState extends State<MerchantApplyScreen>
   @override
   void initState() {
     super.initState();
-
-    // Auto-populate email from invite link
-    if (widget.inviteEmail != null && widget.inviteEmail!.isNotEmpty) {
-      _contactEmailController.text = widget.inviteEmail!;
-    }
 
     _loadCategories();
   }

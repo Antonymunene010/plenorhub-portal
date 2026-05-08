@@ -9,7 +9,6 @@ import 'services/settings_service.dart';
 import 'theme/merchant_theme.dart';
 import 'ui/screens/login_screen.dart';
 import 'ui/screens/change_password_screen.dart';
-import 'ui/screens/merchant_apply_screen.dart';
 import 'ui/screens/set_password_screen.dart';
 import 'ui/shell/merchant_shell.dart';
 
@@ -40,7 +39,6 @@ class _KCoinMerchantAppState extends State<KCoinMerchantApp> {
   bool _isLoading = true;
   bool _isAuthenticated = false;
   bool _mustChangePassword = false;
-  bool _showInviteApply = false;
   bool _showSetPassword = false;
   String? _inviteEmail;
   String? _inviteToken;
@@ -87,12 +85,16 @@ class _KCoinMerchantAppState extends State<KCoinMerchantApp> {
       // Handle invite registration URL
       if (uri.path.contains('/merchant/register')) {
         final email = uri.queryParameters['email'];
-        setState(() {
-          _showInviteApply = true;
-          _inviteEmail = email;
-          _isLoading = false;
-        });
-        return;
+        final token = uri.queryParameters['invitation'];
+        if (token != null && token.isNotEmpty) {
+          setState(() {
+            _showSetPassword = true;
+            _inviteToken = token;
+            _inviteEmail = email;
+            _isLoading = false;
+          });
+          return;
+        }
       }
       // Handle set-password URL from invitation email: /#/set-password?token=...&email=...
       final fragment = uri.fragment; // everything after '#'
@@ -173,12 +175,11 @@ class _KCoinMerchantAppState extends State<KCoinMerchantApp> {
                   email: _inviteEmail ?? '',
                   onSuccess: () => setState(() {
                     _showSetPassword = false;
-                    _isAuthenticated = false;
+                    _isAuthenticated = true;
+                    _mustChangePassword = false;
                   }),
                 )
-              : _showInviteApply
-                  ? MerchantApplyScreen(inviteEmail: _inviteEmail)
-                  : _isAuthenticated
+              : _isAuthenticated
                       ? _mustChangePassword
                           ? ChangePasswordScreen(
                               onPasswordChanged: _onPasswordChanged,

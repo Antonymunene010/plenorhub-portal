@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../../config/api_config.dart';
+import '../../services/merchant_auth_service.dart';
 import '../../theme/merchant_theme.dart';
 
 class SetPasswordScreen extends StatefulWidget {
@@ -63,11 +64,10 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
 
     try {
       final res = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/auth/set-password'),
+        Uri.parse('${ApiConfig.baseUrl}/auth/accept-invitation'),
         headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
         body: jsonEncode({
           'token': widget.token,
-          'email': widget.email,
           'password': password,
           'password_confirmation': confirm,
         }),
@@ -76,10 +76,9 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
       final body = jsonDecode(res.body) as Map<String, dynamic>;
 
       if (res.statusCode == 200) {
-        setState(() {
-          _done = true;
-          _submitting = false;
-        });
+        await MerchantAuthService().login(email: widget.email, password: password);
+        if (!mounted) return;
+        widget.onSuccess();
       } else {
         setState(() {
           _error = (body['message'] as String?) ?? 'Something went wrong.';

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/localization_service.dart';
 import '../../services/merchant_auth_service.dart';
+import '../../services/merchant_api.dart';
 import '../../services/settings_service.dart';
 import '../../theme/merchant_theme.dart';
 import '../screens/admin_dashboard_screen.dart';
@@ -41,6 +42,9 @@ class _MerchantShellState extends State<MerchantShell> {
   bool _isLanguageExpanded = false;
   bool _isAdminMode = false; // For PlenorHub admin role switching
   final _authService = MerchantAuthService();
+  final _api = MerchantApi.instance;
+  bool _storeSetupComplete = true;
+  List<String> _missingStoreFields = [];
 
   IconData _themeIconForMode(ThemeMode mode) {
     return switch (mode) {
@@ -105,6 +109,52 @@ class _MerchantShellState extends State<MerchantShell> {
     if (session?.isPlenorHubAdmin == true) {
       _isAdminMode = true;
     }
+    _loadStoreSetupStatus();
+  }
+
+  Future<void> _loadStoreSetupStatus() async {
+    try {
+      final profile = await _api.fetchProfile();
+      if (!mounted) return;
+      setState(() {
+        _storeSetupComplete = profile['store_setup_complete'] as bool? ?? true;
+        _missingStoreFields = ((profile['missing_store_fields'] as List?) ?? const []).map((e) => e.toString()).toList();
+      });
+    } catch (_) {}
+  }
+
+  Widget _buildStoreSetupBanner(bool isDark) {
+    if (_storeSetupComplete || _isAdminMode) return const SizedBox.shrink();
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.orange.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.orange.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.storefront_outlined, color: Colors.orange),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              _missingStoreFields.isEmpty
+                  ? 'Complete your store profile before posting products.'
+                  : 'Complete your store profile before posting products: ${_missingStoreFields.join(', ')}',
+              style: TextStyle(color: isDark ? Colors.white : MerchantColors.lightTextPrimary),
+            ),
+          ),
+          const SizedBox(width: 12),
+          FilledButton(
+            onPressed: () => _navigateToPage(4),
+            child: const Text('Complete Store Details'),
+          ),
+        ],
+      ),
+    );
   }
 
   List<_NavItem> _getDestinations(BuildContext context) {
@@ -504,7 +554,12 @@ class _MerchantShellState extends State<MerchantShell> {
               
               // Main content
               Expanded(
-                child: _buildPage(destinations[_selectedIndex].pageIndex),
+                child: Column(
+                  children: [
+                    _buildStoreSetupBanner(isDark),
+                    Expanded(child: _buildPage(destinations[_selectedIndex].pageIndex)),
+                  ],
+                ),
               ),
             ],
           ),

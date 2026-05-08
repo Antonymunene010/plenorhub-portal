@@ -31,6 +31,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _contactPersonController = TextEditingController();
+  final _cityController = TextEditingController();
+  final _categoriesController = TextEditingController();
   final _cashbackController = TextEditingController();
 
   bool _isLoading = true;
@@ -98,6 +101,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     _nameController.dispose();
     _descriptionController.dispose();
     _phoneController.dispose();
+    _contactPersonController.dispose();
+    _cityController.dispose();
+    _categoriesController.dispose();
     _cashbackController.dispose();
     super.dispose();
   }
@@ -114,6 +120,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         _nameController.text = profile['name'] as String? ?? '';
         _descriptionController.text = profile['description'] as String? ?? '';
         _phoneController.text = profile['phone'] as String? ?? '';
+        _contactPersonController.text = profile['contact_person'] as String? ?? '';
+        _cityController.text = profile['city'] as String? ?? '';
+        _categoriesController.text = ((profile['categories'] as List?) ?? const []).map((e) => e.toString()).join(', ');
         final cashback =
             profile['cashback_rate'] ?? profile['cashback_percent'] ?? 0;
         _cashbackController.text = cashback.toString();
@@ -143,7 +152,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         'name': _nameController.text,
         'description': _descriptionController.text,
         'phone': _phoneController.text,
-        'phone': _phoneController.text,
+        'contact_person': _contactPersonController.text,
+        'city': _cityController.text,
+        'categories': _categoriesController.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList(),
         'cashback_rate': double.tryParse(_cashbackController.text) ?? 0,
         if (_selectedCurrency != null) 'base_currency': _selectedCurrency,
       });
@@ -440,6 +451,26 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                     const SizedBox(width: 16),
                     Expanded(
                       child: _buildTextField(
+                        controller: _contactPersonController,
+                        label: 'Contact Person',
+                        icon: Icons.person_outline,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildTextField(
+                        controller: _cityController,
+                        label: 'City',
+                        icon: Icons.location_city,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _buildTextField(
                         controller: _cashbackController,
                         label: context.tr('cashback_rate'),
                         icon: Icons.percent,
@@ -447,6 +478,12 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 16),
+                _buildTextField(
+                  controller: _categoriesController,
+                  label: 'Categories',
+                  icon: Icons.category_outlined,
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(

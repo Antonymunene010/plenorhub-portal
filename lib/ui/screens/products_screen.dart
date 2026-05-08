@@ -31,6 +31,8 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
   // Pickup address check
   bool _hasPickupAddress = false;
   bool _checkingPickupAddress = true;
+  bool _storeSetupComplete = true;
+  List<String> _missingStoreFields = [];
   
   // Categories from API
   List<Map<String, dynamic>> _allCategories = [];
@@ -136,12 +138,16 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
       // Fetch merchant profile to get their approved categories
       final profile = await _api.fetchProfile();
       final merchantCats = profile['categories'] as List?;
+      final setupComplete = profile['store_setup_complete'] as bool? ?? true;
+      final missingFields = ((profile['missing_store_fields'] as List?) ?? const []).map((e) => e.toString()).toList();
       
       if (mounted) {
         setState(() {
           _allCategories = allCategories;
           _merchantCategories = merchantCats?.map((c) => c.toString()).toList() ?? [];
           _currencyCode = profile['base_currency'] as String? ?? 'USD';
+          _storeSetupComplete = setupComplete;
+          _missingStoreFields = missingFields;
         });
       }
     } catch (e) {
@@ -278,10 +284,35 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
     );
   }
 
+  void _showStoreSetupRequiredDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Complete store profile'),
+        content: Text(
+          _missingStoreFields.isEmpty
+              ? 'Complete your store details before posting products.'
+              : 'Complete these fields before posting products: ${_missingStoreFields.join(', ')}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showProductDialog([Map<String, dynamic>? product]) {
     final isEditing = product != null;
     
     // For new products, check if pickup address is configured
+    if (!isEditing && !_storeSetupComplete) {
+      _showStoreSetupRequiredDialog();
+      return;
+    }
+
     if (!isEditing && !_hasPickupAddress && !_checkingPickupAddress) {
       _showPickupAddressRequiredDialog();
       return;
@@ -2149,7 +2180,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                     ),
                   ),
                 ElevatedButton.icon(
-                  onPressed: () => _showProductDialog(),
+                  onPressed: _storeSetupComplete ? () => _showProductDialog() : _showStoreSetupRequiredDialog,
                   icon: const Icon(Icons.add),
                   label: Text(context.tr('add_product')),
                 ),
@@ -2157,6 +2188,32 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
             ],
           ),
           const SizedBox(height: 24),
+
+          if (!_storeSetupComplete) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.orange.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.orange.withValues(alpha: 0.35)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.storefront_outlined, color: Colors.orange),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      _missingStoreFields.isEmpty
+                          ? 'Complete your store profile before adding or exporting products.'
+                          : 'Complete your store profile before adding or exporting products: ${_missingStoreFields.join(', ')}',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
 
           // Filters
           Row(
@@ -2214,7 +2271,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                 Text(context.tr('no_products'), style: TextStyle(color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary)),
                                 const SizedBox(height: 16),
                                 ElevatedButton.icon(
-                                  onPressed: () => _showProductDialog(),
+                                  onPressed: _storeSetupComplete ? () => _showProductDialog() : _showStoreSetupRequiredDialog,
                                   icon: const Icon(Icons.add),
                                   label: Text(context.tr('add_first_product')),
                                 ),
@@ -2239,7 +2296,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                 isDark: isDark,
                                 onEdit: () => _showProductDialog(product),
                                 onDelete: () => _deleteProduct(product),
-                                onExport: (_shopifyConnected || _wixConnected) 
+                                onExport: (_storeSetupComplete && (_shopifyConnected || _wixConnected)) 
                                     ? () => _showExportDialog(product)
                                     : null,
                                 isSelectionMode: _selectionMode,
