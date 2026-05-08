@@ -7,7 +7,6 @@ import '../../services/localization_service.dart';
 import '../../services/merchant_api.dart';
 import '../../services/merchant_auth_service.dart';
 import '../../services/settings_service.dart';
-import '../../services/wix_import_service.dart';
 import '../../theme/merchant_theme.dart';
 import 'payout_settings_screen.dart';
 import 'pickup_addresses_screen.dart';
@@ -33,7 +32,6 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   final _phoneController = TextEditingController();
   final _contactPersonController = TextEditingController();
   final _cityController = TextEditingController();
-  final _categoriesController = TextEditingController();
   final _cashbackController = TextEditingController();
 
   bool _isLoading = true;
@@ -45,6 +43,8 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   String? _currentBannerUrl;
 
   List<Map<String, dynamic>> _currencies = [];
+  List<Map<String, dynamic>> _categories = [];
+  Set<String> _selectedCategories = {};
   String? _selectedCurrency;
 
   // Integration states
@@ -103,7 +103,6 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     _phoneController.dispose();
     _contactPersonController.dispose();
     _cityController.dispose();
-    _categoriesController.dispose();
     _cashbackController.dispose();
     super.dispose();
   }
@@ -122,7 +121,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         _phoneController.text = profile['phone'] as String? ?? '';
         _contactPersonController.text = profile['contact_person'] as String? ?? '';
         _cityController.text = profile['city'] as String? ?? '';
-        _categoriesController.text = ((profile['categories'] as List?) ?? const []).map((e) => e.toString()).join(', ');
+        _selectedCategories = ((profile['categories'] as List?) ?? const []).map((e) => e.toString()).where((e) => e.isNotEmpty).toSet();
         final cashback =
             profile['cashback_rate'] ?? profile['cashback_percent'] ?? 0;
         _cashbackController.text = cashback.toString();
@@ -131,9 +130,18 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         _selectedCurrency = profile['base_currency'] as String? ?? 'USD';
       });
 
-      // Load currencies
-      final currencies = await _api.fetchSupportedCurrencies();
-      if (mounted) setState(() => _currencies = currencies);
+      final results = await Future.wait([
+        _api.fetchSupportedCurrencies(),
+        _api.fetchCategories(),
+      ]);
+      if (mounted) {
+        setState(() {
+          _currencies = results[0];
+          _categories = results[1]
+              .where((category) => (category['name'] ?? '').toString().isNotEmpty && (category['name'] ?? '').toString() != 'All')
+              .toList();
+        });
+      }
 
       _isLoading = false;
     } catch (e) {
@@ -154,7 +162,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         'phone': _phoneController.text,
         'contact_person': _contactPersonController.text,
         'city': _cityController.text,
-        'categories': _categoriesController.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList(),
+        'categories': _selectedCategories.toList(),
         'cashback_rate': double.tryParse(_cashbackController.text) ?? 0,
         if (_selectedCurrency != null) 'base_currency': _selectedCurrency,
       });
@@ -480,11 +488,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                   ],
                 ),
                 const SizedBox(height: 16),
-                _buildTextField(
-                  controller: _categoriesController,
-                  label: 'Categories',
-                  icon: Icons.category_outlined,
-                ),
+                _buildCategoryDropdown(isDark),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
                   value: _selectedCurrency,
@@ -925,6 +929,133 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         ],
       ),
     );
+  }
+
+  Widget _buildCategoryDropdown(bool isDark) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: _showCategoryPicker,
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: 'Categories',
+          prefixIcon: const Icon(Icons.category_outlined),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          suffixIcon: const Icon(Icons.arrow_drop_down),
+        ),
+        child: _selectedCategories.isEmpty
+            ? Text(
+                'Select categories',
+                style: TextStyle(
+                  color: isDark ? Colors.white54 : Colors.grey.shade600,
+                ),
+              )
+            : Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _selectedCategories
+                    .map((category) => Chip(
+                          label: Text(category),
+                          onDeleted: () => setState(() => _selectedCategories.remove(category)),
+                        ))
+                    .toList(),
+              ),
+      ),
+    );
+  }
+
+  Future<void> _showCategoryPicker() async {
+    final draft = Set<String>.from(_selectedCategories);
+
+    final selected = await showModalBottomSheet<Set<String>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Select Categories',
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(Icons.close),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.of(context).size.height * 0.55,
+                      ),
+                      child: _categories.isEmpty
+                          ? const Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(24),
+                                child: Text('No categories available'),
+                              ),
+                            )
+                          : SingleChildScrollView(
+                              child: Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: _categories.map((category) {
+                                  final name = (category['name'] ?? '').toString();
+                                  final isSelected = draft.contains(name);
+                                  return FilterChip(
+                                    label: Text(name),
+                                    selected: isSelected,
+                                    onSelected: (value) => setSheetState(() {
+                                      if (value) {
+                                        draft.add(name);
+                                      } else {
+                                        draft.remove(name);
+                                      }
+                                    }),
+                                  );
+                                }).toList(),
+                              ),
+                            ),
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(
+                          onPressed: () => setSheetState(draft.clear),
+                          child: const Text('Clear'),
+                        ),
+                        const SizedBox(width: 12),
+                        FilledButton(
+                          onPressed: () => Navigator.pop(context, draft),
+                          child: const Text('Apply'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (selected != null && mounted) {
+      setState(() => _selectedCategories = selected);
+    }
   }
 
   Widget _buildTextField({
