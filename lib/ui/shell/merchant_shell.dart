@@ -123,6 +123,18 @@ class _MerchantShellState extends State<MerchantShell> {
     } catch (_) {}
   }
 
+  String _formatMissingField(String field) {
+    const labels = {
+      'description': 'description',
+      'phone': 'phone',
+      'contact_person': 'contact person',
+      'city': 'city',
+      'categories': 'categories',
+      'name': 'store name',
+    };
+    return labels[field] ?? field.replaceAll('_', ' ');
+  }
+
   Widget _buildStoreSetupBanner(bool isDark) {
     if (_storeSetupComplete || _isAdminMode) return const SizedBox.shrink();
 
