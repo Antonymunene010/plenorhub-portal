@@ -33,6 +33,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   final _contactPersonController = TextEditingController();
   final _cityController = TextEditingController();
   final _cashbackController = TextEditingController();
+  final _categoryFieldKey = GlobalKey();
 
   bool _isLoading = true;
   bool _isSaving = false;
@@ -932,125 +933,230 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   }
 
   Widget _buildCategoryDropdown(bool isDark) {
+    final accent = Theme.of(context).colorScheme.primary;
     return InkWell(
+      key: _categoryFieldKey,
       borderRadius: BorderRadius.circular(12),
-      onTap: _showCategoryPicker,
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: 'Categories',
-          prefixIcon: const Icon(Icons.category_outlined),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          suffixIcon: const Icon(Icons.arrow_drop_down),
+      onTap: () => _showCategoryPicker(isDark),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        decoration: BoxDecoration(
+          color: isDark ? Colors.white.withOpacity(0.04) : Colors.grey.shade50,
+          borderRadius: BorderRadius.circular(12),
         ),
-        child: _selectedCategories.isEmpty
-            ? Text(
-                'Select categories',
-                style: TextStyle(
-                  color: isDark ? Colors.white54 : Colors.grey.shade600,
-                ),
-              )
-            : Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: _selectedCategories
-                    .map((category) => Chip(
-                          label: Text(category),
-                          onDeleted: () => setState(() => _selectedCategories.remove(category)),
-                        ))
-                    .toList(),
+        child: Row(
+          children: [
+            Icon(
+              Icons.category_outlined,
+              size: 20,
+              color: isDark ? Colors.white60 : Colors.grey.shade600,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Categories',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark ? Colors.white54 : Colors.grey.shade600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  _selectedCategories.isEmpty
+                      ? Text(
+                          'Select categories',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: isDark ? Colors.white38 : Colors.grey.shade500,
+                          ),
+                        )
+                      : Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: _selectedCategories.map((cat) {
+                            return InputChip(
+                              label: Text(
+                                cat,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
+                              ),
+                              backgroundColor: isDark
+                                  ? accent.withOpacity(0.15)
+                                  : accent.withOpacity(0.08),
+                              side: BorderSide.none,
+                              padding: EdgeInsets.zero,
+                              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              deleteIcon: Icon(
+                                Icons.close,
+                                size: 16,
+                                color: isDark ? Colors.white60 : Colors.grey.shade600,
+                              ),
+                              onDeleted: () => setState(
+                                () => _selectedCategories.remove(cat),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                ],
               ),
+            ),
+            Icon(
+              Icons.arrow_drop_down,
+              size: 20,
+              color: isDark ? Colors.white38 : Colors.grey.shade500,
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Future<void> _showCategoryPicker() async {
+  Future<void> _showCategoryPicker(bool isDark) async {
+    final accent = Theme.of(context).colorScheme.primary;
     final draft = Set<String>.from(_selectedCategories);
 
-    final selected = await showModalBottomSheet<Set<String>>(
+    final renderBox = _categoryFieldKey.currentContext?.findRenderObject() as RenderBox?;
+    if (renderBox == null) return;
+    final overlay = Navigator.of(context).overlay?.context.findRenderObject() as RenderBox?;
+    if (overlay == null) return;
+
+    final position = RelativeRect.fromRect(
+      Rect.fromPoints(
+        renderBox.localToGlobal(Offset.zero, ancestor: overlay),
+        renderBox.localToGlobal(
+          renderBox.size.bottomRight(Offset.zero),
+          ancestor: overlay,
+        ),
+      ),
+      Offset.zero & overlay.size,
+    );
+
+    final selected = await showMenu<Set<String>>(
       context: context,
-      isScrollControlled: true,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
+      position: position,
+      elevation: 8,
+      color: isDark ? const Color(0xFF1A1D24) : Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 360),
+      items: [
+        PopupMenuItem<Set<String>>(
+          enabled: false,
+          padding: EdgeInsets.zero,
+          height: 320,
+          child: StatefulBuilder(
+            builder: (context, setMenuState) {
+              return Padding(
+                padding: const EdgeInsets.all(16),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Select Categories',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: isDark ? Colors.white : Colors.black87,
+                            ),
                           ),
                         ),
                         IconButton(
+                          icon: Icon(
+                            Icons.close,
+                            size: 20,
+                            color: isDark ? Colors.white54 : Colors.grey.shade600,
+                          ),
                           onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.close),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: MediaQuery.of(context).size.height * 0.55,
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: _categories.map((category) {
+                            final name = (category['name'] ?? '').toString();
+                            final isSelected = draft.contains(name);
+                            return ChoiceChip(
+                              label: Text(name),
+                              selected: isSelected,
+                              onSelected: (value) => setMenuState(() {
+                                if (value) {
+                                  draft.add(name);
+                                } else {
+                                  draft.remove(name);
+                                }
+                              }),
+                              selectedColor: accent.withOpacity(0.15),
+                              backgroundColor: isDark
+                                  ? Colors.white.withOpacity(0.06)
+                                  : Colors.grey.shade100,
+                              side: BorderSide.none,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              labelStyle: TextStyle(
+                                fontSize: 13,
+                                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                                color: isSelected
+                                    ? accent
+                                    : (isDark ? Colors.white70 : Colors.black87),
+                              ),
+                              showCheckmark: false,
+                              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
+                              ),
+                            );
+                          }).toList(),
+                        ),
                       ),
-                      child: _categories.isEmpty
-                          ? const Center(
-                              child: Padding(
-                                padding: EdgeInsets.all(24),
-                                child: Text('No categories available'),
-                              ),
-                            )
-                          : SingleChildScrollView(
-                              child: Wrap(
-                                spacing: 10,
-                                runSpacing: 10,
-                                children: _categories.map((category) {
-                                  final name = (category['name'] ?? '').toString();
-                                  final isSelected = draft.contains(name);
-                                  return FilterChip(
-                                    label: Text(name),
-                                    selected: isSelected,
-                                    onSelected: (value) => setSheetState(() {
-                                      if (value) {
-                                        draft.add(name);
-                                      } else {
-                                        draft.remove(name);
-                                      }
-                                    }),
-                                  );
-                                }).toList(),
-                              ),
-                            ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         TextButton(
-                          onPressed: () => setSheetState(draft.clear),
-                          child: const Text('Clear'),
+                          onPressed: () => setMenuState(() => draft.clear()),
+                          child: Text(
+                            'Clear',
+                            style: TextStyle(
+                              color: isDark ? Colors.white60 : Colors.grey.shade600,
+                            ),
+                          ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 8),
                         FilledButton(
                           onPressed: () => Navigator.pop(context, draft),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: accent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
                           child: const Text('Apply'),
                         ),
                       ],
                     ),
                   ],
                 ),
-              ),
-            );
-          },
-        );
-      },
+              );
+            },
+          ),
+        ),
+      ],
     );
 
     if (selected != null && mounted) {

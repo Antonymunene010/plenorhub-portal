@@ -143,7 +143,7 @@ class _MerchantShellState extends State<MerchantShell> {
             child: Text(
               _missingStoreFields.isEmpty
                   ? 'Complete your store profile before posting products.'
-                  : 'Complete your store profile before posting products: ${_missingStoreFields.join(', ')}',
+                  : 'Complete your store profile before posting products: ${_missingStoreFields.map(_formatMissingField).join(', ')}',
               style: TextStyle(color: isDark ? Colors.white : MerchantColors.lightTextPrimary),
             ),
           ),
