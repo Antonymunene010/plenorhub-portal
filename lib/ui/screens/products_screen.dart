@@ -2189,32 +2189,6 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
           ),
           const SizedBox(height: 24),
 
-          if (!_storeSetupComplete) ...[
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.orange.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.orange.withValues(alpha: 0.35)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.storefront_outlined, color: Colors.orange),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      _missingStoreFields.isEmpty
-                          ? 'Complete your store profile before adding or exporting products.'
-                          : 'Complete your store profile before adding or exporting products: ${_missingStoreFields.join(', ')}',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
-
           // Filters
           Row(
             children: [

@@ -13,7 +13,9 @@ import 'pickup_addresses_screen.dart';
 import 'shipping_settings_screen.dart';
 
 class MerchantSettingsScreen extends StatefulWidget {
-  const MerchantSettingsScreen({super.key});
+  const MerchantSettingsScreen({super.key, this.onProfileSaved});
+
+  final VoidCallback? onProfileSaved;
 
   @override
   State<MerchantSettingsScreen> createState() => _MerchantSettingsScreenState();
@@ -39,9 +41,11 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   bool _isSaving = false;
   bool _isUploadingLogo = false;
   bool _isUploadingBanner = false;
+  int _validationShakeTick = 0;
   String? _error;
   String? _currentLogoUrl;
   String? _currentBannerUrl;
+  final Set<String> _invalidFields = {};
 
   List<Map<String, dynamic>> _currencies = [];
   List<Map<String, dynamic>> _categories = [];
@@ -154,6 +158,8 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   }
 
   Future<void> _saveProfile() async {
+    if (!_validateStoreProfile()) return;
+
     setState(() => _isSaving = true);
 
     try {
@@ -167,6 +173,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         'cashback_rate': double.tryParse(_cashbackController.text) ?? 0,
         if (_selectedCurrency != null) 'base_currency': _selectedCurrency,
       });
+      widget.onProfileSaved?.call();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -187,6 +194,38 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+
+  bool _validateStoreProfile() {
+    final invalid = <String>{};
+
+    if (_nameController.text.trim().isEmpty) invalid.add('name');
+    if (_descriptionController.text.trim().isEmpty) invalid.add('description');
+    if (_phoneController.text.trim().isEmpty) invalid.add('phone');
+    if (_contactPersonController.text.trim().isEmpty) invalid.add('contact_person');
+    if (_cityController.text.trim().isEmpty) invalid.add('city');
+    if (_selectedCategories.isEmpty) invalid.add('categories');
+
+    if (invalid.isEmpty) {
+      setState(() => _invalidFields.clear());
+      return true;
+    }
+
+    setState(() {
+      _invalidFields
+        ..clear()
+        ..addAll(invalid);
+      _validationShakeTick++;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Please fill in all required store details.'),
+        backgroundColor: MerchantColors.error,
+      ),
+    );
+
+    return false;
   }
 
   Future<void> _pickAndUploadImage(bool isLogo) async {
@@ -439,6 +478,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                   controller: _nameController,
                   label: context.tr('store_name'),
                   icon: Icons.store,
+                  fieldKey: 'name',
                 ),
                 const SizedBox(height: 16),
                 _buildTextField(
@@ -446,6 +486,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                   label: context.tr('store_description'),
                   icon: Icons.description,
                   maxLines: 3,
+                  fieldKey: 'description',
                 ),
                 const SizedBox(height: 16),
                 Row(
@@ -455,6 +496,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                         controller: _phoneController,
                         label: context.tr('contact_phone'),
                         icon: Icons.phone,
+                        fieldKey: 'phone',
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -463,6 +505,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                         controller: _contactPersonController,
                         label: 'Contact Person',
                         icon: Icons.person_outline,
+                        fieldKey: 'contact_person',
                       ),
                     ),
                   ],
@@ -475,6 +518,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                         controller: _cityController,
                         label: 'City',
                         icon: Icons.location_city,
+                        fieldKey: 'city',
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -934,82 +978,102 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
 
   Widget _buildCategoryDropdown(bool isDark) {
     final accent = Theme.of(context).colorScheme.primary;
-    return InkWell(
-      key: _categoryFieldKey,
-      borderRadius: BorderRadius.circular(12),
-      onTap: () => _showCategoryPicker(isDark),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        decoration: BoxDecoration(
-          color: isDark ? Colors.white.withOpacity(0.04) : Colors.grey.shade50,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.category_outlined,
-              size: 20,
-              color: isDark ? Colors.white60 : Colors.grey.shade600,
+    final isInvalid = _invalidFields.contains('categories');
+    return _ShakeOnTick(
+      tick: _validationShakeTick,
+      enabled: isInvalid,
+      child: InkWell(
+        key: _categoryFieldKey,
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _showCategoryPicker(isDark),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          decoration: BoxDecoration(
+            color: isInvalid
+                ? MerchantColors.error.withValues(alpha: 0.04)
+                : (isDark ? Colors.white.withOpacity(0.04) : Colors.grey.shade50),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isInvalid ? MerchantColors.error : Colors.transparent,
+              width: isInvalid ? 1.4 : 0,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Categories',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isDark ? Colors.white54 : Colors.grey.shade600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  _selectedCategories.isEmpty
-                      ? Text(
-                          'Select categories',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: isDark ? Colors.white38 : Colors.grey.shade500,
-                          ),
-                        )
-                      : Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          children: _selectedCategories.map((cat) {
-                            return InputChip(
-                              label: Text(
-                                cat,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: isDark ? Colors.white : Colors.black87,
-                                ),
-                              ),
-                              backgroundColor: isDark
-                                  ? accent.withOpacity(0.15)
-                                  : accent.withOpacity(0.08),
-                              side: BorderSide.none,
-                              padding: EdgeInsets.zero,
-                              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              deleteIcon: Icon(
-                                Icons.close,
-                                size: 16,
-                                color: isDark ? Colors.white60 : Colors.grey.shade600,
-                              ),
-                              onDeleted: () => setState(
-                                () => _selectedCategories.remove(cat),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                ],
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.category_outlined,
+                size: 20,
+                color: isInvalid
+                    ? MerchantColors.error
+                    : (isDark ? Colors.white60 : Colors.grey.shade600),
               ),
-            ),
-            Icon(
-              Icons.arrow_drop_down,
-              size: 20,
-              color: isDark ? Colors.white38 : Colors.grey.shade500,
-            ),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Categories',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isInvalid
+                            ? MerchantColors.error
+                            : (isDark ? Colors.white54 : Colors.grey.shade600),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    _selectedCategories.isEmpty
+                        ? Text(
+                            isInvalid ? 'Please select at least one category' : 'Select categories',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: isInvalid
+                                  ? MerchantColors.error
+                                  : (isDark ? Colors.white38 : Colors.grey.shade500),
+                            ),
+                          )
+                        : Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: _selectedCategories.map((cat) {
+                              return InputChip(
+                                label: Text(
+                                  cat,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: isDark ? Colors.white : Colors.black87,
+                                  ),
+                                ),
+                                backgroundColor: isDark
+                                    ? accent.withOpacity(0.15)
+                                    : accent.withOpacity(0.08),
+                                side: BorderSide.none,
+                                padding: EdgeInsets.zero,
+                                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                deleteIcon: Icon(
+                                  Icons.close,
+                                  size: 16,
+                                  color: isDark ? Colors.white60 : Colors.grey.shade600,
+                                ),
+                                onDeleted: () => setState(
+                                  () => _selectedCategories.remove(cat),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.arrow_drop_down,
+                size: 20,
+                color: isInvalid
+                    ? MerchantColors.error
+                    : (isDark ? Colors.white38 : Colors.grey.shade500),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1160,7 +1224,12 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     );
 
     if (selected != null && mounted) {
-      setState(() => _selectedCategories = selected);
+      setState(() {
+        _selectedCategories = selected;
+        if (_selectedCategories.isNotEmpty) {
+          _invalidFields.remove('categories');
+        }
+      });
     }
   }
 
@@ -1170,18 +1239,47 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     required IconData icon,
     int maxLines = 1,
     TextInputType keyboardType = TextInputType.text,
+    String? fieldKey,
   }) {
-    return TextField(
-      controller: controller,
-      maxLines: maxLines,
-      keyboardType: keyboardType,
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon, size: 20),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
+    final isInvalid = fieldKey != null && _invalidFields.contains(fieldKey);
+    return _ShakeOnTick(
+      tick: _validationShakeTick,
+      enabled: isInvalid,
+      child: TextField(
+        controller: controller,
+        maxLines: maxLines,
+        keyboardType: keyboardType,
+        onChanged: (_) {
+          if (fieldKey != null && _invalidFields.contains(fieldKey) && controller.text.trim().isNotEmpty) {
+            setState(() => _invalidFields.remove(fieldKey));
+          }
+        },
+        decoration: InputDecoration(
+          labelText: label,
+          errorText: isInvalid ? '$label is required' : null,
+          prefixIcon: Icon(
+            icon,
+            size: 20,
+            color: isInvalid ? MerchantColors.error : null,
+          ),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide(
+              color: isInvalid ? MerchantColors.error : Colors.grey.withValues(alpha: 0.35),
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide(
+              color: isInvalid ? MerchantColors.error : Theme.of(context).colorScheme.primary,
+              width: 1.5,
+            ),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 14,
+          ),
         ),
       ),
     );
@@ -2708,6 +2806,69 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ShakeOnTick extends StatefulWidget {
+  const _ShakeOnTick({
+    required this.tick,
+    required this.enabled,
+    required this.child,
+  });
+
+  final int tick;
+  final bool enabled;
+  final Widget child;
+
+  @override
+  State<_ShakeOnTick> createState() => _ShakeOnTickState();
+}
+
+class _ShakeOnTickState extends State<_ShakeOnTick>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _offset;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 360),
+    );
+    _offset = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 0, end: -8), weight: 1),
+      TweenSequenceItem(tween: Tween(begin: -8, end: 8), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: 8, end: -6), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: -6, end: 6), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: 6, end: 0), weight: 1),
+    ]).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
+  }
+
+  @override
+  void didUpdateWidget(covariant _ShakeOnTick oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.enabled && widget.tick != oldWidget.tick) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _offset,
+      child: widget.child,
+      builder: (context, child) => Transform.translate(
+        offset: Offset(_offset.value, 0),
+        child: child,
       ),
     );
   }

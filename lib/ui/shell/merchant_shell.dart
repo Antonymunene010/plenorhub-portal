@@ -320,7 +320,7 @@ class _MerchantShellState extends State<MerchantShell> {
       case 3:
         return const StaffManagementScreen();
       case 4:
-        return const MerchantSettingsScreen();
+        return MerchantSettingsScreen(onProfileSaved: _loadStoreSetupStatus);
       // PlenorHub Admin screens
       case 10:
         return const AdminMerchantsScreen();
