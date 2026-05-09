@@ -116,11 +116,15 @@ class _MerchantShellState extends State<MerchantShell> {
   Future<void> _loadStoreSetupStatus() async {
     try {
       final profile = await _api.fetchProfile();
+      final profileName = profile['name'] as String?;
+      if (profileName != null && profileName.trim().isNotEmpty) {
+        await _authService.updateSession(name: profileName.trim());
+      }
       if (!mounted) return;
       setState(() {
         _storeSetupComplete = profile['store_setup_complete'] as bool? ?? true;
         _missingStoreFields = ((profile['missing_store_fields'] as List?) ?? const []).map((e) => e.toString()).toList();
-        _profileName = profile['name'] as String?;
+        _profileName = profileName;
       });
     } catch (_) {}
   }

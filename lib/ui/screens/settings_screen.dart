@@ -176,6 +176,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         if (_selectedCurrency != null) 'base_currency': _selectedCurrency,
       });
       _profileName = _nameController.text.trim();
+      await _authService.updateSession(name: _profileName);
       widget.onProfileSaved?.call();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
