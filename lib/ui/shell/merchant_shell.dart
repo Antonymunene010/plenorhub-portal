@@ -45,6 +45,7 @@ class _MerchantShellState extends State<MerchantShell> {
   final _api = MerchantApi.instance;
   bool _storeSetupComplete = true;
   List<String> _missingStoreFields = [];
+  String? _profileName;
 
   IconData _themeIconForMode(ThemeMode mode) {
     return switch (mode) {
@@ -119,6 +120,7 @@ class _MerchantShellState extends State<MerchantShell> {
       setState(() {
         _storeSetupComplete = profile['store_setup_complete'] as bool? ?? true;
         _missingStoreFields = ((profile['missing_store_fields'] as List?) ?? const []).map((e) => e.toString()).toList();
+        _profileName = profile['name'] as String?;
       });
     } catch (_) {}
   }
@@ -399,7 +401,7 @@ class _MerchantShellState extends State<MerchantShell> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    session?.name ?? 'Merchant',
+                                    _profileName?.isNotEmpty == true ? _profileName! : (session?.name ?? 'Merchant'),
                                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,

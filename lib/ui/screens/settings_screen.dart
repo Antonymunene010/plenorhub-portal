@@ -45,6 +45,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   String? _error;
   String? _currentLogoUrl;
   String? _currentBannerUrl;
+  String? _profileName;
   final Set<String> _invalidFields = {};
 
   List<Map<String, dynamic>> _currencies = [];
@@ -122,6 +123,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       final profile = await _api.fetchProfile();
       setState(() {
         _nameController.text = profile['name'] as String? ?? '';
+        _profileName = profile['name'] as String?;
         _descriptionController.text = profile['description'] as String? ?? '';
         _phoneController.text = profile['phone'] as String? ?? '';
         _contactPersonController.text = profile['contact_person'] as String? ?? '';
@@ -173,6 +175,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         'cashback_rate': double.tryParse(_cashbackController.text) ?? 0,
         if (_selectedCurrency != null) 'base_currency': _selectedCurrency,
       });
+      _profileName = _nameController.text.trim();
       widget.onProfileSaved?.call();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -369,6 +372,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   }
 
   Widget _buildHeader(bool isDark, dynamic session) {
+    final displayName = _profileName?.isNotEmpty == true ? _profileName! : (session?.name ?? 'Merchant Dashboard');
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -394,7 +398,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                   : null,
               child: _currentLogoUrl == null
                   ? Text(
-                      (session?.name ?? 'M').substring(0, 1).toUpperCase(),
+                      displayName.substring(0, 1).toUpperCase(),
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
@@ -410,7 +414,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  session?.name ?? 'Merchant Dashboard',
+                  displayName,
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
