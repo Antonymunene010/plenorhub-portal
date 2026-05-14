@@ -9,11 +9,11 @@ class ApiConfig {
   static const String _envServerUrl = String.fromEnvironment('API_SERVER_URL');
   static const String _envKccIdBaseUrl = String.fromEnvironment('KCC_ID_BASE_URL');
 
-  static const String productionUrl = 'https://plenorhub-production.up.railway.app/api/v1';
+  static const String productionUrl = 'https://api.plenorhub.com/api/v1';
   static const String localUrl = 'http://localhost:8000/api/v1';
 
   // KCC ID is a standalone identity service and should not default to PlenorHub
-  static const String _prodKccIdUrl = 'https://kccid-production.up.railway.app';
+  static const String _prodKccIdUrl = 'https://auth.bigkpay.com';
   static const String _localKccIdUrl = 'http://localhost:8050';
 
   static String? _envValue(String key) {
