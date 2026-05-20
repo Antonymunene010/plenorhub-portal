@@ -48,16 +48,30 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
 
   void _showAddressDialog([Map<String, dynamic>? address]) {
     final isEditing = address != null;
-    final nameController = TextEditingController(text: address?['name'] as String? ?? '');
-    final contactNameController = TextEditingController(text: address?['contact_name'] as String? ?? '');
-    final phoneController = TextEditingController(text: address?['phone'] as String? ?? '');
-    final cityController = TextEditingController(text: address?['city'] as String? ?? '');
-    final street1Controller = TextEditingController(text: address?['street_line1'] as String? ?? '');
-    final street2Controller = TextEditingController(text: address?['street_line2'] as String? ?? '');
-    final postalCodeController = TextEditingController(text: address?['postal_code'] as String? ?? '');
+    final nameController = TextEditingController(
+      text: address?['name'] as String? ?? '',
+    );
+    final contactNameController = TextEditingController(
+      text: address?['contact_name'] as String? ?? '',
+    );
+    final phoneController = TextEditingController(
+      text: address?['phone'] as String? ?? '',
+    );
+    final cityController = TextEditingController(
+      text: address?['city'] as String? ?? '',
+    );
+    final street1Controller = TextEditingController(
+      text: address?['street_line1'] as String? ?? '',
+    );
+    final street2Controller = TextEditingController(
+      text: address?['street_line2'] as String? ?? '',
+    );
+    final postalCodeController = TextEditingController(
+      text: address?['postal_code'] as String? ?? '',
+    );
     bool isDefault = address?['is_default'] as bool? ?? false;
     bool isSaving = false;
-    
+
     // Country and state selection
     CountryData selectedCountry = AddressData.countries.firstWhere(
       (c) => c.code == (address?['country_code'] as String? ?? 'US'),
@@ -75,9 +89,26 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) {
           final config = selectedCountry.formConfig;
-          
+
           return AlertDialog(
-            title: Text(isEditing ? 'Edit Pickup Address' : 'Add Pickup Address'),
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 24,
+              vertical: 24,
+            ),
+            contentPadding: const EdgeInsets.fromLTRB(24, 18, 24, 8),
+            actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
+            titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+            title: Text(
+              isEditing ? 'Edit Pickup Address' : 'Add Pickup Address',
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
+                color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+              ),
+            ),
             content: SizedBox(
               width: 500,
               child: SingleChildScrollView(
@@ -95,7 +126,7 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    
+
                     // Contact name
                     TextField(
                       controller: contactNameController,
@@ -106,73 +137,122 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    
+
                     // Phone with country code
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Country code display
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: isDark ? Colors.white24 : Colors.grey.shade400,
+                        SizedBox(
+                          width: 74,
+                          height: 48,
+                          child: Container(
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.04)
+                                  : Colors.grey.shade50,
+                              border: Border.all(
+                                color: isDark
+                                    ? Colors.white24
+                                    : Colors.grey.shade400,
+                              ),
+                              borderRadius: BorderRadius.circular(8),
                             ),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            '${selectedCountry.flag} ${selectedCountry.phoneCode}',
-                            style: TextStyle(
-                              fontSize: 15,
-                              color: isDark ? Colors.white : Colors.black87,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                child: Text(
+                                  '${selectedCountry.flag} ${selectedCountry.phoneCode}',
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDark
+                                        ? Colors.white
+                                        : Colors.black87,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 8),
                         Expanded(
-                          child: TextField(
-                            controller: phoneController,
-                            decoration: InputDecoration(
-                              labelText: 'Phone Number *',
+                          child: SizedBox(
+                            height: 48,
+                            child: TextField(
+                              controller: phoneController,
+                              decoration: InputDecoration(
+                                labelText: 'Phone Number *',
+                                counterText: '',
+                                counter: const SizedBox.shrink(),
+                                isDense: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 14,
+                                ),
+                              ),
+                              textAlignVertical: TextAlignVertical.center,
+                              keyboardType: TextInputType.phone,
+                              maxLength: selectedCountry.phoneMaxLength,
                             ),
-                            keyboardType: TextInputType.phone,
-                            maxLength: selectedCountry.phoneMaxLength,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 20),
-                    
+                    const SizedBox(height: 16),
+
                     // Address section header
                     Text(
                       'Address',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 16,
-                        color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                        color: isDark
+                            ? Colors.white
+                            : MerchantColors.lightTextPrimary,
                       ),
                     ),
                     const SizedBox(height: 12),
-                    
+
                     // Country selector
                     InkWell(
-                      onTap: () => _showCountryPicker(dialogContext, selectedCountry, (country) {
-                        setDialogState(() {
-                          selectedCountry = country;
-                          selectedState = country.states.isNotEmpty ? country.states.first : null;
-                        });
-                      }),
+                      onTap: () => _showCountryPicker(
+                        dialogContext,
+                        selectedCountry,
+                        (country) {
+                          setDialogState(() {
+                            selectedCountry = country;
+                            selectedState = country.states.isNotEmpty
+                                ? country.states.first
+                                : null;
+                          });
+                        },
+                      ),
                       borderRadius: BorderRadius.circular(8),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 14,
+                        ),
                         decoration: BoxDecoration(
                           border: Border.all(
-                            color: isDark ? Colors.white24 : Colors.grey.shade400,
+                            color: isDark
+                                ? Colors.white24
+                                : Colors.grey.shade400,
                           ),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.public, size: 20, color: MerchantColors.primaryTeal),
+                            Icon(
+                              Icons.public,
+                              size: 20,
+                              color: MerchantColors.primaryTeal,
+                            ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
@@ -183,53 +263,78 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                                 ),
                               ),
                             ),
-                            Icon(Icons.arrow_drop_down, color: isDark ? Colors.white60 : Colors.grey),
+                            Icon(
+                              Icons.arrow_drop_down,
+                              color: isDark ? Colors.white60 : Colors.grey,
+                            ),
                           ],
                         ),
                       ),
                     ),
                     const SizedBox(height: 12),
-                    
+
                     // State/Province dropdown (if applicable)
                     if (selectedCountry.states.isNotEmpty) ...[
                       InkWell(
-                        onTap: () => _showStatePicker(dialogContext, selectedCountry, selectedState, (state) {
-                          setDialogState(() {
-                            selectedState = state;
-                          });
-                        }),
+                        onTap: () => _showStatePicker(
+                          dialogContext,
+                          selectedCountry,
+                          selectedState,
+                          (state) {
+                            setDialogState(() {
+                              selectedState = state;
+                            });
+                          },
+                        ),
                         borderRadius: BorderRadius.circular(8),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 14,
+                          ),
                           decoration: BoxDecoration(
                             border: Border.all(
-                              color: isDark ? Colors.white24 : Colors.grey.shade400,
+                              color: isDark
+                                  ? Colors.white24
+                                  : Colors.grey.shade400,
                             ),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Row(
                             children: [
-                              Icon(Icons.map_outlined, size: 20, color: MerchantColors.primaryTeal),
+                              Icon(
+                                Icons.map_outlined,
+                                size: 20,
+                                color: MerchantColors.primaryTeal,
+                              ),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  selectedState ?? 'Select ${config.stateLabel}',
+                                  selectedState ??
+                                      'Select ${config.stateLabel}',
                                   style: TextStyle(
                                     fontSize: 15,
-                                    color: selectedState != null 
-                                        ? (isDark ? Colors.white : Colors.black87)
-                                        : (isDark ? Colors.white38 : Colors.grey),
+                                    color: selectedState != null
+                                        ? (isDark
+                                              ? Colors.white
+                                              : Colors.black87)
+                                        : (isDark
+                                              ? Colors.white38
+                                              : Colors.grey),
                                   ),
                                 ),
                               ),
-                              Icon(Icons.arrow_drop_down, color: isDark ? Colors.white60 : Colors.grey),
+                              Icon(
+                                Icons.arrow_drop_down,
+                                color: isDark ? Colors.white60 : Colors.grey,
+                              ),
                             ],
                           ),
                         ),
                       ),
                       const SizedBox(height: 12),
                     ],
-                    
+
                     // City
                     TextField(
                       controller: cityController,
@@ -239,7 +344,7 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    
+
                     // Street address
                     TextField(
                       controller: street1Controller,
@@ -249,7 +354,7 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    
+
                     // Street address line 2
                     TextField(
                       controller: street2Controller,
@@ -258,18 +363,22 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    
+
                     // Postal code
                     TextField(
                       controller: postalCodeController,
                       decoration: InputDecoration(
-                        labelText: '${config.postalLabel}${config.postalRequired ? " *" : ""}',
+                        labelText:
+                            '${config.postalLabel}${config.postalRequired ? " *" : ""}',
                         hintText: config.postalHint,
-                        prefixIcon: Icon(Icons.markunread_mailbox_outlined, size: 20),
+                        prefixIcon: Icon(
+                          Icons.markunread_mailbox_outlined,
+                          size: 20,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
-                    
+
                     // Default toggle
                     Row(
                       children: [
@@ -282,7 +391,9 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                         Text(
                           'Set as default pickup address',
                           style: TextStyle(
-                            color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
+                            color: isDark
+                                ? Colors.white70
+                                : MerchantColors.lightTextSecondary,
                           ),
                         ),
                       ],
@@ -291,89 +402,108 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                 ),
               ),
             ),
-          actions: [
-            TextButton(
-              onPressed: isSaving ? null : () => Navigator.pop(dialogContext),
-              child: Text(context.tr('cancel')),
-            ),
-            ElevatedButton(
-              onPressed: isSaving
-                  ? null
-                  : () async {
-                      // Validation
-                      if (nameController.text.isEmpty ||
-                          contactNameController.text.isEmpty ||
-                          phoneController.text.isEmpty ||
-                          (selectedCountry.states.isNotEmpty && selectedState == null) ||
-                          cityController.text.isEmpty ||
-                          street1Controller.text.isEmpty ||
-                          (selectedCountry.formConfig.postalRequired && postalCodeController.text.isEmpty)) {
-                        ScaffoldMessenger.of(dialogContext).showSnackBar(
-                          SnackBar(
-                            content: Text('Please fill in all required fields'),
-                            backgroundColor: MerchantColors.error,
-                          ),
-                        );
-                        return;
-                      }
-
-                      setDialogState(() => isSaving = true);
-
-                      final data = {
-                        'name': nameController.text,
-                        'contact_name': contactNameController.text,
-                        'phone': '${selectedCountry.phoneCode} ${phoneController.text}',
-                        'country_code': selectedCountry.code,
-                        'state': selectedState ?? '',
-                        'city': cityController.text,
-                        'street_line1': street1Controller.text,
-                        'street_line2': street2Controller.text.isEmpty ? null : street2Controller.text,
-                        'postal_code': postalCodeController.text,
-                        'is_default': isDefault,
-                      };
-
-                      try {
-                        if (isEditing) {
-                          await _api.updatePickupAddress(address['id'].toString(), data);
-                          if (isDefault) {
-                            await _api.setDefaultPickupAddress(address['id'].toString());
-                          }
-                        } else {
-                          await _api.createPickupAddress(data);
-                        }
-
-                        if (dialogContext.mounted) {
-                          Navigator.pop(dialogContext);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(isEditing ? 'Address updated' : 'Address created'),
-                              backgroundColor: MerchantColors.success,
-                            ),
-                          );
-                        }
-                        _loadAddresses();
-                      } catch (e) {
-                        setDialogState(() => isSaving = false);
-                        if (dialogContext.mounted) {
+            actions: [
+              TextButton(
+                onPressed: isSaving ? null : () => Navigator.pop(dialogContext),
+                child: Text(context.tr('cancel')),
+              ),
+              ElevatedButton(
+                onPressed: isSaving
+                    ? null
+                    : () async {
+                        // Validation
+                        if (nameController.text.isEmpty ||
+                            contactNameController.text.isEmpty ||
+                            phoneController.text.isEmpty ||
+                            (selectedCountry.states.isNotEmpty &&
+                                selectedState == null) ||
+                            cityController.text.isEmpty ||
+                            street1Controller.text.isEmpty ||
+                            (selectedCountry.formConfig.postalRequired &&
+                                postalCodeController.text.isEmpty)) {
                           ScaffoldMessenger.of(dialogContext).showSnackBar(
                             SnackBar(
-                              content: Text('Error: ${e.toString()}'),
+                              content: Text(
+                                'Please fill in all required fields',
+                              ),
                               backgroundColor: MerchantColors.error,
                             ),
                           );
+                          return;
                         }
-                      }
-                    },
-              child: isSaving
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
-                  : Text(isEditing ? 'Save' : 'Add Address'),
-            ),
-          ],
-        ); // Close AlertDialog
+
+                        setDialogState(() => isSaving = true);
+
+                        final data = {
+                          'name': nameController.text,
+                          'contact_name': contactNameController.text,
+                          'phone':
+                              '${selectedCountry.phoneCode} ${phoneController.text}',
+                          'country_code': selectedCountry.code,
+                          'state': selectedState ?? '',
+                          'city': cityController.text,
+                          'street_line1': street1Controller.text,
+                          'street_line2': street2Controller.text.isEmpty
+                              ? null
+                              : street2Controller.text,
+                          'postal_code': postalCodeController.text,
+                          'is_default': isDefault,
+                        };
+
+                        try {
+                          if (isEditing) {
+                            await _api.updatePickupAddress(
+                              address['id'].toString(),
+                              data,
+                            );
+                            if (isDefault) {
+                              await _api.setDefaultPickupAddress(
+                                address['id'].toString(),
+                              );
+                            }
+                          } else {
+                            await _api.createPickupAddress(data);
+                          }
+
+                          if (dialogContext.mounted) {
+                            Navigator.pop(dialogContext);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  isEditing
+                                      ? 'Address updated'
+                                      : 'Address created',
+                                ),
+                                backgroundColor: MerchantColors.success,
+                              ),
+                            );
+                          }
+                          _loadAddresses();
+                        } catch (e) {
+                          setDialogState(() => isSaving = false);
+                          if (dialogContext.mounted) {
+                            ScaffoldMessenger.of(dialogContext).showSnackBar(
+                              SnackBar(
+                                content: Text('Error: ${e.toString()}'),
+                                backgroundColor: MerchantColors.error,
+                              ),
+                            );
+                          }
+                        }
+                      },
+                child: isSaving
+                    ? SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(isEditing ? 'Save' : 'Add Address'),
+              ),
+            ],
+          ); // Close AlertDialog
         }, // Close StatefulBuilder builder
       ), // Close StatefulBuilder
     ); // Close showDialog
@@ -386,10 +516,15 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
         title: Text('Delete Address'),
         content: Text('Are you sure you want to delete "${address['name']}"?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: MerchantColors.error),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: MerchantColors.error,
+            ),
             child: Text('Delete'),
           ),
         ],
@@ -400,12 +535,18 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
       try {
         await _api.deletePickupAddress(address['id'].toString());
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Address deleted'), backgroundColor: MerchantColors.success),
+          SnackBar(
+            content: Text('Address deleted'),
+            backgroundColor: MerchantColors.success,
+          ),
         );
         _loadAddresses();
       } catch (e) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: ${e.toString()}'), backgroundColor: MerchantColors.error),
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: MerchantColors.error,
+          ),
         );
       }
     }
@@ -415,19 +556,29 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
     try {
       await _api.setDefaultPickupAddress(address['id'].toString());
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Default address updated'), backgroundColor: MerchantColors.success),
+        SnackBar(
+          content: Text('Default address updated'),
+          backgroundColor: MerchantColors.success,
+        ),
       );
       _loadAddresses();
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: ${e.toString()}'), backgroundColor: MerchantColors.error),
+        SnackBar(
+          content: Text('Error: ${e.toString()}'),
+          backgroundColor: MerchantColors.error,
+        ),
       );
     }
   }
 
-  void _showCountryPicker(BuildContext dialogContext, CountryData current, Function(CountryData) onSelect) {
+  void _showCountryPicker(
+    BuildContext dialogContext,
+    CountryData current,
+    Function(CountryData) onSelect,
+  ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     showModalBottomSheet(
       context: dialogContext,
       isScrollControlled: true,
@@ -458,7 +609,9 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                  color: isDark
+                      ? Colors.white
+                      : MerchantColors.lightTextPrimary,
                 ),
               ),
             ),
@@ -470,15 +623,24 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                   final country = AddressData.countries[i];
                   final isSelected = country.code == current.code;
                   return ListTile(
-                    leading: Text(country.flag, style: const TextStyle(fontSize: 24)),
+                    leading: Text(
+                      country.flag,
+                      style: const TextStyle(fontSize: 24),
+                    ),
                     title: Text(
                       country.name,
                       style: TextStyle(
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                        color: isSelected ? MerchantColors.primaryTeal : (isDark ? Colors.white : Colors.black87),
+                        fontWeight: isSelected
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                        color: isSelected
+                            ? MerchantColors.primaryTeal
+                            : (isDark ? Colors.white : Colors.black87),
                       ),
                     ),
-                    trailing: isSelected ? Icon(Icons.check, color: MerchantColors.primaryTeal) : null,
+                    trailing: isSelected
+                        ? Icon(Icons.check, color: MerchantColors.primaryTeal)
+                        : null,
                     onTap: () {
                       Navigator.pop(ctx);
                       onSelect(country);
@@ -493,10 +655,15 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
     );
   }
 
-  void _showStatePicker(BuildContext dialogContext, CountryData country, String? current, Function(String) onSelect) {
+  void _showStatePicker(
+    BuildContext dialogContext,
+    CountryData country,
+    String? current,
+    Function(String) onSelect,
+  ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final config = country.formConfig;
-    
+
     showModalBottomSheet(
       context: dialogContext,
       isScrollControlled: true,
@@ -527,7 +694,9 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                  color: isDark
+                      ? Colors.white
+                      : MerchantColors.lightTextPrimary,
                 ),
               ),
             ),
@@ -542,11 +711,17 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                     title: Text(
                       state,
                       style: TextStyle(
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                        color: isSelected ? MerchantColors.primaryTeal : (isDark ? Colors.white : Colors.black87),
+                        fontWeight: isSelected
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                        color: isSelected
+                            ? MerchantColors.primaryTeal
+                            : (isDark ? Colors.white : Colors.black87),
                       ),
                     ),
-                    trailing: isSelected ? Icon(Icons.check, color: MerchantColors.primaryTeal) : null,
+                    trailing: isSelected
+                        ? Icon(Icons.check, color: MerchantColors.primaryTeal)
+                        : null,
                     onTap: () {
                       Navigator.pop(ctx);
                       onSelect(state);
@@ -569,13 +744,18 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
       appBar: AppBar(
         title: Text('Pickup Addresses'),
         backgroundColor: isDark ? MerchantColors.darkCard : Colors.white,
-        foregroundColor: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+        foregroundColor: isDark
+            ? Colors.white
+            : MerchantColors.lightTextPrimary,
         elevation: 0,
         actions: [
           TextButton.icon(
             onPressed: () => _showAddressDialog(),
             icon: Icon(Icons.add, color: MerchantColors.primaryTeal),
-            label: Text('Add Address', style: TextStyle(color: MerchantColors.primaryTeal)),
+            label: Text(
+              'Add Address',
+              style: TextStyle(color: MerchantColors.primaryTeal),
+            ),
           ),
           const SizedBox(width: 8),
         ],
@@ -609,14 +789,20 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.location_off, size: 64, color: isDark ? Colors.white38 : Colors.grey),
+            Icon(
+              Icons.location_off,
+              size: 64,
+              color: isDark ? Colors.white38 : Colors.grey,
+            ),
             const SizedBox(height: 16),
             Text(
               'No pickup addresses yet',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
+                color: isDark
+                    ? Colors.white70
+                    : MerchantColors.lightTextSecondary,
               ),
             ),
             const SizedBox(height: 8),
@@ -666,7 +852,9 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                     children: [
                       Icon(
                         Icons.location_on,
-                        color: isDefault ? MerchantColors.primaryTeal : (isDark ? Colors.white60 : Colors.grey),
+                        color: isDefault
+                            ? MerchantColors.primaryTeal
+                            : (isDark ? Colors.white60 : Colors.grey),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -675,15 +863,22 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                            color: isDark
+                                ? Colors.white
+                                : MerchantColors.lightTextPrimary,
                           ),
                         ),
                       ),
                       if (isDefault)
                         Container(
-                          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
-                            color: MerchantColors.primaryTeal.withValues(alpha: 0.2),
+                            color: MerchantColors.primaryTeal.withValues(
+                              alpha: 0.2,
+                            ),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
@@ -696,7 +891,10 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                           ),
                         ),
                       PopupMenuButton<String>(
-                        icon: Icon(Icons.more_vert, color: isDark ? Colors.white60 : Colors.grey),
+                        icon: Icon(
+                          Icons.more_vert,
+                          color: isDark ? Colors.white60 : Colors.grey,
+                        ),
                         onSelected: (value) {
                           switch (value) {
                             case 'edit':
@@ -713,10 +911,16 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                         itemBuilder: (ctx) => [
                           PopupMenuItem(value: 'edit', child: Text('Edit')),
                           if (!isDefault)
-                            PopupMenuItem(value: 'default', child: Text('Set as Default')),
+                            PopupMenuItem(
+                              value: 'default',
+                              child: Text('Set as Default'),
+                            ),
                           PopupMenuItem(
                             value: 'delete',
-                            child: Text('Delete', style: TextStyle(color: MerchantColors.error)),
+                            child: Text(
+                              'Delete',
+                              style: TextStyle(color: MerchantColors.error),
+                            ),
                           ),
                         ],
                       ),
@@ -726,7 +930,9 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                   Text(
                     '${address['contact_name']}',
                     style: TextStyle(
-                      color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
+                      color: isDark
+                          ? Colors.white70
+                          : MerchantColors.lightTextSecondary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -751,7 +957,11 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      Icon(Icons.phone, size: 14, color: isDark ? Colors.white38 : Colors.grey),
+                      Icon(
+                        Icons.phone,
+                        size: 14,
+                        color: isDark ? Colors.white38 : Colors.grey,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         address['phone'] ?? '',

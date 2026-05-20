@@ -41,6 +41,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   bool _isSaving = false;
   bool _isUploadingLogo = false;
   bool _isUploadingBanner = false;
+  bool _categoriesExpanded = false;
   int _validationShakeTick = 0;
   String? _error;
   String? _currentLogoUrl;
@@ -126,9 +127,13 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         _profileName = profile['name'] as String?;
         _descriptionController.text = profile['description'] as String? ?? '';
         _phoneController.text = profile['phone'] as String? ?? '';
-        _contactPersonController.text = profile['contact_person'] as String? ?? '';
+        _contactPersonController.text =
+            profile['contact_person'] as String? ?? '';
         _cityController.text = profile['city'] as String? ?? '';
-        _selectedCategories = ((profile['categories'] as List?) ?? const []).map((e) => e.toString()).where((e) => e.isNotEmpty).toSet();
+        _selectedCategories = ((profile['categories'] as List?) ?? const [])
+            .map((e) => e.toString())
+            .where((e) => e.isNotEmpty)
+            .toSet();
         final cashback =
             profile['cashback_rate'] ?? profile['cashback_percent'] ?? 0;
         _cashbackController.text = cashback.toString();
@@ -145,7 +150,11 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         setState(() {
           _currencies = results[0];
           _categories = results[1]
-              .where((category) => (category['name'] ?? '').toString().isNotEmpty && (category['name'] ?? '').toString() != 'All')
+              .where(
+                (category) =>
+                    (category['name'] ?? '').toString().isNotEmpty &&
+                    (category['name'] ?? '').toString() != 'All',
+              )
               .toList();
         });
       }
@@ -206,7 +215,8 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     if (_nameController.text.trim().isEmpty) invalid.add('name');
     if (_descriptionController.text.trim().isEmpty) invalid.add('description');
     if (_phoneController.text.trim().isEmpty) invalid.add('phone');
-    if (_contactPersonController.text.trim().isEmpty) invalid.add('contact_person');
+    if (_contactPersonController.text.trim().isEmpty)
+      invalid.add('contact_person');
     if (_cityController.text.trim().isEmpty) invalid.add('city');
     if (_selectedCategories.isEmpty) invalid.add('categories');
 
@@ -373,7 +383,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   }
 
   Widget _buildHeader(bool isDark, dynamic session) {
-    final displayName = _profileName?.isNotEmpty == true ? _profileName! : (session?.name ?? 'Merchant Dashboard');
+    final displayName = _profileName?.isNotEmpty == true
+        ? _profileName!
+        : (session?.name ?? 'Merchant Dashboard');
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -984,258 +996,183 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   Widget _buildCategoryDropdown(bool isDark) {
     final accent = Theme.of(context).colorScheme.primary;
     final isInvalid = _invalidFields.contains('categories');
+
     return _ShakeOnTick(
       tick: _validationShakeTick,
       enabled: isInvalid,
-      child: InkWell(
+      child: AnimatedContainer(
         key: _categoryFieldKey,
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => _showCategoryPicker(isDark),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-          decoration: BoxDecoration(
-            color: isInvalid
-                ? MerchantColors.error.withValues(alpha: 0.04)
-                : (isDark ? Colors.white.withOpacity(0.04) : Colors.grey.shade50),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isInvalid ? MerchantColors.error : Colors.transparent,
-              width: isInvalid ? 1.4 : 0,
-            ),
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        decoration: BoxDecoration(
+          color: isInvalid
+              ? MerchantColors.error.withValues(alpha: 0.04)
+              : (isDark
+                    ? Colors.white.withValues(alpha: 0.04)
+                    : Colors.grey.shade50),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isInvalid ? MerchantColors.error : Colors.transparent,
+            width: isInvalid ? 1.4 : 0,
           ),
-          child: Row(
-            children: [
-              Icon(
-                Icons.category_outlined,
-                size: 20,
-                color: isInvalid
-                    ? MerchantColors.error
-                    : (isDark ? Colors.white60 : Colors.grey.shade600),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Categories',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isInvalid
-                            ? MerchantColors.error
-                            : (isDark ? Colors.white54 : Colors.grey.shade600),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    _selectedCategories.isEmpty
-                        ? Text(
-                            isInvalid ? 'Please select at least one category' : 'Select categories',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: isInvalid
-                                  ? MerchantColors.error
-                                  : (isDark ? Colors.white38 : Colors.grey.shade500),
-                            ),
-                          )
-                        : Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            children: _selectedCategories.map((cat) {
-                              return InputChip(
-                                label: Text(
-                                  cat,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: isDark ? Colors.white : Colors.black87,
-                                  ),
-                                ),
-                                backgroundColor: isDark
-                                    ? accent.withOpacity(0.15)
-                                    : accent.withOpacity(0.08),
-                                side: BorderSide.none,
-                                padding: EdgeInsets.zero,
-                                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                deleteIcon: Icon(
-                                  Icons.close,
-                                  size: 16,
-                                  color: isDark ? Colors.white60 : Colors.grey.shade600,
-                                ),
-                                onDeleted: () => setState(
-                                  () => _selectedCategories.remove(cat),
-                                ),
-                              );
-                            }).toList(),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () =>
+                  setState(() => _categoriesExpanded = !_categoriesExpanded),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.category_outlined,
+                    size: 20,
+                    color: isInvalid
+                        ? MerchantColors.error
+                        : (isDark ? Colors.white60 : Colors.grey.shade600),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Categories',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isInvalid
+                                ? MerchantColors.error
+                                : (isDark
+                                      ? Colors.white54
+                                      : Colors.grey.shade600),
                           ),
-                  ],
-                ),
+                        ),
+                        const SizedBox(height: 4),
+                        _selectedCategories.isEmpty
+                            ? Text(
+                                isInvalid
+                                    ? 'Please select at least one category'
+                                    : 'Select categories',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: isInvalid
+                                      ? MerchantColors.error
+                                      : (isDark
+                                            ? Colors.white38
+                                            : Colors.grey.shade500),
+                                ),
+                              )
+                            : Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: _selectedCategories.map((cat) {
+                                  return InputChip(
+                                    label: Text(
+                                      cat,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: isDark
+                                            ? Colors.white
+                                            : Colors.black87,
+                                      ),
+                                    ),
+                                    backgroundColor: isDark
+                                        ? accent.withValues(alpha: 0.15)
+                                        : accent.withValues(alpha: 0.08),
+                                    side: BorderSide.none,
+                                    padding: EdgeInsets.zero,
+                                    materialTapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    deleteIcon: Icon(
+                                      Icons.close,
+                                      size: 16,
+                                      color: isDark
+                                          ? Colors.white60
+                                          : Colors.grey.shade600,
+                                    ),
+                                    onDeleted: () => setState(
+                                      () => _selectedCategories.remove(cat),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    _categoriesExpanded
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    size: 20,
+                    color: isInvalid
+                        ? MerchantColors.error
+                        : (isDark ? Colors.white38 : Colors.grey.shade500),
+                  ),
+                ],
               ),
-              Icon(
-                Icons.arrow_drop_down,
-                size: 20,
-                color: isInvalid
-                    ? MerchantColors.error
-                    : (isDark ? Colors.white38 : Colors.grey.shade500),
+            ),
+            if (_categoriesExpanded) ...[
+              const SizedBox(height: 14),
+              Divider(
+                height: 1,
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : Colors.black.withValues(alpha: 0.06),
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: _categories.map((category) {
+                  final name = (category['name'] ?? '').toString();
+                  final isSelected = _selectedCategories.contains(name);
+                  return ChoiceChip(
+                    label: Text(name),
+                    selected: isSelected,
+                    onSelected: (value) {
+                      setState(() {
+                        if (value) {
+                          _selectedCategories.add(name);
+                        } else {
+                          _selectedCategories.remove(name);
+                        }
+                        if (_selectedCategories.isNotEmpty) {
+                          _invalidFields.remove('categories');
+                        }
+                      });
+                    },
+                    selectedColor: accent.withValues(alpha: 0.15),
+                    backgroundColor: isDark
+                        ? Colors.white.withValues(alpha: 0.06)
+                        : Colors.grey.shade100,
+                    side: BorderSide.none,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    labelStyle: TextStyle(
+                      fontSize: 13,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.normal,
+                      color: isSelected
+                          ? accent
+                          : (isDark ? Colors.white70 : Colors.black87),
+                    ),
+                    showCheckmark: false,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                  );
+                }).toList(),
               ),
             ],
-          ),
+          ],
         ),
       ),
     );
-  }
-
-  Future<void> _showCategoryPicker(bool isDark) async {
-    final accent = Theme.of(context).colorScheme.primary;
-    final draft = Set<String>.from(_selectedCategories);
-
-    final renderBox = _categoryFieldKey.currentContext?.findRenderObject() as RenderBox?;
-    if (renderBox == null) return;
-    final overlay = Navigator.of(context).overlay?.context.findRenderObject() as RenderBox?;
-    if (overlay == null) return;
-
-    final position = RelativeRect.fromRect(
-      Rect.fromPoints(
-        renderBox.localToGlobal(Offset.zero, ancestor: overlay),
-        renderBox.localToGlobal(
-          renderBox.size.bottomRight(Offset.zero),
-          ancestor: overlay,
-        ),
-      ),
-      Offset.zero & overlay.size,
-    );
-
-    final selected = await showMenu<Set<String>>(
-      context: context,
-      position: position,
-      elevation: 8,
-      color: isDark ? const Color(0xFF1A1D24) : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      constraints: const BoxConstraints(minWidth: 280, maxWidth: 360),
-      items: [
-        PopupMenuItem<Set<String>>(
-          enabled: false,
-          padding: EdgeInsets.zero,
-          height: 320,
-          child: StatefulBuilder(
-            builder: (context, setMenuState) {
-              return Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Select Categories',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: isDark ? Colors.white : Colors.black87,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          icon: Icon(
-                            Icons.close,
-                            size: 20,
-                            color: isDark ? Colors.white54 : Colors.grey.shade600,
-                          ),
-                          onPressed: () => Navigator.pop(context),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Flexible(
-                      child: SingleChildScrollView(
-                        child: Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          children: _categories.map((category) {
-                            final name = (category['name'] ?? '').toString();
-                            final isSelected = draft.contains(name);
-                            return ChoiceChip(
-                              label: Text(name),
-                              selected: isSelected,
-                              onSelected: (value) => setMenuState(() {
-                                if (value) {
-                                  draft.add(name);
-                                } else {
-                                  draft.remove(name);
-                                }
-                              }),
-                              selectedColor: accent.withOpacity(0.15),
-                              backgroundColor: isDark
-                                  ? Colors.white.withOpacity(0.06)
-                                  : Colors.grey.shade100,
-                              side: BorderSide.none,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              labelStyle: TextStyle(
-                                fontSize: 13,
-                                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                                color: isSelected
-                                    ? accent
-                                    : (isDark ? Colors.white70 : Colors.black87),
-                              ),
-                              showCheckmark: false,
-                              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TextButton(
-                          onPressed: () => setMenuState(() => draft.clear()),
-                          child: Text(
-                            'Clear',
-                            style: TextStyle(
-                              color: isDark ? Colors.white60 : Colors.grey.shade600,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        FilledButton(
-                          onPressed: () => Navigator.pop(context, draft),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: accent,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          child: const Text('Apply'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-
-    if (selected != null && mounted) {
-      setState(() {
-        _selectedCategories = selected;
-        if (_selectedCategories.isNotEmpty) {
-          _invalidFields.remove('categories');
-        }
-      });
-    }
   }
 
   Widget _buildTextField({
@@ -1255,7 +1192,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         maxLines: maxLines,
         keyboardType: keyboardType,
         onChanged: (_) {
-          if (fieldKey != null && _invalidFields.contains(fieldKey) && controller.text.trim().isNotEmpty) {
+          if (fieldKey != null &&
+              _invalidFields.contains(fieldKey) &&
+              controller.text.trim().isNotEmpty) {
             setState(() => _invalidFields.remove(fieldKey));
           }
         },
@@ -1271,13 +1210,17 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
             borderSide: BorderSide(
-              color: isInvalid ? MerchantColors.error : Colors.grey.withValues(alpha: 0.35),
+              color: isInvalid
+                  ? MerchantColors.error
+                  : Colors.grey.withValues(alpha: 0.35),
             ),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
             borderSide: BorderSide(
-              color: isInvalid ? MerchantColors.error : Theme.of(context).colorScheme.primary,
+              color: isInvalid
+                  ? MerchantColors.error
+                  : Theme.of(context).colorScheme.primary,
               width: 1.5,
             ),
           ),
@@ -2298,7 +2241,11 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.link, size: 20, color: Colors.amber.shade800),
+                        Icon(
+                          Icons.link,
+                          size: 20,
+                          color: Colors.amber.shade800,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
@@ -2314,7 +2261,8 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                warningMessage ?? 'This account is managed by KCC ID. Changing your password will also apply to: ${connectedApps.join(', ')}.',
+                                warningMessage ??
+                                    'This account is managed by KCC ID. Changing your password will also apply to: ${connectedApps.join(', ')}.',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Colors.amber.shade800,
@@ -2383,7 +2331,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                           builder: (ctx) => AlertDialog(
                             title: Row(
                               children: [
-                                Icon(Icons.warning_amber_rounded, color: Colors.amber.shade700),
+                                Icon(
+                                  Icons.warning_amber_rounded,
+                                  color: Colors.amber.shade700,
+                                ),
                                 const SizedBox(width: 8),
                                 const Text('Confirm Password Change'),
                               ],
@@ -2871,10 +2822,8 @@ class _ShakeOnTickState extends State<_ShakeOnTick>
     return AnimatedBuilder(
       animation: _offset,
       child: widget.child,
-      builder: (context, child) => Transform.translate(
-        offset: Offset(_offset.value, 0),
-        child: child,
-      ),
+      builder: (context, child) =>
+          Transform.translate(offset: Offset(_offset.value, 0), child: child),
     );
   }
 }
