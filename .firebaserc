@@ -5,8 +5,11 @@
   "targets": {
     "kcoin-9bced": {
       "hosting": {
-        "kcc-merchant-portal": [
-          "kcc-merchant-portal"
+        "merchant": [
+          "plenorhub-merchant"
+        ],
+        "admin": [
+          "plenorhub-admin"
         ]
       }
     }

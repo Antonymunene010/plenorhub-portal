@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../config/app_mode.dart';
+
 import '../../services/localization_service.dart';
 import '../../services/merchant_auth_service.dart';
 import '../../services/merchant_api.dart';
@@ -105,11 +107,8 @@ class _MerchantShellState extends State<MerchantShell> {
   @override
   void initState() {
     super.initState();
-    // Auto-enable admin mode for PlenorHub admins
-    final session = _authService.currentSession;
-    if (session?.isPlenorHubAdmin == true) {
-      _isAdminMode = true;
-    }
+    // Set mode based on compile-time APP_MODE flag
+    _isAdminMode = AppModeConfig.isAdmin;
     _loadStoreSetupStatus();
   }
 
@@ -178,10 +177,9 @@ class _MerchantShellState extends State<MerchantShell> {
   List<_NavItem> _getDestinations(BuildContext context) {
     final session = _authService.currentSession;
     final isAdmin = session?.role == 'merchant_admin';
-    final isPlenorHubAdmin = session?.isPlenorHubAdmin ?? false;
     
-    // PlenorHub Admin mode - show platform-wide management
-    if (isPlenorHubAdmin && _isAdminMode) {
+    // Admin build — show platform-wide management nav
+    if (AppModeConfig.isAdmin) {
       return <_NavItem>[
         _NavItem(
           icon: Icons.dashboard_outlined,
@@ -302,13 +300,10 @@ class _MerchantShellState extends State<MerchantShell> {
   }
 
   Widget _buildPage(int pageIndex) {
-    final session = _authService.currentSession;
-    final isPlenorHubAdmin = session?.isPlenorHubAdmin ?? false;
-    
     switch (pageIndex) {
       case 0:
-        // Dashboard - show admin dashboard for PlenorHub admins
-        if (isPlenorHubAdmin && _isAdminMode) {
+        // Dashboard — admin build gets admin dashboard
+        if (AppModeConfig.isAdmin) {
           return const AdminDashboardScreen();
         }
         return MerchantDashboardScreen(
@@ -411,7 +406,9 @@ class _MerchantShellState extends State<MerchantShell> {
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   Text(
-                                    context.tr('merchant_portal'),
+                                    AppModeConfig.isAdmin
+                                        ? 'Admin Portal'
+                                        : context.tr('merchant_portal'),
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary,

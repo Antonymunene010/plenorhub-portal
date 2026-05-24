@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../config/app_mode.dart';
 import '../../config/api_config.dart';
 import '../../services/localization_service.dart';
 import '../../services/merchant_auth_service.dart';
@@ -25,7 +26,7 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
   
   bool _isLoading = false;
   bool _obscurePassword = true;
-  bool _isAdminLogin = false; // Toggle between Admin and Merchant login
+  bool _isAdminLogin = AppModeConfig.isAdmin;
   String? _error;
 
   @override
@@ -248,7 +249,7 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        _isAdminLogin 
+                        AppModeConfig.isAdmin
                             ? 'Platform administration portal' 
                             : context.tr('manage_products_sales'),
                         style: TextStyle(
@@ -382,8 +383,9 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                       
                       const SizedBox(height: 24),
                       
-                      // Become a Merchant CTA
-                      _buildApplyBanner(context, isDark),
+                      // Become a Merchant CTA (merchant build only)
+                      if (AppModeConfig.isMerchant)
+                        _buildApplyBanner(context, isDark),
                       
                       const SizedBox(height: 20),
                       Text(
@@ -398,134 +400,44 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                 ),
               ),
             ),
-            // Admin/Merchant dropdown selector in bottom right
+            // Build mode indicator in bottom right
             Positioned(
               bottom: 24,
               right: 24,
-              child: PopupMenuButton<bool>(
-                onSelected: (value) => setState(() => _isAdminLogin = value),
-                tooltip: 'Select login type',
-                offset: const Offset(0, -120),
-                color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                shape: RoundedRectangleBorder(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade100,
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: isDark ? Colors.white.withValues(alpha: 0.2) : Colors.grey.shade300,
+                  ),
                 ),
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: false,
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: MerchantColors.primaryTeal.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Icon(
-                            Icons.store,
-                            color: MerchantColors.primaryTeal,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Merchant',
-                              style: TextStyle(fontWeight: FontWeight.w600, color: isDark ? Colors.white : MerchantColors.lightTextPrimary),
-                            ),
-                            Text(
-                              'Manage your store',
-                              style: TextStyle(fontSize: 12, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
-                            ),
-                          ],
-                        ),
-                        if (!_isAdminLogin) ...[
-                          const SizedBox(width: 12),
-                          const Icon(Icons.check_circle, color: Colors.green, size: 20),
-                        ],
-                      ],
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.white.withValues(alpha: 0.15) : MerchantColors.primaryTeal.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Icon(
+                        AppModeConfig.isAdmin ? Icons.admin_panel_settings : Icons.store,
+                        color: isDark ? Colors.white : MerchantColors.primaryTeal,
+                        size: 18,
+                      ),
                     ),
-                  ),
-                  const PopupMenuDivider(),
-                  PopupMenuItem(
-                    value: true,
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: Colors.purple.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(
-                            Icons.admin_panel_settings,
-                            color: Colors.purpleAccent,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          'PlenorHub Admin',
-                          style: TextStyle(fontWeight: FontWeight.w600, color: isDark ? Colors.white : MerchantColors.lightTextPrimary),
-                        ),
-                        if (_isAdminLogin) ...[
-                          const SizedBox(width: 12),
-                          const Icon(Icons.check_circle, color: Colors.green, size: 20),
-                        ],
-                      ],
+                    const SizedBox(width: 10),
+                    Text(
+                      AppModeConfig.isAdmin ? 'Admin Portal' : 'Merchant',
+                      style: TextStyle(
+                        color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
                     ),
-                  ),
-                ],
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isDark ? Colors.white.withValues(alpha: 0.2) : Colors.grey.shade300,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.06),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: isDark ? Colors.white.withValues(alpha: 0.15) : MerchantColors.primaryTeal.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Icon(
-                          _isAdminLogin ? Icons.admin_panel_settings : Icons.store,
-                          color: isDark ? Colors.white : MerchantColors.primaryTeal,
-                          size: 18,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        _isAdminLogin ? 'PlenorHub Admin' : 'Merchant',
-                        style: TextStyle(
-                          color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Icon(
-                        Icons.keyboard_arrow_down,
-                        color: isDark ? Colors.white54 : Colors.black45,
-                        size: 20,
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
             ),

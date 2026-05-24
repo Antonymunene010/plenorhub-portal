@@ -3,6 +3,8 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'config/app_mode.dart';
+
 import 'services/localization_service.dart';
 import 'services/merchant_auth_service.dart';
 import 'services/settings_service.dart';
@@ -82,8 +84,8 @@ class _KCoinMerchantAppState extends State<KCoinMerchantApp> {
         });
         return;
       }
-      // Handle invite registration URL
-      if (uri.path.contains('/merchant/register')) {
+      // Handle invite registration URL (merchant build only)
+      if (AppModeConfig.isMerchant && uri.path.contains('/merchant/register')) {
         final email = uri.queryParameters['email'];
         final token = uri.queryParameters['invitation'];
         if (token != null && token.isNotEmpty) {
@@ -96,20 +98,22 @@ class _KCoinMerchantAppState extends State<KCoinMerchantApp> {
           return;
         }
       }
-      // Handle set-password URL from invitation email: /#/set-password?token=...&email=...
-      final fragment = uri.fragment; // everything after '#'
-      if (fragment.startsWith('/set-password')) {
-        final params = Uri.parse('http://x$fragment').queryParameters;
-        final token = params['token'];
-        final email = params['email'];
-        if (token != null && token.isNotEmpty) {
-          setState(() {
-            _showSetPassword = true;
-            _inviteToken = token;
-            _inviteEmail = email;
-            _isLoading = false;
-          });
-          return;
+      // Handle set-password URL from invitation email (merchant build only)
+      if (AppModeConfig.isMerchant) {
+        final fragment = uri.fragment;
+        if (fragment.startsWith('/set-password')) {
+          final params = Uri.parse('http://x$fragment').queryParameters;
+          final token = params['token'];
+          final email = params['email'];
+          if (token != null && token.isNotEmpty) {
+            setState(() {
+              _showSetPassword = true;
+              _inviteToken = token;
+              _inviteEmail = email;
+              _isLoading = false;
+            });
+            return;
+          }
         }
       }
     } catch (_) {}
@@ -151,7 +155,7 @@ class _KCoinMerchantAppState extends State<KCoinMerchantApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'PlenorHub',
+      title: AppModeConfig.appTitle,
       debugShowCheckedModeBanner: false,
       theme: MerchantTheme.build(dark: false),
       darkTheme: MerchantTheme.build(dark: true),
