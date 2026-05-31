@@ -1713,6 +1713,13 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
           builder: (dialogContext, setDialogState) {
             // Load products only once
             Future<void> loadProducts() async {
+              if (dialogContext.mounted) {
+                setDialogState(() {
+                  isLoading = true;
+                  error = null;
+                });
+              }
+
               try {
                 final result = platform == 'shopify'
                     ? await _api.importFromShopify(preview: true)
