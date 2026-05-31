@@ -242,9 +242,7 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                     children: [
                       // Logo
                       Image.asset(
-                        isDark
-                            ? 'assets/images/plenorhub_logo_with_name_dark.png'
-                            : 'assets/images/plenorhub_logo_with_name.png',
+                        'assets/images/plenorhub_logo_with_name.png',
                         height: 120,
                       ),
                       const SizedBox(height: 12),

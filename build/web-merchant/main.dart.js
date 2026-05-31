@@ -114047,11 +114047,11 @@ r=A.ab(B.l4,i?B.e:B.aq,j,20)
 g=g.a.gdc(0)
 q=t.p
 e=A.jo(j,A.a_(A.a([f,B.K,A.q5(A.Z(j,A.a_(A.a([r,B.da,A.f(g.toUpperCase(),j,j,j,j,A.C(j,j,i?B.e:B.am,j,j,j,j,j,j,j,j,j,j,j,B.ao,j,j,!0,j,j,j,j,j,j,j,j),j,j)],q),B.i,B.f,B.Y,0,j),B.j,j,j,new A.a1(d,j,j,s,j,j,B.o),j,j,j,B.hf,j,j,j),j,new A.aKj(k),new A.aKk(k),j,e,t.N)],q),B.i,B.f,B.Y,0,j),j,j,j,16,16,j)
-g=A.b0s(i?"assets/images/plenorhub_logo_with_name_dark.png":"assets/images/plenorhub_logo_with_name.png",j,120)
-f=A.u(a).v(0,"manage_products_sales")
-f=A.f(f,j,j,j,j,A.C(j,j,i?B.O:B.P,j,j,j,j,j,j,j,j,14,j,j,j,j,j,!0,j,j,j,j,j,j,j,j),j,j)
-d=A.B(a)
-s=A.L(24)
+s=A.b0s("assets/images/plenorhub_logo_with_name.png",j,120)
+d=A.u(a).v(0,"manage_products_sales")
+g=A.f(d,j,j,j,j,A.C(j,j,i?B.O:B.P,j,j,j,j,j,j,j,j,14,j,j,j,j,j,!0,j,j,j,j,j,j,j,j),j,j)
+f=A.B(a)
+d=A.L(24)
 r=A.a([new A.bD(0,B.ai,B.z.U(0.2),B.qu,20)],t.V)
 p=A.a([A.f(A.u(a).v(0,"sign_in"),j,j,j,j,B.amZ,j,j),B.eZ],q)
 if(k.Q!=null){o=B.A.U(0.1)
@@ -114068,7 +114068,7 @@ p.push(B.eZ)
 o=k.x
 n=o?j:k.gamY()
 p.push(A.cg(A.ev(!1,o?B.ri:A.f(A.u(a).v(0,"sign_in"),j,j,j,j,B.rw,j,j),j,j,j,j,j,j,n,j,j),50,j))
-g=A.a([g,B.aa,f,B.aiH,A.Z(j,A.b0i(A.Y(p,B.eb,B.f,B.h),k.d),B.j,j,j,new A.a1(d.fx,j,j,s,r,j,B.o),j,j,j,B.kL,j,j,j),B.aG],q)
+g=A.a([s,B.aa,g,B.aiH,A.Z(j,A.b0i(A.Y(p,B.eb,B.f,B.h),k.d),B.j,j,j,new A.a1(f.fx,j,j,d,r,j,B.o),j,j,j,B.kL,j,j,j),B.aG],q)
 g.push(k.afK(a,i))
 g.push(B.bC)
 f=Date.now()
@@ -120613,12 +120613,11 @@ A.aPr.prototype={
 $0(){return this.a.d=this.b},
 $S:0}
 A.aPw.prototype={
-$2(a,b){var s,r,q,p,o,n,m,l,k,j,i=this,h=null,g="assets/images/plenorhub_logo_dark.png",f="assets/images/plenorhub_logo.png",e="sign_out",d=t.p,c=A.a([],d)
+$2(a,b){var s,r,q,p,o,n,m,l,k,j,i=this,h=null,g="assets/images/plenorhub_logo.png",f="sign_out",e=t.p,d=A.a([],e)
 if(b.b>900){s=i.b
 r=s?B.a2:B.e
 q=A.L(12)
-p=A.L(12)
-q=A.Z(h,A.hW(p,A.b0s(s?g:f,B.tB,h),B.bi),B.j,h,h,new A.a1(h,h,h,q,h,h,B.o),h,44,h,h,h,h,44)
+q=A.Z(h,A.hW(A.L(12),A.b0s(g,B.tB,h),B.bi),B.j,h,h,new A.a1(h,h,h,q,h,h,B.o),h,44,h,h,h,h,44)
 p=i.a
 o=p.Q
 if((o==null?h:o.length!==0)===!0)o.toString
@@ -120626,23 +120625,22 @@ else{o=i.c
 o=o==null?h:o.e
 if(o==null)o="Merchant"}o=A.f(o,1,B.aX,h,h,B.amS,h,h)
 n=A.u(a).v(0,"merchant_portal")
-q=A.Z(h,A.a_(A.a([q,B.J,A.as(A.Y(A.a([o,A.f(n,h,h,h,h,A.C(h,h,s?B.e9:B.P,h,h,h,h,h,h,h,h,12,h,h,h,h,h,!0,h,h,h,h,h,h,h,h),h,h)],d),B.x,B.f,B.h),1)],d),B.i,B.f,B.h,0,h),B.j,h,h,h,h,h,h,B.M,h,h,h)
-o=A.a([],d)
+q=A.Z(h,A.a_(A.a([q,B.J,A.as(A.Y(A.a([o,A.f(n,h,h,h,h,A.C(h,h,s?B.e9:B.P,h,h,h,h,h,h,h,h,12,h,h,h,h,h,!0,h,h,h,h,h,h,h,h),h,h)],e),B.x,B.f,B.h),1)],e),B.i,B.f,B.h,0,h),B.j,h,h,h,h,h,h,B.M,h,h,h)
+o=A.a([],e)
 for(n=i.d,m=0;m<n.length;++m)o.push(p.agk(m,s,n))
 o=A.as(A.Uw(o,B.hf,h,!1),1)
 n=i.e
 l=p.aga(s,n)
 n=p.agR(s,n)
-s=A.u(a).v(0,e)
+s=A.u(a).v(0,f)
 p=p.a.c
 k=A.L(12)
 j=A.L(12)
-s=A.a([A.ab(B.pA,B.A,h,20),B.J,A.as(A.f(s,h,h,h,h,A.C(h,h,B.A,h,h,h,h,h,h,h,h,h,h,h,h,h,h,!0,h,h,h,h,h,h,h,h),h,h),1)],d)
-c.push(A.Z(h,A.Y(A.a([q,B.oA,o,B.oA,new A.aN(B.cn,A.Y(A.a([l,B.aP,n,B.ac,A.eg(!1,B.a4,!0,k,A.d4(!1,j,!0,new A.aN(B.ff,A.a_(s,B.i,B.f,B.h,0,h),h),h,!0,h,h,h,h,h,h,h,h,h,h,h,p,h,h,h,h,h,h,h),B.j,B.G,0,h,h,h,h,h,B.bV)],d),B.i,B.f,B.h),h)],d),B.i,B.f,B.h),B.j,r,h,h,h,h,h,h,h,h,240))}else{s=i.b
+s=A.a([A.ab(B.pA,B.A,h,20),B.J,A.as(A.f(s,h,h,h,h,A.C(h,h,B.A,h,h,h,h,h,h,h,h,h,h,h,h,h,h,!0,h,h,h,h,h,h,h,h),h,h),1)],e)
+d.push(A.Z(h,A.Y(A.a([q,B.oA,o,B.oA,new A.aN(B.cn,A.Y(A.a([l,B.aP,n,B.ac,A.eg(!1,B.a4,!0,k,A.d4(!1,j,!0,new A.aN(B.ff,A.a_(s,B.i,B.f,B.h,0,h),h),h,!0,h,h,h,h,h,h,h,h,h,h,h,p,h,h,h,h,h,h,h),B.j,B.G,0,h,h,h,h,h,B.bV)],e),B.i,B.f,B.h),h)],e),B.i,B.f,B.h),B.j,r,h,h,h,h,h,h,h,h,240))}else{s=i.b
 r=s?B.a2:B.e
 q=A.L(12)
-p=A.L(12)
-q=A.a([B.v,A.Z(h,A.hW(p,A.b0s(s?g:f,B.tB,h),B.bi),B.j,h,h,new A.a1(h,h,h,q,h,h,B.o),h,44,h,h,h,h,44),B.aG],d)
+q=A.a([B.v,A.Z(h,A.hW(A.L(12),A.b0s(g,B.tB,h),B.bi),B.j,h,h,new A.a1(h,h,h,q,h,h,B.o),h,44,h,h,h,h,44),B.aG],e)
 for(p=i.d,o=i.a,m=0;m<p.length;++m)q.push(o.afS(m,s,p))
 q.push(B.bo)
 p=A.u(a).v(0,"language")
@@ -120652,11 +120650,11 @@ p=o.a.e
 l=o.CQ(n.b)
 q.push(A.q5(new A.aN(B.br,A.ab(l,s?B.e9:B.P,h,h),h),h,new A.aPv(o,n),p,h,"Theme",t.jm))
 p=o.a.c
-q.push(A.cs(h,h,h,A.ab(B.pA,B.A.U(0.8),h,h),h,h,p,h,h,h,A.u(a).v(0,e)))
+q.push(A.cs(h,h,h,A.ab(B.pA,B.A.U(0.8),h,h),h,h,p,h,h,h,A.u(a).v(0,f)))
 q.push(B.v)
-c.push(A.Z(h,A.Y(q,B.i,B.f,B.h),B.j,r,h,h,h,h,h,h,h,h,72))}s=i.a
-c.push(A.as(A.Y(A.a([s.agO(i.b),A.as(s.agt(i.d[s.d].d),1)],d),B.i,B.f,B.h),1))
-return A.fY(h,h,A.a_(c,B.i,B.f,B.h,0,h),h)},
+d.push(A.Z(h,A.Y(q,B.i,B.f,B.h),B.j,r,h,h,h,h,h,h,h,h,72))}s=i.a
+d.push(A.as(A.Y(A.a([s.agO(i.b),A.as(s.agt(i.d[s.d].d),1)],e),B.i,B.f,B.h),1))
+return A.fY(h,h,A.a_(d,B.i,B.f,B.h,0,h),h)},
 $S:697}
 A.aPu.prototype={
 $1(a){return this.a.lT(a)},
