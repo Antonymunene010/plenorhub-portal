@@ -241,9 +241,24 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       // Logo
-                      Image.asset(
-                        'assets/images/plenorhub_logo_with_name.png',
-                        height: 120,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Image.asset(
+                            'assets/images/plenorhub_logo.png',
+                            height: 64,
+                          ),
+                          const SizedBox(width: 16),
+                          Text(
+                            'PlenorHub',
+                            style: TextStyle(
+                              fontSize: 42,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: -1.0,
+                              color: isDark ? Colors.white : MerchantColors.darkBackground,
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 12),
                       Text(
