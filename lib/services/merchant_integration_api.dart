@@ -6,9 +6,10 @@ class MerchantIntegrationApi {
   final MerchantApiClient _client;
 
   Future<String?> initiateShopifyAuth(String shopDomain) async {
-    final response = await _client.postJson('${_client.merchantPath}/shopify/auth/init', body: {
-      'shop_domain': shopDomain,
-    });
+    final response = await _client.postJson(
+      '${_client.merchantPath}/shopify/auth/init',
+      body: {'shop_domain': shopDomain},
+    );
     return response['auth_url'] as String?;
   }
 
@@ -17,10 +18,11 @@ class MerchantIntegrationApi {
   }
 
   Future<Map<String, dynamic>> importFromShopify({bool preview = true}) async {
-    return _client.postJson('${_client.merchantPath}/imports/shopify', body: {
-      'type': 'products',
-      'preview': preview,
-    });
+    return _client.postJson(
+      '${_client.merchantPath}/imports/shopify',
+      body: {'type': 'products', 'preview': preview},
+      timeout: const Duration(seconds: 120),
+    );
   }
 
   Future<void> disconnectShopify() async {
@@ -32,15 +34,21 @@ class MerchantIntegrationApi {
   }
 
   Future<String?> initiateWixAuth() async {
-    final response = await _client.postJson('${_client.merchantPath}/wix/auth/init');
+    final response = await _client.postJson(
+      '${_client.merchantPath}/wix/auth/init',
+    );
     return response['auth_url'] as String?;
   }
 
-  Future<Map<String, dynamic>> importFromWix({bool preview = true, String type = 'products'}) async {
-    return _client.postJson('${_client.merchantPath}/imports/wix', body: {
-      'type': type,
-      'preview': preview,
-    });
+  Future<Map<String, dynamic>> importFromWix({
+    bool preview = true,
+    String type = 'products',
+  }) async {
+    return _client.postJson(
+      '${_client.merchantPath}/imports/wix',
+      body: {'type': type, 'preview': preview},
+      timeout: const Duration(seconds: 120),
+    );
   }
 
   Future<void> disconnectWix() async {
@@ -51,19 +59,22 @@ class MerchantIntegrationApi {
     required String platform,
     required List<String> productIds,
   }) async {
-    return _client.postJson('${_client.merchantPath}/imports/$platform', body: {
-      'type': 'products',
-      'preview': false,
-      'product_ids': productIds,
-    });
+    return _client.postJson(
+      '${_client.merchantPath}/imports/$platform',
+      body: {'type': 'products', 'preview': false, 'product_ids': productIds},
+      timeout: const Duration(seconds: 120),
+    );
   }
 
   Future<void> deleteAccount(String password) async {
-    await _client.postJson(_client.merchantScopedPath('/account'), body: {
-      'confirmation': 'DELETE',
-      'password': password,
-      '_method': 'DELETE',
-    });
+    await _client.postJson(
+      _client.merchantScopedPath('/account'),
+      body: {
+        'confirmation': 'DELETE',
+        'password': password,
+        '_method': 'DELETE',
+      },
+    );
   }
 
   Future<Map<String, dynamic>> exportProduct(
@@ -71,10 +82,10 @@ class MerchantIntegrationApi {
     required String platform,
     bool publish = true,
   }) async {
-    return _client.postJson('${_client.merchantPath}/products/$productId/export', body: {
-      'platform': platform,
-      'publish': publish,
-    });
+    return _client.postJson(
+      '${_client.merchantPath}/products/$productId/export',
+      body: {'platform': platform, 'publish': publish},
+    );
   }
 
   Future<Map<String, dynamic>> exportProductsBulk({
@@ -82,11 +93,14 @@ class MerchantIntegrationApi {
     required String platform,
     bool publish = true,
   }) async {
-    return _client.postJson('${_client.merchantPath}/products/export/bulk', body: {
-      'product_ids': productIds,
-      'platform': platform,
-      'publish': publish,
-    });
+    return _client.postJson(
+      '${_client.merchantPath}/products/export/bulk',
+      body: {
+        'product_ids': productIds,
+        'platform': platform,
+        'publish': publish,
+      },
+    );
   }
 
   Future<Map<String, dynamic>> getSyncStatus({String? platform}) async {
@@ -100,8 +114,9 @@ class MerchantIntegrationApi {
     int productId, {
     required String platform,
   }) async {
-    return _client.postJson('${_client.merchantPath}/products/$productId/resync', body: {
-      'platform': platform,
-    });
+    return _client.postJson(
+      '${_client.merchantPath}/products/$productId/resync',
+      body: {'platform': platform},
+    );
   }
 }

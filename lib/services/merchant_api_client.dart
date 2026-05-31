@@ -21,7 +21,7 @@ class MultipartBinary {
 
 class MerchantApiClient {
   MerchantApiClient({MerchantAuthService? authService})
-      : _authService = authService ?? MerchantAuthService();
+    : _authService = authService ?? MerchantAuthService();
 
   final MerchantAuthService _authService;
 
@@ -43,41 +43,62 @@ class MerchantApiClient {
 
   String merchantScopedPathFor(int merchantId, String suffix) {
     if (!suffix.startsWith('/')) {
-      throw ArgumentError.value(suffix, 'suffix', 'Merchant-scoped path suffix must start with /.');
+      throw ArgumentError.value(
+        suffix,
+        'suffix',
+        'Merchant-scoped path suffix must start with /.',
+      );
     }
 
     return '${merchantPathFor(merchantId)}$suffix';
   }
 
   Map<String, String> get jsonHeaders => {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        if (_authService.currentSession != null)
-          'Authorization': 'Bearer ${_authService.currentSession!.token}',
-      };
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    if (_authService.currentSession != null)
+      'Authorization': 'Bearer ${_authService.currentSession!.token}',
+  };
 
-  Future<Map<String, dynamic>> getJson(String path, {Map<String, String>? queryParams}) async {
-    final uri = Uri.parse('${ApiConfig.baseUrl}$path').replace(queryParameters: queryParams);
-    final response = await http.get(uri, headers: jsonHeaders).timeout(const Duration(seconds: 30));
+  Future<Map<String, dynamic>> getJson(
+    String path, {
+    Map<String, String>? queryParams,
+  }) async {
+    final uri = Uri.parse(
+      '${ApiConfig.baseUrl}$path',
+    ).replace(queryParameters: queryParams);
+    final response = await http
+        .get(uri, headers: jsonHeaders)
+        .timeout(const Duration(seconds: 30));
     return _handleJsonResponse(
       response,
-      retryRequest: () => http.get(uri, headers: jsonHeaders).timeout(const Duration(seconds: 30)),
+      retryRequest: () => http
+          .get(uri, headers: jsonHeaders)
+          .timeout(const Duration(seconds: 30)),
     );
   }
 
-  Future<Map<String, dynamic>> postJson(String path, {Map<String, dynamic>? body}) async {
+  Future<Map<String, dynamic>> postJson(
+    String path, {
+    Map<String, dynamic>? body,
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
     final uri = Uri.parse('${ApiConfig.baseUrl}$path');
     final encoded = body != null ? jsonEncode(body) : null;
     final response = await http
         .post(uri, headers: jsonHeaders, body: encoded)
-        .timeout(const Duration(seconds: 30));
+        .timeout(timeout);
     return _handleJsonResponse(
       response,
-      retryRequest: () => http.post(uri, headers: jsonHeaders, body: encoded).timeout(const Duration(seconds: 30)),
+      retryRequest: () =>
+          http.post(uri, headers: jsonHeaders, body: encoded).timeout(timeout),
     );
   }
 
-  Future<Map<String, dynamic>> putJson(String path, {Map<String, dynamic>? body}) async {
+  Future<Map<String, dynamic>> putJson(
+    String path, {
+    Map<String, dynamic>? body,
+  }) async {
     final uri = Uri.parse('${ApiConfig.baseUrl}$path');
     final encoded = body != null ? jsonEncode(body) : null;
     final response = await http
@@ -85,7 +106,9 @@ class MerchantApiClient {
         .timeout(const Duration(seconds: 30));
     return _handleJsonResponse(
       response,
-      retryRequest: () => http.put(uri, headers: jsonHeaders, body: encoded).timeout(const Duration(seconds: 30)),
+      retryRequest: () => http
+          .put(uri, headers: jsonHeaders, body: encoded)
+          .timeout(const Duration(seconds: 30)),
     );
   }
 
@@ -96,7 +119,9 @@ class MerchantApiClient {
         .timeout(const Duration(seconds: 30));
     return _handleJsonResponse(
       response,
-      retryRequest: () => http.delete(uri, headers: jsonHeaders).timeout(const Duration(seconds: 30)),
+      retryRequest: () => http
+          .delete(uri, headers: jsonHeaders)
+          .timeout(const Duration(seconds: 30)),
     );
   }
 
@@ -112,7 +137,10 @@ class MerchantApiClient {
       throw Exception('Not authenticated');
     }
 
-    final request = http.MultipartRequest(method, Uri.parse('${ApiConfig.baseUrl}$path'));
+    final request = http.MultipartRequest(
+      method,
+      Uri.parse('${ApiConfig.baseUrl}$path'),
+    );
     request.headers['Authorization'] = 'Bearer $token';
     request.headers['Accept'] = 'application/json';
 
@@ -121,12 +149,14 @@ class MerchantApiClient {
     }
 
     for (final file in files) {
-      request.files.add(http.MultipartFile.fromBytes(
-        file.fieldName,
-        file.bytes,
-        filename: file.filename,
-        contentType: MediaType.parse(inferContentType(file.filename)),
-      ));
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          file.fieldName,
+          file.bytes,
+          filename: file.filename,
+          contentType: MediaType.parse(inferContentType(file.filename)),
+        ),
+      );
     }
 
     final streamed = await request.send().timeout(timeout);
@@ -141,7 +171,10 @@ class MerchantApiClient {
   }) {
     final primary = response[primaryKey];
     if (primary is List) {
-      return primary.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      return primary
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
     }
     if (primary is Map && primary['data'] is List) {
       return (primary['data'] as List)
@@ -224,7 +257,9 @@ class MerchantApiClient {
       return Map<String, dynamic>.from(decoded);
     }
 
-    debugPrint('[MerchantApiClient] Unexpected response body: ${response.body}');
+    debugPrint(
+      '[MerchantApiClient] Unexpected response body: ${response.body}',
+    );
     return {};
   }
 
