@@ -11,6 +11,7 @@ import '../../theme/merchant_theme.dart';
 import 'payout_settings_screen.dart';
 import 'pickup_addresses_screen.dart';
 import 'shipping_settings_screen.dart';
+import '../../data/address_data.dart';
 
 class MerchantSettingsScreen extends StatefulWidget {
   const MerchantSettingsScreen({super.key, this.onProfileSaved});
@@ -53,6 +54,8 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   List<Map<String, dynamic>> _categories = [];
   Set<String> _selectedCategories = {};
   String? _selectedCurrency;
+  String? _selectedCountryCode;
+  String? _selectedState;
 
   // Integration states
   bool _shopifyConnected = false;
@@ -140,6 +143,8 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         _currentLogoUrl = profile['logo_url'] as String?;
         _currentBannerUrl = profile['banner_url'] as String?;
         _selectedCurrency = profile['base_currency'] as String? ?? 'USD';
+        _selectedCountryCode = profile['country_code'] as String?;
+        _selectedState = profile['province'] as String?;
       });
 
       final results = await Future.wait([
@@ -183,6 +188,8 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         'categories': _selectedCategories.toList(),
         'cashback_rate': double.tryParse(_cashbackController.text) ?? 0,
         if (_selectedCurrency != null) 'base_currency': _selectedCurrency,
+        'country_code': _selectedCountryCode,
+        'province': _selectedState,
       });
       _profileName = _nameController.text.trim();
       await _authService.updateSession(name: _profileName);
@@ -219,6 +226,15 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       invalid.add('contact_person');
     if (_cityController.text.trim().isEmpty) invalid.add('city');
     if (_selectedCategories.isEmpty) invalid.add('categories');
+
+    final country = AddressData.getCountry(_selectedCountryCode ?? '');
+    final hasStates = country != null && country.formConfig.showState && country.states.isNotEmpty;
+    if (_selectedCountryCode == null || _selectedCountryCode!.isEmpty) {
+      invalid.add('country_code');
+    }
+    if (hasStates && (_selectedState == null || _selectedState!.isEmpty)) {
+      invalid.add('province');
+    }
 
     if (invalid.isEmpty) {
       setState(() => _invalidFields.clear());
@@ -548,6 +564,99 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 16),
+                Builder(
+                  builder: (context) {
+                    final isCountryInvalid = _invalidFields.contains('country_code');
+                    return _ShakeOnTick(
+                      tick: _validationShakeTick,
+                      enabled: isCountryInvalid,
+                      child: DropdownButtonFormField<String>(
+                        value: _selectedCountryCode,
+                        decoration: InputDecoration(
+                          labelText: 'Country',
+                          errorText: isCountryInvalid ? 'Country is required' : null,
+                          prefixIcon: Icon(
+                            Icons.flag,
+                            color: isCountryInvalid ? MerchantColors.error : null,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        items: AddressData.countries.map((c) {
+                          return DropdownMenuItem(
+                            value: c.code,
+                            child: Text('${c.flag}  ${c.name}'),
+                          );
+                        }).toList(),
+                        onChanged: (val) {
+                          if (val != null) {
+                            setState(() {
+                              _selectedCountryCode = val;
+                              _invalidFields.remove('country_code');
+                              final country = AddressData.getCountry(val);
+                              if (country != null && country.states.isNotEmpty) {
+                                _selectedState = country.states.first;
+                              } else {
+                                _selectedState = null;
+                              }
+                              _invalidFields.remove('province');
+                            });
+                          }
+                        },
+                      ),
+                    );
+                  }
+                ),
+                Builder(
+                  builder: (context) {
+                    final country = AddressData.getCountry(_selectedCountryCode ?? '');
+                    final hasStates = country != null && country.formConfig.showState && country.states.isNotEmpty;
+                    if (!hasStates) return const SizedBox.shrink();
+                    final isProvinceInvalid = _invalidFields.contains('province');
+                    final stateLabel = country.formConfig.stateLabel;
+                    return Column(
+                      children: [
+                        const SizedBox(height: 16),
+                        _ShakeOnTick(
+                          tick: _validationShakeTick,
+                          enabled: isProvinceInvalid,
+                          child: DropdownButtonFormField<String>(
+                            value: _selectedState != null && country.states.contains(_selectedState)
+                                ? _selectedState
+                                : null,
+                            decoration: InputDecoration(
+                              labelText: stateLabel,
+                              errorText: isProvinceInvalid ? '$stateLabel is required' : null,
+                              prefixIcon: Icon(
+                                Icons.map,
+                                color: isProvinceInvalid ? MerchantColors.error : null,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            items: country.states.map((s) {
+                              return DropdownMenuItem(
+                                value: s,
+                                child: Text(s),
+                              );
+                            }).toList(),
+                            onChanged: (val) {
+                              if (val != null) {
+                                setState(() {
+                                  _selectedState = val;
+                                  _invalidFields.remove('province');
+                                });
+                              }
+                            },
+                          ),
+                        ),
+                      ],
+                    );
+                  }
                 ),
                 const SizedBox(height: 16),
                 _buildCategoryDropdown(isDark),

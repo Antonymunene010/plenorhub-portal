@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../../config/api_config.dart';
 import '../../theme/merchant_theme.dart';
+import '../../data/address_data.dart';
 
 const _primaryBlue = Color(0xFF0EA5A4);
 const _darkBlue = Color(0xFF0B3B3D);
@@ -35,6 +36,7 @@ class _MerchantApplyScreenState extends State<MerchantApplyScreen>
   final _websiteController = TextEditingController();
 
   String _selectedCountry = 'CN';
+  String? _selectedState;
   Set<String> _selectedCategories = {};
   bool _acceptTerms = false;
   bool _isSubmitting = false;
@@ -49,7 +51,10 @@ class _MerchantApplyScreenState extends State<MerchantApplyScreen>
   @override
   void initState() {
     super.initState();
-
+    final country = AddressData.getCountry(_selectedCountry);
+    if (country != null && country.states.isNotEmpty) {
+      _selectedState = country.states.first;
+    }
     _loadCategories();
   }
 
@@ -103,6 +108,8 @@ class _MerchantApplyScreenState extends State<MerchantApplyScreen>
       final body = {
         'business_name': _businessNameController.text.trim(),
         'country': _selectedCountry,
+        if (_selectedState != null && _selectedState!.isNotEmpty)
+          'province': _selectedState,
         'city': _cityController.text.trim(),
         'categories': _selectedCategories.toList(),
         'contact_name': _contactNameController.text.trim(),
@@ -158,8 +165,11 @@ class _MerchantApplyScreenState extends State<MerchantApplyScreen>
     if (_currentStep < _totalSteps - 1) {
       // Validate current step
       if (_currentStep == 0) {
+        final country = AddressData.getCountry(_selectedCountry);
+        final showState = country != null && country.states.isNotEmpty && (country.formConfig.showState);
         if (_businessNameController.text.trim().isEmpty ||
-            _cityController.text.trim().isEmpty) {
+            _cityController.text.trim().isEmpty ||
+            (showState && (_selectedState == null || _selectedState!.isEmpty))) {
           setState(() => _error = 'Please fill in all required fields');
           return;
         }
@@ -423,6 +433,9 @@ class _MerchantApplyScreenState extends State<MerchantApplyScreen>
 
   // ── Step 1: Business Info ──
   Widget _buildBusinessStep(bool isDark) {
+    final country = AddressData.getCountry(_selectedCountry);
+    final showState = country != null && country.states.isNotEmpty && (country.formConfig.showState);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -437,6 +450,10 @@ class _MerchantApplyScreenState extends State<MerchantApplyScreen>
         ),
         const SizedBox(height: 16),
         _buildCountryDropdown(isDark),
+        if (showState) ...[
+          const SizedBox(height: 16),
+          _buildStateDropdown(isDark, country),
+        ],
         const SizedBox(height: 16),
         _glassTextField(
           controller: _cityController,
@@ -592,6 +609,12 @@ class _MerchantApplyScreenState extends State<MerchantApplyScreen>
         const SizedBox(height: 20),
         _reviewItem('Business Name', _businessNameController.text, isDark),
         _reviewItem('Country', _formatCountry(_selectedCountry), isDark),
+        if (_selectedState != null && _selectedState!.isNotEmpty)
+          _reviewItem(
+            AddressData.getCountry(_selectedCountry)?.formConfig.stateLabel ?? 'State/Province',
+            _selectedState!,
+            isDark,
+          ),
         _reviewItem('City', _cityController.text, isDark),
         _reviewItem('Categories', _selectedCategories.join(', '), isDark),
         _reviewItem('Contact Name', _contactNameController.text, isDark),
@@ -926,16 +949,6 @@ class _MerchantApplyScreenState extends State<MerchantApplyScreen>
   }
 
   Widget _buildCountryDropdown(bool isDark) {
-    final countries = {
-      'CN': '🇨🇳 China',
-      'US': '🇺🇸 United States',
-      'GB': '🇬🇧 United Kingdom',
-      'TW': '🇹🇼 Taiwan',
-      'HK': '🇭🇰 Hong Kong',
-      'SG': '🇸🇬 Singapore',
-      'MY': '🇲🇾 Malaysia',
-    };
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -962,13 +975,65 @@ class _MerchantApplyScreenState extends State<MerchantApplyScreen>
             dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
             icon: Icon(Icons.keyboard_arrow_down, color: isDark ? Colors.white.withValues(alpha: 0.5) : Colors.grey),
             style: TextStyle(color: isDark ? Colors.white : MerchantColors.lightTextPrimary),
-            items: countries.entries
-                .map((e) => DropdownMenuItem(
-                      value: e.key,
-                      child: Text(e.value),
+            items: AddressData.countries
+                .map((c) => DropdownMenuItem(
+                      value: c.code,
+                      child: Text('${c.flag}  ${c.name}'),
                     ))
                 .toList(),
-            onChanged: (v) => setState(() => _selectedCountry = v!),
+            onChanged: (v) {
+              if (v != null) {
+                setState(() {
+                  _selectedCountry = v;
+                  final country = AddressData.getCountry(v);
+                  if (country != null && country.states.isNotEmpty) {
+                    _selectedState = country.states.first;
+                  } else {
+                    _selectedState = null;
+                  }
+                });
+              }
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStateDropdown(bool isDark, CountryData country) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${country.formConfig.stateLabel} *',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: isDark ? Colors.white.withValues(alpha: 0.7) : MerchantColors.lightTextSecondary,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: isDark ? Colors.white.withValues(alpha: 0.07) : Colors.grey.shade50,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade300),
+          ),
+          child: DropdownButton<String>(
+            value: _selectedState,
+            isExpanded: true,
+            underline: const SizedBox(),
+            dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+            icon: Icon(Icons.keyboard_arrow_down, color: isDark ? Colors.white.withValues(alpha: 0.5) : Colors.grey),
+            style: TextStyle(color: isDark ? Colors.white : MerchantColors.lightTextPrimary),
+            items: country.states
+                .map((s) => DropdownMenuItem(
+                      value: s,
+                      child: Text(s),
+                    ))
+                .toList(),
+            onChanged: (v) => setState(() => _selectedState = v),
           ),
         ),
       ],
@@ -976,12 +1041,8 @@ class _MerchantApplyScreenState extends State<MerchantApplyScreen>
   }
 
   String _formatCountry(String code) {
-    const map = {
-      'CN': 'China', 'US': 'United States', 'GB': 'United Kingdom',
-      'TW': 'Taiwan', 'HK': 'Hong Kong', 'SG': 'Singapore',
-      'MY': 'Malaysia',
-    };
-    return map[code] ?? code;
+    final country = AddressData.getCountry(code);
+    return country?.name ?? code;
   }
 }
 

@@ -6,6 +6,7 @@ import '../../services/localization_service.dart';
 import '../../theme/admin_colors.dart';
 import '../widgets/admin_buttons.dart';
 import '../widgets/admin_forms.dart';
+import '../../data/address_data.dart';
 
 class AdminMerchantsScreen extends StatefulWidget {
   const AdminMerchantsScreen({super.key});
@@ -1129,6 +1130,15 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
     }
   }
 
+  String _formatCountryCode(String? code) {
+    if (code == null || code.isEmpty) return '-';
+    final country = AddressData.getCountry(code);
+    if (country != null) {
+      return '${country.flag} ${country.name}';
+    }
+    return code;
+  }
+
   @override
   Widget build(BuildContext context) {
     final m = widget.merchant;
@@ -1338,6 +1348,14 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
                     _DetailRow(
                       label: context.tr('city'),
                       value: m['city'] ?? '-',
+                    ),
+                    _DetailRow(
+                      label: 'State/Province',
+                      value: m['province'] ?? '-',
+                    ),
+                    _DetailRow(
+                      label: 'Country',
+                      value: _formatCountryCode(m['country_code'] as String?),
                     ),
                     _DetailRow(
                       label: context.tr('cashback_rate'),
@@ -1634,6 +1652,9 @@ class _MerchantFormDialogState extends State<_MerchantFormDialog> {
   late TextEditingController _descriptionController;
   late TextEditingController _cashbackController;
   late TextEditingController _contactPersonController;
+  late TextEditingController _cityController;
+  String? _selectedCountryCode;
+  String? _selectedState;
   String _status = 'pending';
   List<Map<String, dynamic>> _availableCategories = [];
   Set<String> _selectedCategories = {};
@@ -1656,6 +1677,9 @@ class _MerchantFormDialogState extends State<_MerchantFormDialog> {
     _contactPersonController = TextEditingController(
       text: m?['contact_person'] ?? '',
     );
+    _cityController = TextEditingController(text: m?['city'] ?? '');
+    _selectedCountryCode = m?['country_code'] as String?;
+    _selectedState = m?['province'] as String?;
     _status = m?['status'] ?? 'pending';
 
     final rawCategories = m?['categories'];
@@ -1696,6 +1720,7 @@ class _MerchantFormDialogState extends State<_MerchantFormDialog> {
     _descriptionController.dispose();
     _cashbackController.dispose();
     _contactPersonController.dispose();
+    _cityController.dispose();
     super.dispose();
   }
 
@@ -1712,6 +1737,9 @@ class _MerchantFormDialogState extends State<_MerchantFormDialog> {
       'cashback_rate': double.tryParse(_cashbackController.text) ?? 0,
       'categories': _selectedCategories.toList(),
       'contact_person': _contactPersonController.text,
+      'city': _cityController.text,
+      'country_code': _selectedCountryCode,
+      'province': _selectedState,
       'status': _status,
       if (widget.merchant == null) 'password': 'merchant123',
     };
@@ -1775,6 +1803,99 @@ class _MerchantFormDialogState extends State<_MerchantFormDialog> {
               controller: _contactPersonController,
               label: context.tr('contact'),
               hint: 'Contact name',
+            ),
+            const SizedBox(height: AdminFormConstants.fieldSpacing),
+            AdminDialogInput(
+              controller: _cityController,
+              label: context.tr('city'),
+              hint: 'Enter city',
+              validator: (v) => v?.isEmpty == true ? 'Required' : null,
+            ),
+            const SizedBox(height: AdminFormConstants.fieldSpacing),
+            DropdownButtonFormField<String>(
+              value: _selectedCountryCode,
+              decoration: InputDecoration(
+                labelText: 'Country',
+                filled: true,
+                fillColor: isDark 
+                    ? Colors.white.withOpacity(0.05) 
+                    : const Color(0xFFF1F5F9),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+              items: AddressData.countries.map((c) {
+                return DropdownMenuItem(
+                  value: c.code,
+                  child: Text('${c.flag}  ${c.name}'),
+                );
+              }).toList(),
+              validator: (v) => v?.isEmpty == true ? 'Required' : null,
+              onChanged: (val) {
+                if (val != null) {
+                  setState(() {
+                    _selectedCountryCode = val;
+                    final country = AddressData.getCountry(val);
+                    if (country != null && country.states.isNotEmpty) {
+                      _selectedState = country.states.first;
+                    } else {
+                      _selectedState = null;
+                    }
+                  });
+                }
+              },
+            ),
+            Builder(
+              builder: (context) {
+                final country = AddressData.getCountry(_selectedCountryCode ?? '');
+                final hasStates = country != null && country.formConfig.showState && country.states.isNotEmpty;
+                if (!hasStates) return const SizedBox.shrink();
+                final stateLabel = country.formConfig.stateLabel;
+                return Column(
+                  children: [
+                    const SizedBox(height: AdminFormConstants.fieldSpacing),
+                    DropdownButtonFormField<String>(
+                      value: _selectedState != null && country.states.contains(_selectedState)
+                          ? _selectedState
+                          : null,
+                      decoration: InputDecoration(
+                        labelText: stateLabel,
+                        filled: true,
+                        fillColor: isDark 
+                            ? Colors.white.withOpacity(0.05) 
+                            : const Color(0xFFF1F5F9),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      items: country.states.map((s) {
+                        return DropdownMenuItem(
+                          value: s,
+                          child: Text(s),
+                        );
+                      }).toList(),
+                      validator: (v) => v?.isEmpty == true ? 'Required' : null,
+                      onChanged: (val) {
+                        if (val != null) {
+                          setState(() {
+                            _selectedState = val;
+                          });
+                        }
+                      },
+                    ),
+                  ],
+                );
+              }
             ),
             const SizedBox(height: AdminFormConstants.fieldSpacing),
             AdminDialogInput(
