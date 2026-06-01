@@ -258,6 +258,109 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     return false;
   }
 
+  void _showChangeCountryDialog(BuildContext context) {
+    String? tempCountryCode = _selectedCountryCode;
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final isDark = Theme.of(context).brightness == Brightness.dark;
+            return AlertDialog(
+              backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              title: Row(
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    color: isDark ? Colors.amber : MerchantColors.error,
+                  ),
+                  const SizedBox(width: 8),
+                  const Text('Change Country'),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Changing your store country will reset the selected State/Province. Are you sure you want to proceed?',
+                    style: TextStyle(
+                      color: isDark ? Colors.white70 : Colors.black87,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  DropdownButtonFormField<String>(
+                    value: tempCountryCode,
+                    dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    style: TextStyle(
+                      color: isDark ? Colors.white : Colors.black87,
+                      fontSize: 16,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: 'Select New Country',
+                      prefixIcon: const Icon(Icons.flag),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    items: AddressData.countries.map((c) {
+                      return DropdownMenuItem(
+                        value: c.code,
+                        child: Text('${c.flag}  ${c.name}'),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      setDialogState(() {
+                        tempCountryCode = val;
+                      });
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(
+                    'Cancel',
+                    style: TextStyle(
+                      color: isDark ? Colors.white60 : Colors.grey,
+                    ),
+                  ),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    if (tempCountryCode != null) {
+                      setState(() {
+                        _selectedCountryCode = tempCountryCode;
+                        _invalidFields.remove('country_code');
+                        final country = AddressData.getCountry(tempCountryCode!);
+                        if (country != null && country.states.isNotEmpty) {
+                          _selectedState = country.states.first;
+                        } else {
+                          _selectedState = null;
+                        }
+                        _invalidFields.remove('province');
+                      });
+                    }
+                    Navigator.pop(context);
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: MerchantColors.primaryTeal,
+                  ),
+                  child: const Text('Confirm'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   Future<void> _pickAndUploadImage(bool isLogo) async {
     final input = html.FileUploadInputElement()..accept = 'image/*';
     input.click();
@@ -568,44 +671,39 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                 const SizedBox(height: 16),
                 Builder(
                   builder: (context) {
+                    final country = AddressData.getCountry(_selectedCountryCode ?? '');
                     final isCountryInvalid = _invalidFields.contains('country_code');
+                    final countryText = country != null
+                        ? '${country.flag}  ${country.name}'
+                        : 'Select Country';
+                    
                     return _ShakeOnTick(
                       tick: _validationShakeTick,
                       enabled: isCountryInvalid,
-                      child: DropdownButtonFormField<String>(
-                        value: _selectedCountryCode,
-                        decoration: InputDecoration(
-                          labelText: 'Country',
-                          errorText: isCountryInvalid ? 'Country is required' : null,
-                          prefixIcon: Icon(
-                            Icons.flag,
-                            color: isCountryInvalid ? MerchantColors.error : null,
+                      child: InkWell(
+                        onTap: () => _showChangeCountryDialog(context),
+                        borderRadius: BorderRadius.circular(12),
+                        child: InputDecorator(
+                          decoration: InputDecoration(
+                            labelText: 'Country',
+                            errorText: isCountryInvalid ? 'Country is required' : null,
+                            prefixIcon: Icon(
+                              Icons.flag,
+                              color: isCountryInvalid ? MerchantColors.error : null,
+                            ),
+                            suffixIcon: const Icon(Icons.edit, size: 20),
+                            border: OutlineInputBorder(
+                              borderSide: BorderSide(
+                                color: isCountryInvalid ? MerchantColors.error : Colors.grey.shade400,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                          child: Text(
+                            countryText,
+                            style: const TextStyle(fontSize: 16),
                           ),
                         ),
-                        items: AddressData.countries.map((c) {
-                          return DropdownMenuItem(
-                            value: c.code,
-                            child: Text('${c.flag}  ${c.name}'),
-                          );
-                        }).toList(),
-                        onChanged: (val) {
-                          if (val != null) {
-                            setState(() {
-                              _selectedCountryCode = val;
-                              _invalidFields.remove('country_code');
-                              final country = AddressData.getCountry(val);
-                              if (country != null && country.states.isNotEmpty) {
-                                _selectedState = country.states.first;
-                              } else {
-                                _selectedState = null;
-                              }
-                              _invalidFields.remove('province');
-                            });
-                          }
-                        },
                       ),
                     );
                   }
