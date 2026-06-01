@@ -6,10 +6,10 @@
     "kcoin-9bced": {
       "hosting": {
         "merchant": [
-          "plenorhub-merchant"
+          "kcc-merchant-portal"
         ],
         "admin": [
-          "plenorhub-admin"
+          "kcc-admin-console"
         ]
       }
     }
