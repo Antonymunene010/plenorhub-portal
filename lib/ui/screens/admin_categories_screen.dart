@@ -128,16 +128,33 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
       );
     }
 
-    return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-        childAspectRatio: 1.5,
-      ),
-      itemCount: _categories.length,
-      itemBuilder: (context, index) => _buildCategoryCard(_categories[index], isDark),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        int crossAxisCount = 4;
+        if (width < 600) {
+          crossAxisCount = 1;
+        } else if (width < 900) {
+          crossAxisCount = 2;
+        } else if (width < 1200) {
+          crossAxisCount = 3;
+        }
+
+        final cardWidth = (width - 48 - (crossAxisCount - 1) * 16) / crossAxisCount;
+        final childAspectRatio = cardWidth / 190;
+
+        return GridView.builder(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            crossAxisSpacing: 16,
+            mainAxisSpacing: 16,
+            childAspectRatio: childAspectRatio,
+          ),
+          itemCount: _categories.length,
+          itemBuilder: (context, index) => _buildCategoryCard(_categories[index], isDark),
+        );
+      },
     );
   }
 

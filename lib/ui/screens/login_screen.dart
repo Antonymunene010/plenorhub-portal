@@ -276,7 +276,7 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                       Container(
                         padding: const EdgeInsets.all(32),
                         decoration: BoxDecoration(
-                          color: Theme.of(context).scaffoldBackgroundColor,
+                          color: isDark ? MerchantColors.darkSurface : Theme.of(context).scaffoldBackgroundColor,
                           borderRadius: BorderRadius.circular(24),
                           boxShadow: [
                             BoxShadow(
