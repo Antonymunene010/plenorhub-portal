@@ -1031,7 +1031,16 @@ class _MerchantCard extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: isPendingInvitation ? null : onViewProducts,
-                      child: Text(isPendingInvitation ? 'Awaiting signup' : context.tr('products')),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          isPendingInvitation ? 'Awaiting signup' : context.tr('products'),
+                          maxLines: 1,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
