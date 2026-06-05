@@ -617,44 +617,63 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
   }
 
   Widget _buildMerchantGrid() {
-    return GridView.builder(
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 350,
-        mainAxisSpacing: 16,
-        crossAxisSpacing: 16,
-        childAspectRatio: 0.75,
-      ),
-      itemCount: _merchants.length,
-      itemBuilder: (context, index) {
-        final merchant = _merchants[index];
-        final isPendingInvitation = _isPendingInvitation(merchant);
-        final isDeletedMerchant = _isDeletedMerchant(merchant);
-        return _MerchantCard(
-          merchant: merchant,
-          onEdit: isPendingInvitation || isDeletedMerchant
-              ? null
-              : () => _showEditMerchantDialog(merchant),
-          onSuspend: isPendingInvitation ? null : () => _handleSuspendMerchant(merchant),
-          onRestore: isPendingInvitation ? null : () => _handleRestoreMerchant(merchant),
-          onDelete: isPendingInvitation
-              ? () => _handleCancelMerchantInvitation(merchant)
-              : () => _handleDeleteMerchant(merchant),
-          onPermanentDelete: isPendingInvitation || !isDeletedMerchant
-              ? null
-              : () => _handlePermanentDeleteMerchant(merchant),
-          onViewProducts: () {
-            if (isPendingInvitation) return;
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => MerchantProductsScreenWrapper(
-                  merchantId: merchant['id'],
-                  merchantName: merchant['name'] ?? context.tr('merchant'),
-                ),
-              ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        int crossAxisCount = 3;
+        if (width < 650) {
+          crossAxisCount = 1;
+        } else if (width < 950) {
+          crossAxisCount = 2;
+        } else if (width < 1300) {
+          crossAxisCount = 3;
+        } else {
+          crossAxisCount = 4;
+        }
+
+        final cardWidth = (width - (crossAxisCount - 1) * 16) / crossAxisCount;
+        final childAspectRatio = cardWidth / 330;
+
+        return GridView.builder(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            mainAxisSpacing: 16,
+            crossAxisSpacing: 16,
+            childAspectRatio: childAspectRatio,
+          ),
+          itemCount: _merchants.length,
+          itemBuilder: (context, index) {
+            final merchant = _merchants[index];
+            final isPendingInvitation = _isPendingInvitation(merchant);
+            final isDeletedMerchant = _isDeletedMerchant(merchant);
+            return _MerchantCard(
+              merchant: merchant,
+              onEdit: isPendingInvitation || isDeletedMerchant
+                  ? null
+                  : () => _showEditMerchantDialog(merchant),
+              onSuspend: isPendingInvitation ? null : () => _handleSuspendMerchant(merchant),
+              onRestore: isPendingInvitation ? null : () => _handleRestoreMerchant(merchant),
+              onDelete: isPendingInvitation
+                  ? () => _handleCancelMerchantInvitation(merchant)
+                  : () => _handleDeleteMerchant(merchant),
+              onPermanentDelete: isPendingInvitation || !isDeletedMerchant
+                  ? null
+                  : () => _handlePermanentDeleteMerchant(merchant),
+              onViewProducts: () {
+                if (isPendingInvitation) return;
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => MerchantProductsScreenWrapper(
+                      merchantId: merchant['id'],
+                      merchantName: merchant['name'] ?? context.tr('merchant'),
+                    ),
+                  ),
+                );
+              },
+              onTap: () => _showMerchantDetails(merchant),
             );
           },
-          onTap: () => _showMerchantDetails(merchant),
         );
       },
     );
@@ -1039,6 +1058,7 @@ class _MerchantCard extends StatelessWidget {
                         child: Text(
                           isPendingInvitation ? 'Awaiting signup' : context.tr('products'),
                           maxLines: 1,
+                          softWrap: false,
                         ),
                       ),
                     ),
