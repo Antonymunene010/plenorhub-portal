@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
+import 'package:http/http.dart' as raw_http;
 import 'package:universal_html/html.dart' as html;
 import '../config/api_config.dart';
 import 'merchant_auth_service.dart';
+
+final http = _AuthCheckClient(raw_http.Client(), MerchantAuthService());
 
 /// Service for importing merchant data from Wix
 class WixImportService {
@@ -145,5 +147,20 @@ class WixImportService {
       debugPrint('[WixImportService] disconnect error: $e');
       return false;
     }
+  }
+}
+
+class _AuthCheckClient extends raw_http.BaseClient {
+  _AuthCheckClient(this._inner, this._authService);
+  final raw_http.Client _inner;
+  final MerchantAuthService _authService;
+
+  @override
+  Future<raw_http.StreamedResponse> send(raw_http.BaseRequest request) async {
+    final response = await _inner.send(request);
+    if (response.statusCode == 401) {
+      await _authService.handleAuthFailure();
+    }
+    return response;
   }
 }
