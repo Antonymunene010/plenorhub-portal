@@ -74,6 +74,9 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
           _isLoading = false;
         });
       } else {
+        if (response.statusCode == 401) {
+          await _authService.handleAuthFailure();
+        }
         throw Exception('Failed to load products: ${response.statusCode}');
       }
     } catch (e) {

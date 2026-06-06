@@ -449,6 +449,9 @@ class MerchantAuthService {
         // Update session
         await updateSession(mustChangePassword: false);
       } else {
+        if (response.statusCode == 401) {
+          await handleAuthFailure();
+        }
         final error = jsonDecode(response.body);
         throw Exception(error['message'] ?? 'Password change failed');
       }

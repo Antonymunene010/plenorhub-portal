@@ -67,6 +67,9 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
           _isLoading = false;
         });
       } else {
+        if (response.statusCode == 401) {
+          await _authService.handleAuthFailure();
+        }
         throw Exception('Failed to load orders: ${response.statusCode}');
       }
     } catch (e) {
