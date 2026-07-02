@@ -473,7 +473,7 @@ class _AdminDisputesScreenState extends State<AdminDisputesScreen> {
             )
           else
             Container(
-              maxHeight: 300,
+              constraints: const BoxConstraints(maxHeight: 300),
               decoration: BoxDecoration(
                 color: isDark ? Colors.black26 : Colors.white54,
                 borderRadius: BorderRadius.circular(8),

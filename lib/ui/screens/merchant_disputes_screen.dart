@@ -444,7 +444,7 @@ class _MerchantDisputesScreenState extends State<MerchantDisputesScreen> {
             )
           else
             Container(
-              maxHeight: 240,
+              constraints: const BoxConstraints(maxHeight: 240),
               decoration: BoxDecoration(
                 color: isDark ? Colors.black26 : Colors.white54,
                 borderRadius: BorderRadius.circular(8),
