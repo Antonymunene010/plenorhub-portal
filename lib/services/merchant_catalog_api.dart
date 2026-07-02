@@ -154,4 +154,30 @@ class MerchantCatalogApi {
       return fetchDashboardOverview();
     }
   }
+
+  Future<List<Map<String, dynamic>>> fetchDisputes() async {
+    final response = await _client.getJson('${_client.merchantPath}/disputes');
+    return _client.extractList(response, fallbackKey: 'disputes');
+  }
+
+  Future<Map<String, dynamic>> fetchDisputeDetail(int disputeId) async {
+    final response = await _client.getJson('${_client.merchantPath}/disputes/$disputeId');
+    return _client.extractMap(response);
+  }
+
+  Future<Map<String, dynamic>> respondToDispute(int disputeId, {required String responseType, required String notes}) async {
+    final response = await _client.postJson(
+      '${_client.merchantPath}/disputes/$disputeId/respond',
+      body: {'response': responseType, 'notes': notes},
+    );
+    return _client.extractMap(response);
+  }
+
+  Future<Map<String, dynamic>> sendDisputeMessage(int disputeId, {required String message}) async {
+    final response = await _client.postJson(
+      '${_client.merchantPath}/disputes/$disputeId/messages',
+      body: {'message': message},
+    );
+    return _client.extractMap(response);
+  }
 }

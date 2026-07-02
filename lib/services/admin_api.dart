@@ -688,6 +688,48 @@ class AdminApi {
     debugPrint('[AdminApi] rejectPayout error: ${response.statusCode}');
     throw Exception('Failed to reject payout: ${response.statusCode}');
   }
+
+  // ========== Disputes Arbitration ==========
+  Future<List<Map<String, dynamic>>> fetchDisputes({String? status}) async {
+    final queryParams = <String, String>{
+      if (status != null && status != 'all') 'status': status,
+    };
+    final uri = Uri.parse('$_baseUrl/admin/disputes')
+        .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+    final response = await http.get(uri, headers: _headers);
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return _extractListData(data);
+    }
+    throw Exception('Failed to load disputes: ${response.statusCode}');
+  }
+
+  Future<Map<String, dynamic>> fetchDisputeDetail(int disputeId) async {
+    final response = await http.get(
+      Uri.parse('$_baseUrl/admin/disputes/$disputeId'),
+      headers: _headers,
+    );
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return _extractMapData(data);
+    }
+    throw Exception('Failed to load dispute details: ${response.statusCode}');
+  }
+
+  Future<Map<String, dynamic>> arbitrateDispute(int disputeId, {required String decision, required String notes}) async {
+    final response = await http.post(
+      Uri.parse('$_baseUrl/admin/disputes/$disputeId/arbitrate'),
+      headers: _headers,
+      body: jsonEncode({
+        'decision': decision,
+        'notes': notes,
+      }),
+    );
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body);
+    }
+    throw Exception('Failed to run arbitration: ${response.statusCode}');
+  }
 }
 
 class _AuthCheckClient extends raw_http.BaseClient {

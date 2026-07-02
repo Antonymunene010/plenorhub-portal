@@ -261,6 +261,16 @@ class MerchantApi {
     required String platform,
   }) =>
       _integration.resyncProduct(productId, platform: platform);
+
+  Future<List<Map<String, dynamic>>> fetchDisputes() => _catalog.fetchDisputes();
+
+  Future<Map<String, dynamic>> fetchDisputeDetail(int disputeId) => _catalog.fetchDisputeDetail(disputeId);
+
+  Future<Map<String, dynamic>> respondToDispute(int disputeId, {required String responseType, required String notes}) =>
+      _catalog.respondToDispute(disputeId, responseType: responseType, notes: notes);
+
+  Future<Map<String, dynamic>> sendDisputeMessage(int disputeId, {required String message}) =>
+      _catalog.sendDisputeMessage(disputeId, message: message);
 }
 
 

@@ -21,6 +21,8 @@ import '../screens/products_screen.dart';
 import '../screens/orders_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/staff_management_screen.dart';
+import '../screens/merchant_disputes_screen.dart';
+import '../screens/admin_disputes_screen.dart';
 
 class MerchantShell extends StatefulWidget {
   const MerchantShell({
@@ -230,6 +232,12 @@ class _MerchantShellState extends State<MerchantShell> {
           pageIndex: 17,
         ),
         _NavItem(
+          icon: Icons.gavel_outlined,
+          selectedIcon: Icons.gavel,
+          labelKey: 'disputes',
+          pageIndex: 18,
+        ),
+        _NavItem(
           icon: Icons.settings_outlined,
           selectedIcon: Icons.settings,
           labelKey: 'settings',
@@ -266,6 +274,13 @@ class _MerchantShellState extends State<MerchantShell> {
         selectedIcon: Icons.shopping_bag,
         labelKey: 'orders',
         pageIndex: 2,
+      ));
+
+      items.add(_NavItem(
+        icon: Icons.gavel_outlined,
+        selectedIcon: Icons.gavel,
+        labelKey: 'disputes',
+        pageIndex: 5,
       ));
     }
     
@@ -322,6 +337,8 @@ class _MerchantShellState extends State<MerchantShell> {
         return const StaffManagementScreen();
       case 4:
         return MerchantSettingsScreen(onProfileSaved: _loadStoreSetupStatus);
+      case 5:
+        return const MerchantDisputesScreen();
       // PlenorHub Admin screens
       case 10:
         return const AdminMerchantsScreen();
@@ -339,6 +356,8 @@ class _MerchantShellState extends State<MerchantShell> {
         return const AdminPayoutsScreen();
       case 16:
         return const AdminEmailSettingsScreen();
+      case 18:
+        return const AdminDisputesScreen();
       default:
         return const SizedBox.shrink();
     }
