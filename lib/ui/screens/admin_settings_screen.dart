@@ -50,6 +50,7 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
     'email_staff_welcome',
     'email_staff_removed',
     'email_staff_added',
+    'email_dispute',
   ];
 
   static const _merchantSettingKeys = [
