@@ -55,11 +55,18 @@ class ProductCard extends StatelessWidget {
     }
   }
 
+  List<String> get _channelKeys {
+    final raw = product['channel_keys'];
+    if (raw is! List) return const [];
+    return raw.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final status = product['status'] as String? ?? 'active';
     final statusColor = status == 'active' ? MerchantColors.success : Colors.grey;
     final statusKey = status == 'active' ? 'in_stock' : 'out_of_stock';
+    final channelKeys = _channelKeys;
 
     return GestureDetector(
       onTap: isSelectionMode ? () => onSelectChanged?.call(!isSelected) : null,
@@ -210,6 +217,63 @@ class ProductCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 6),
+                    if (channelKeys.isEmpty)
+                      Text(
+                        'Hidden from all apps',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: MerchantColors.warning,
+                        ),
+                      )
+                    else
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 2,
+                        children: [
+                          ...channelKeys.take(3).map((key) {
+                            final label = switch (key) {
+                              'bigk' => 'BigK',
+                              'kincore' => 'Kincore',
+                              'shuyi' => 'Shuyi',
+                              'numforlife' => 'NumForLife',
+                              _ => key,
+                            };
+                            return Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: MerchantColors.primaryTeal.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                label,
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w600,
+                                  color: MerchantColors.primaryTeal,
+                                ),
+                              ),
+                            );
+                          }),
+                          if (channelKeys.length > 3)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                '+${channelKeys.length - 3}',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     const Spacer(),
                     if (!isSelectionMode)
                       Row(
