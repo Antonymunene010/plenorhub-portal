@@ -24,6 +24,7 @@ class AdminDialogInput extends StatelessWidget {
     this.suffixIcon,
     this.maxLines = 1,
     this.keyboardType,
+    this.textCapitalization = TextCapitalization.none,
     this.validator,
     this.onChanged,
     this.enabled = true,
@@ -36,6 +37,7 @@ class AdminDialogInput extends StatelessWidget {
   final Widget? suffixIcon;
   final int maxLines;
   final TextInputType? keyboardType;
+  final TextCapitalization textCapitalization;
   final String? Function(String?)? validator;
   final void Function(String)? onChanged;
   final bool enabled;
@@ -48,6 +50,7 @@ class AdminDialogInput extends StatelessWidget {
       controller: controller,
       maxLines: maxLines,
       keyboardType: keyboardType,
+      textCapitalization: textCapitalization,
       validator: validator,
       onChanged: onChanged,
       enabled: enabled,

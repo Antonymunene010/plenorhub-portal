@@ -6,6 +6,7 @@ import '../../services/localization_service.dart';
 import '../../services/merchant_auth_service.dart';
 import '../../services/merchant_api.dart';
 import '../../services/settings_service.dart';
+import '../../theme/breakpoints.dart';
 import '../../theme/merchant_theme.dart';
 import '../screens/admin_dashboard_screen.dart';
 import '../screens/admin_merchants_screen.dart';
@@ -45,6 +46,7 @@ class _MerchantShellState extends State<MerchantShell> {
   String? _ordersStatusFilter;
   bool _isLanguageExpanded = false;
   bool _isAdminMode = false; // For PlenorHub admin role switching
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final _authService = MerchantAuthService();
   final _api = MerchantApi.instance;
   bool _storeSetupComplete = true;
@@ -371,230 +373,316 @@ class _MerchantShellState extends State<MerchantShell> {
     }
   }
 
+  void _selectNav(int index) {
+    setState(() => _selectedIndex = index);
+    if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  Widget _buildExpandedSidebar(
+    List<_NavItem> destinations,
+    bool isDark,
+    SettingsService settings,
+    MerchantSession? session,
+  ) {
+    return Container(
+      width: 240,
+      color: isDark ? MerchantColors.darkSurface : MerchantColors.lightSurface,
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.asset(
+                      'assets/images/plenorhub_logo.png',
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _profileName?.isNotEmpty == true
+                            ? _profileName!
+                            : (session?.name ?? 'Merchant'),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        AppModeConfig.isAdmin
+                            ? 'Admin Portal'
+                            : context.tr('merchant_portal'),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark
+                              ? MerchantColors.darkTextSecondary
+                              : MerchantColors.lightTextSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+              children: [
+                for (var i = 0; i < destinations.length; i++)
+                  _buildNavItem(i, isDark, destinations),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                _buildLanguageDropdown(isDark, settings),
+                const SizedBox(height: 4),
+                _buildThemeModeMenu(isDark, settings),
+                const SizedBox(height: 8),
+                _buildBottomAction(
+                  icon: Icons.logout,
+                  label: context.tr('sign_out'),
+                  onTap: widget.onLogout,
+                  isDark: isDark,
+                  isDestructive: true,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompactRail(
+    List<_NavItem> destinations,
+    bool isDark,
+    SettingsService settings,
+  ) {
+    return Container(
+      width: 72,
+      color: isDark ? MerchantColors.darkSurface : MerchantColors.lightSurface,
+      child: Column(
+        children: [
+          const SizedBox(height: 16),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset(
+                'assets/images/plenorhub_logo.png',
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Expanded(
+            child: ListView(
+              children: [
+                for (var i = 0; i < destinations.length; i++)
+                  _buildCompactNavItem(i, isDark, destinations),
+              ],
+            ),
+          ),
+          PopupMenuButton<String>(
+            tooltip: context.tr('language'),
+            onSelected: (lang) => settings.setLanguage(lang),
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'en',
+                child: Row(
+                  children: [
+                    if (settings.locale.languageCode == 'en')
+                      const Icon(Icons.check, size: 18),
+                    const SizedBox(width: 8),
+                    const Text('English'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'zh',
+                child: Row(
+                  children: [
+                    if (settings.locale.languageCode == 'zh')
+                      const Icon(Icons.check, size: 18),
+                    const SizedBox(width: 8),
+                    const Text('中文'),
+                  ],
+                ),
+              ),
+            ],
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Icon(
+                Icons.language,
+                color: isDark
+                    ? MerchantColors.darkTextSecondary
+                    : MerchantColors.lightTextSecondary,
+              ),
+            ),
+          ),
+          PopupMenuButton<ThemeMode>(
+            tooltip: 'Theme',
+            onSelected: widget.onThemeModeChanged,
+            itemBuilder: (context) => ThemeMode.values
+                .map(
+                  (mode) => PopupMenuItem<ThemeMode>(
+                    value: mode,
+                    child: Row(
+                      children: [
+                        if (settings.themeMode == mode)
+                          const Icon(Icons.check, size: 18)
+                        else
+                          const SizedBox(width: 18),
+                        const SizedBox(width: 8),
+                        Icon(_themeIconForMode(mode), size: 18),
+                        const SizedBox(width: 8),
+                        Text(_themeLabelForMode(context, mode)),
+                      ],
+                    ),
+                  ),
+                )
+                .toList(),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Icon(
+                _themeIconForMode(settings.themeMode),
+                color: isDark
+                    ? MerchantColors.darkTextSecondary
+                    : MerchantColors.lightTextSecondary,
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: widget.onLogout,
+            icon: Icon(
+              Icons.logout,
+              color: MerchantColors.error.withValues(alpha: 0.8),
+            ),
+            tooltip: context.tr('sign_out'),
+          ),
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final session = _authService.currentSession;
     final destinations = _getDestinations(context);
     final settings = SettingsService.instance;
+    final useDrawer = context.useDrawerNav;
+    final useExpanded = context.useExpandedSidebar;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final bool useRail = constraints.maxWidth > 900;
-        
-        return Scaffold(
-          body: Row(
-            children: [
-              // Navigation sidebar
-              if (useRail)
-                Container(
-                  width: 240,
-                  color: isDark ? MerchantColors.darkSurface : MerchantColors.lightSurface,
-                  child: Column(
-                    children: [
-                      // Logo header
-                      Container(
-                        padding: const EdgeInsets.all(20),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(12),
-                                child: Image.asset(
-                                  'assets/images/plenorhub_logo.png',
-                                  fit: BoxFit.contain,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _profileName?.isNotEmpty == true ? _profileName! : (session?.name ?? 'Merchant'),
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  Text(
-                                    AppModeConfig.isAdmin
-                                        ? 'Admin Portal'
-                                        : context.tr('merchant_portal'),
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Divider(height: 1),
-                      
-                      // Navigation items
-                      Expanded(
-                        child: ListView(
-                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                          children: [
-                            for (var i = 0; i < destinations.length; i++)
-                              _buildNavItem(i, isDark, destinations),
-                          ],
-                        ),
-                      ),
-                      
-                      const Divider(height: 1),
-                      
-                      // Bottom actions
-                      Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          children: [
-                            // Language toggle - inline dropdown
-                            _buildLanguageDropdown(isDark, settings),
-                            const SizedBox(height: 4),
-                            // Theme selector
-                            _buildThemeModeMenu(isDark, settings),
-                            const SizedBox(height: 8),
-                            // Logout
-                            _buildBottomAction(
-                              icon: Icons.logout,
-                              label: context.tr('sign_out'),
-                              onTap: widget.onLogout,
-                              isDark: isDark,
-                              isDestructive: true,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                // Narrow navigation rail
-                Container(
-                  width: 72,
-                  color: isDark ? MerchantColors.darkSurface : MerchantColors.lightSurface,
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 16),
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.asset(
-                            'assets/images/plenorhub_logo.png',
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      for (var i = 0; i < destinations.length; i++)
-                        _buildCompactNavItem(i, isDark, destinations),
-                      const Spacer(),
-                      // Language toggle
-                      PopupMenuButton<String>(
-                        tooltip: context.tr('language'),
-                        onSelected: (lang) => settings.setLanguage(lang),
-                        itemBuilder: (context) => [
-                          PopupMenuItem(
-                            value: 'en',
-                            child: Row(
-                              children: [
-                                if (settings.locale.languageCode == 'en')
-                                  const Icon(Icons.check, size: 18),
-                                const SizedBox(width: 8),
-                                const Text('English'),
-                              ],
-                            ),
-                          ),
-                          PopupMenuItem(
-                            value: 'zh',
-                            child: Row(
-                              children: [
-                                if (settings.locale.languageCode == 'zh')
-                                  const Icon(Icons.check, size: 18),
-                                const SizedBox(width: 8),
-                                const Text('中文'),
-                              ],
-                            ),
-                          ),
-                        ],
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Icon(
-                            Icons.language,
-                            color: isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary,
-                          ),
-                        ),
-                      ),
-                      PopupMenuButton<ThemeMode>(
-                        tooltip: 'Theme',
-                        onSelected: widget.onThemeModeChanged,
-                        itemBuilder: (context) => ThemeMode.values
-                            .map(
-                              (mode) => PopupMenuItem<ThemeMode>(
-                                value: mode,
-                                child: Row(
-                                  children: [
-                                    if (settings.themeMode == mode)
-                                      const Icon(Icons.check, size: 18)
-                                    else
-                                      const SizedBox(width: 18),
-                                    const SizedBox(width: 8),
-                                    Icon(_themeIconForMode(mode), size: 18),
-                                    const SizedBox(width: 8),
-                                    Text(_themeLabelForMode(context, mode)),
-                                  ],
-                                ),
-                              ),
-                            )
-                            .toList(),
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Icon(
-                            _themeIconForMode(settings.themeMode),
-                            color: isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: widget.onLogout,
-                        icon: Icon(
-                          Icons.logout,
-                          color: MerchantColors.error.withValues(alpha: 0.8),
-                        ),
-                        tooltip: context.tr('sign_out'),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                  ),
-                ),
-              
-              // Main content
-              Expanded(
-                child: Column(
-                  children: [
-                    _buildStoreSetupBanner(isDark),
-                    Expanded(child: _buildPage(destinations[_selectedIndex].pageIndex)),
-                  ],
+    return Scaffold(
+      key: _scaffoldKey,
+      drawer: useDrawer
+          ? Drawer(
+              width: 280,
+              backgroundColor: isDark
+                  ? MerchantColors.darkSurface
+                  : MerchantColors.lightSurface,
+              child: SafeArea(
+                child: _buildExpandedSidebar(
+                  destinations,
+                  isDark,
+                  settings,
+                  session,
                 ),
               ),
-            ],
+            )
+          : null,
+      body: Row(
+        children: [
+          if (!useDrawer)
+            useExpanded
+                ? _buildExpandedSidebar(
+                    destinations,
+                    isDark,
+                    settings,
+                    session,
+                  )
+                : _buildCompactRail(destinations, isDark, settings),
+          Expanded(
+            child: Column(
+              children: [
+                if (useDrawer)
+                  Material(
+                    color: isDark
+                        ? MerchantColors.darkSurface
+                        : MerchantColors.lightSurface,
+                    child: SafeArea(
+                      bottom: false,
+                      child: SizedBox(
+                        height: 56,
+                        child: Row(
+                          children: [
+                            IconButton(
+                              tooltip: 'Menu',
+                              onPressed: () =>
+                                  _scaffoldKey.currentState?.openDrawer(),
+                              icon: const Icon(Icons.menu),
+                            ),
+                            Expanded(
+                              child: Text(
+                                destinations.isNotEmpty
+                                    ? context.tr(
+                                        destinations[_selectedIndex].labelKey,
+                                      )
+                                    : 'PlenorHub',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 16,
+                                  color: isDark
+                                      ? MerchantColors.darkTextPrimary
+                                      : MerchantColors.lightTextPrimary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                _buildStoreSetupBanner(isDark),
+                Expanded(
+                  child: _buildPage(destinations[_selectedIndex].pageIndex),
+                ),
+              ],
+            ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 
@@ -659,7 +747,7 @@ class _MerchantShellState extends State<MerchantShell> {
             : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
-          onTap: () => setState(() => _selectedIndex = index),
+          onTap: () => _selectNav(index),
           borderRadius: BorderRadius.circular(12),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -673,13 +761,16 @@ class _MerchantShellState extends State<MerchantShell> {
                   size: 22,
                 ),
                 const SizedBox(width: 12),
-                Text(
-                  context.tr(item.labelKey),
-                  style: TextStyle(
-                    color: isSelected
-                        ? MerchantColors.primaryTeal
-                        : (isDark ? MerchantColors.darkTextPrimary : MerchantColors.lightTextPrimary),
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                Expanded(
+                  child: Text(
+                    context.tr(item.labelKey),
+                    style: TextStyle(
+                      color: isSelected
+                          ? MerchantColors.primaryTeal
+                          : (isDark ? MerchantColors.darkTextPrimary : MerchantColors.lightTextPrimary),
+                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
@@ -697,7 +788,7 @@ class _MerchantShellState extends State<MerchantShell> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: IconButton(
-        onPressed: () => setState(() => _selectedIndex = index),
+        onPressed: () => _selectNav(index),
         icon: Icon(
           isSelected ? item.selectedIcon : item.icon,
           color: isSelected
