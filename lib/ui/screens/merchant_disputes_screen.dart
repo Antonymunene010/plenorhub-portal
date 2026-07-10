@@ -274,14 +274,23 @@ class _MerchantDisputesScreenState extends State<MerchantDisputesScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isDark
-            ? MerchantColors.primaryTeal.withOpacity(0.08)
-            : MerchantColors.primaryTeal.withOpacity(0.06),
-        borderRadius: BorderRadius.circular(16),
+        color: isDark ? MerchantColors.darkSurface : Colors.white,
+        borderRadius: const BorderRadius.only(
+          topRight: Radius.circular(16),
+          bottomRight: Radius.circular(16),
+          topLeft: Radius.circular(4),
+          bottomLeft: Radius.circular(4),
+        ),
+        border: Border(
+          left: BorderSide(
+            color: MerchantColors.primaryTeal.withOpacity(isExpanded ? 0.8 : 0.3),
+            width: 4.0,
+          ),
+        ),
         boxShadow: isExpanded
             ? [
                 BoxShadow(
-                  color: MerchantColors.primaryTeal.withOpacity(0.15),
+                  color: MerchantColors.primaryTeal.withOpacity(0.08),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),

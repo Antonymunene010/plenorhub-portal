@@ -728,6 +728,12 @@ class AdminApi {
     if (response.statusCode == 200) {
       return jsonDecode(response.body);
     }
+    try {
+      final body = jsonDecode(response.body);
+      if (body is Map && body.containsKey('message')) {
+        throw Exception(body['message']);
+      }
+    } catch (_) {}
     throw Exception('Failed to run arbitration: ${response.statusCode}');
   }
 }
