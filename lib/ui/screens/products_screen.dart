@@ -2431,6 +2431,80 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
+
+    final headerTitle = Text(
+      _selectionMode 
+          ? '${_selectedProductIds.length} selected'
+          : context.tr('products'),
+      style: TextStyle(
+        fontSize: 24,
+        fontWeight: FontWeight.bold,
+        color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+      ),
+    );
+
+    final actionsWrapList = [
+      if (_selectionMode) ...[
+        if (_selectedProductIds.isNotEmpty && _channels.isNotEmpty)
+          OutlinedButton.icon(
+            onPressed: _isBulkChannelsUpdating ? null : () => _showBulkChannelsDialog(),
+            icon: _isBulkChannelsUpdating
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.storefront_outlined, size: 18),
+            label: Text(_isBulkChannelsUpdating ? 'Updating...' : 'Set Channels'),
+          ),
+        if (_selectedProductIds.isNotEmpty && (_shopifyConnected || _wixConnected))
+          ElevatedButton.icon(
+            onPressed: _isExportingBulk ? null : () => _showBulkExportDialog(),
+            icon: _isExportingBulk 
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Icon(Icons.cloud_upload, size: 18),
+            label: Text(_isExportingBulk ? 'Exporting...' : 'Export Selected'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: MerchantColors.primaryTeal,
+            ),
+          ),
+        TextButton.icon(
+          onPressed: () {
+            setState(() {
+              if (_selectedProductIds.length == _products.length) {
+                _selectedProductIds.clear();
+              } else {
+                _selectedProductIds = _products.map((p) => p['id'] as int).toSet();
+              }
+            });
+          },
+          icon: Icon(
+            _selectedProductIds.length == _products.length 
+                ? Icons.deselect 
+                : Icons.select_all,
+            size: 18,
+          ),
+          label: Text(_selectedProductIds.length == _products.length ? 'Deselect All' : 'Select All'),
+        ),
+        OutlinedButton(
+          onPressed: () => setState(() {
+            _selectionMode = false;
+            _selectedProductIds.clear();
+          }),
+          child: const Text('Cancel'),
+        ),
+      ] else ...[
+        // Toggle selection mode button
+        if (_products.isNotEmpty)
+          OutlinedButton.icon(
+            onPressed: () => setState(() => _selectionMode = true),
+            icon: const Icon(Icons.checklist, size: 18),
+            label: Text((_shopifyConnected || _wixConnected) ? 'Bulk actions' : 'Select'),
+          ),
+        ElevatedButton.icon(
+          onPressed: _storeSetupComplete ? () => _showProductDialog() : _showStoreSetupRequiredDialog,
+          icon: const Icon(Icons.add),
+          label: Text(context.tr('add_product')),
+        ),
+      ],
+    ];
 
     return Padding(
       padding: const EdgeInsets.all(24),
@@ -2438,90 +2512,33 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _selectionMode 
-                      ? '${_selectedProductIds.length} selected'
-                      : context.tr('products'),
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
-                  ),
-                ),
-              ),
-              // Selection mode controls
-              if (_selectionMode) ...[
-                if (_selectedProductIds.isNotEmpty && _channels.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: OutlinedButton.icon(
-                      onPressed: _isBulkChannelsUpdating ? null : () => _showBulkChannelsDialog(),
-                      icon: _isBulkChannelsUpdating
-                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.storefront_outlined, size: 18),
-                      label: Text(_isBulkChannelsUpdating ? 'Updating...' : 'Set Channels'),
+          isMobile
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    headerTitle,
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: actionsWrapList,
                     ),
-                  ),
-                if (_selectedProductIds.isNotEmpty && (_shopifyConnected || _wixConnected))
-                  ElevatedButton.icon(
-                    onPressed: _isExportingBulk ? null : () => _showBulkExportDialog(),
-                    icon: _isExportingBulk 
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.cloud_upload, size: 18),
-                    label: Text(_isExportingBulk ? 'Exporting...' : 'Export Selected'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: MerchantColors.primaryTeal,
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: headerTitle),
+                    Row(
+                      children: actionsWrapList.map((widget) {
+                        return Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: widget,
+                        );
+                      }).toList(),
                     ),
-                  ),
-                const SizedBox(width: 8),
-                TextButton.icon(
-                  onPressed: () {
-                    setState(() {
-                      if (_selectedProductIds.length == _products.length) {
-                        _selectedProductIds.clear();
-                      } else {
-                        _selectedProductIds = _products.map((p) => p['id'] as int).toSet();
-                      }
-                    });
-                  },
-                  icon: Icon(
-                    _selectedProductIds.length == _products.length 
-                        ? Icons.deselect 
-                        : Icons.select_all,
-                    size: 18,
-                  ),
-                  label: Text(_selectedProductIds.length == _products.length ? 'Deselect All' : 'Select All'),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  onPressed: () => setState(() {
-                    _selectionMode = false;
-                    _selectedProductIds.clear();
-                  }),
-                  child: const Text('Cancel'),
-                ),
-              ] else ...[
-                // Toggle selection mode button
-                if (_products.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: OutlinedButton.icon(
-                      onPressed: () => setState(() => _selectionMode = true),
-                      icon: const Icon(Icons.checklist, size: 18),
-                      label: Text((_shopifyConnected || _wixConnected) ? 'Bulk actions' : 'Select'),
-                    ),
-                  ),
-                ElevatedButton.icon(
-                  onPressed: _storeSetupComplete ? () => _showProductDialog() : _showStoreSetupRequiredDialog,
-                  icon: const Icon(Icons.add),
-                  label: Text(context.tr('add_product')),
-                ),
-              ],
-            ],
-          ),
           const SizedBox(height: 24),
 
           // Filters
