@@ -45,6 +45,7 @@ class ProductCard extends StatelessWidget {
       case 'CNY': case 'JPY': return '¥';
       case 'EUR': return '€';
       case 'GBP': return '£';
+      case 'AUD': return 'A\$';
       case 'MYR': return 'RM ';
       case 'SGD': return 'S\$';
       case 'KRW': return '₩';

@@ -356,6 +356,7 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
       'CNY' || 'RMB' => '¥',
       'EUR' => '€',
       'GBP' => '£',
+      'AUD' => 'A\$',
       'MYR' => 'RM',
       'JPY' => '¥',
       'KRW' => '₩',

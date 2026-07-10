@@ -27,6 +27,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
       case 'CNY': case 'JPY': return '¥';
       case 'EUR': return '€';
       case 'GBP': return '£';
+      case 'AUD': return 'A\$';
       case 'KRW': return '₩';
       case 'INR': return '₹';
       case 'MYR': return 'RM';

@@ -81,6 +81,18 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
     if (selectedState == null && selectedCountry.states.isNotEmpty) {
       selectedState = selectedCountry.states.first;
     }
+    String? selectedUkLocality;
+    if (selectedCountry.code == 'GB' && selectedState != null) {
+      final localities = AddressData.getUkLocalities(selectedState);
+      final existingCity = address?['city'] as String? ?? '';
+      if (existingCity.isNotEmpty && localities.contains(existingCity)) {
+        selectedUkLocality = existingCity;
+      } else if (existingCity.isNotEmpty && localities.contains('Other')) {
+        selectedUkLocality = 'Other';
+      } else {
+        selectedUkLocality = localities.isNotEmpty ? localities.first : null;
+      }
+    }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -229,6 +241,15 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                             selectedState = country.states.isNotEmpty
                                 ? country.states.first
                                 : null;
+                            selectedUkLocality = null;
+                            cityController.clear();
+                            if (country.code == 'GB' && selectedState != null) {
+                              final localities =
+                                  AddressData.getUkLocalities(selectedState!);
+                              selectedUkLocality = localities.isNotEmpty
+                                  ? localities.first
+                                  : null;
+                            }
                           });
                         },
                       ),
@@ -274,7 +295,7 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                     const SizedBox(height: 12),
 
                     // State/Province dropdown (if applicable)
-                    if (selectedCountry.states.isNotEmpty) ...[
+                    if (config.showState && selectedCountry.states.isNotEmpty) ...[
                       InkWell(
                         onTap: () => _showStatePicker(
                           dialogContext,
@@ -283,6 +304,14 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                           (state) {
                             setDialogState(() {
                               selectedState = state;
+                              if (selectedCountry.code == 'GB') {
+                                final localities =
+                                    AddressData.getUkLocalities(state);
+                                selectedUkLocality = localities.isNotEmpty
+                                    ? localities.first
+                                    : null;
+                                cityController.clear();
+                              }
                             });
                           },
                         ),
@@ -335,14 +364,102 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                       const SizedBox(height: 12),
                     ],
 
-                    // City
-                    TextField(
-                      controller: cityController,
-                      decoration: InputDecoration(
-                        labelText: '${config.cityLabel} *',
-                        prefixIcon: Icon(Icons.location_city, size: 20),
+                    // City / UK locality
+                    if (selectedCountry.code == 'GB') ...[
+                      InkWell(
+                        onTap: selectedState == null
+                            ? null
+                            : () {
+                                final localities =
+                                    AddressData.getUkLocalities(selectedState!);
+                                if (localities.isEmpty) return;
+                                showDialog(
+                                  context: dialogContext,
+                                  builder: (ctx) => SimpleDialog(
+                                    title: Text('Select ${config.cityLabel}'),
+                                    children: localities
+                                        .map(
+                                          (loc) => SimpleDialogOption(
+                                            onPressed: () {
+                                              setDialogState(() {
+                                                selectedUkLocality = loc;
+                                                if (loc != 'Other') {
+                                                  cityController.clear();
+                                                }
+                                              });
+                                              Navigator.pop(ctx);
+                                            },
+                                            child: Text(loc),
+                                          ),
+                                        )
+                                        .toList(),
+                                  ),
+                                );
+                              },
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 14,
+                          ),
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.white24
+                                  : Colors.grey.shade400,
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.location_city,
+                                size: 20,
+                                color: MerchantColors.primaryTeal,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  selectedUkLocality ??
+                                      'Select ${config.cityLabel}',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    color: selectedUkLocality != null
+                                        ? (isDark
+                                              ? Colors.white
+                                              : Colors.black87)
+                                        : (isDark
+                                              ? Colors.white38
+                                              : Colors.grey),
+                                  ),
+                                ),
+                              ),
+                              Icon(
+                                Icons.arrow_drop_down,
+                                color: isDark ? Colors.white60 : Colors.grey,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
+                      if (selectedUkLocality == 'Other') ...[
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: cityController,
+                          decoration: InputDecoration(
+                            labelText: 'City / Town *',
+                            prefixIcon: Icon(Icons.location_city, size: 20),
+                          ),
+                        ),
+                      ],
+                    ] else
+                      TextField(
+                        controller: cityController,
+                        decoration: InputDecoration(
+                          labelText: '${config.cityLabel} *',
+                          prefixIcon: Icon(Icons.location_city, size: 20),
+                        ),
+                      ),
                     const SizedBox(height: 12),
 
                     // Street address
@@ -411,13 +528,25 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                 onPressed: isSaving
                     ? null
                     : () async {
+                        final resolvedCity = selectedCountry.code == 'GB'
+                            ? (selectedUkLocality == 'Other' ||
+                                    selectedUkLocality == null
+                                ? cityController.text.trim()
+                                : selectedUkLocality!)
+                            : cityController.text.trim();
+                        final cityMissing = selectedCountry.code == 'GB'
+                            ? (selectedUkLocality == null ||
+                                (selectedUkLocality == 'Other' &&
+                                    cityController.text.trim().isEmpty))
+                            : cityController.text.isEmpty;
+
                         // Validation
                         if (nameController.text.isEmpty ||
                             contactNameController.text.isEmpty ||
                             phoneController.text.isEmpty ||
                             (selectedCountry.states.isNotEmpty &&
                                 selectedState == null) ||
-                            cityController.text.isEmpty ||
+                            cityMissing ||
                             street1Controller.text.isEmpty ||
                             (selectedCountry.formConfig.postalRequired &&
                                 postalCodeController.text.isEmpty)) {
@@ -441,7 +570,7 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                               '${selectedCountry.phoneCode} ${phoneController.text}',
                           'country_code': selectedCountry.code,
                           'state': selectedState ?? '',
-                          'city': cityController.text,
+                          'city': resolvedCity,
                           'street_line1': street1Controller.text,
                           'street_line2': street2Controller.text.isEmpty
                               ? null

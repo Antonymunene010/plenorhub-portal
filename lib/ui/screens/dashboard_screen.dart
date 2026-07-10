@@ -605,6 +605,7 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
       'CNY' || 'RMB' => '¥',
       'EUR' => '€',
       'GBP' => '£',
+      'AUD' => 'A\$',
       'MYR' => 'RM',
       'JPY' => '¥',
       'KRW' => '₩',
