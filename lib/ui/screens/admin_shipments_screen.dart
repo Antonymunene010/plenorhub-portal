@@ -53,6 +53,7 @@ class _AdminShipmentsScreenState extends State<AdminShipmentsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
 
     return Scaffold(
       backgroundColor: isDark ? AdminColors.darkBackground : AdminColors.lightBackground,
@@ -62,50 +63,101 @@ class _AdminShipmentsScreenState extends State<AdminShipmentsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Header
-            Row(
-              children: [
-                Icon(Icons.local_shipping, size: 28, color: AdminColors.primaryBlue),
-                const SizedBox(width: 12),
-                Text(
-                  context.tr('shipments'),
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+            isMobile
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.local_shipping, size: 28, color: AdminColors.primaryBlue),
+                          const SizedBox(width: 12),
+                          Text(
+                            context.tr('shipments'),
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+                            ),
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            onPressed: _loadShipments,
+                            icon: const Icon(Icons.refresh),
+                            tooltip: context.tr('refresh'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: isDark ? AdminColors.cardSurface : Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: _statusFilter,
+                            isExpanded: true,
+                            items: [
+                              DropdownMenuItem(value: 'all', child: Text(context.tr('all'))),
+                              DropdownMenuItem(value: 'dispatched', child: Text(context.tr('dispatched'))),
+                              DropdownMenuItem(value: 'delivered', child: Text(context.tr('delivered'))),
+                            ],
+                            onChanged: (value) {
+                              if (value == null) return;
+                              setState(() => _statusFilter = value);
+                              _loadShipments();
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Icon(Icons.local_shipping, size: 28, color: AdminColors.primaryBlue),
+                      const SizedBox(width: 12),
+                      Text(
+                        context.tr('shipments'),
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+                        ),
+                      ),
+                      const Spacer(),
+                      // Status filter
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: isDark ? AdminColors.cardSurface : Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: _statusFilter,
+                            items: [
+                              DropdownMenuItem(value: 'all', child: Text(context.tr('all'))),
+                              DropdownMenuItem(value: 'dispatched', child: Text(context.tr('dispatched'))),
+                              DropdownMenuItem(value: 'delivered', child: Text(context.tr('delivered'))),
+                            ],
+                            onChanged: (value) {
+                              if (value == null) return;
+                              setState(() => _statusFilter = value);
+                              _loadShipments();
+                            },
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      IconButton(
+                        onPressed: _loadShipments,
+                        icon: const Icon(Icons.refresh),
+                        tooltip: context.tr('refresh'),
+                      ),
+                    ],
                   ),
-                ),
-                const Spacer(),
-                // Status filter
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: isDark ? AdminColors.cardSurface : Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _statusFilter,
-                      items: [
-                        DropdownMenuItem(value: 'all', child: Text(context.tr('all'))),
-                        DropdownMenuItem(value: 'dispatched', child: Text(context.tr('dispatched'))),
-                        DropdownMenuItem(value: 'delivered', child: Text(context.tr('delivered'))),
-                      ],
-                      onChanged: (value) {
-                        if (value == null) return;
-                        setState(() => _statusFilter = value);
-                        _loadShipments();
-                      },
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                IconButton(
-                  onPressed: _loadShipments,
-                  icon: const Icon(Icons.refresh),
-                  tooltip: context.tr('refresh'),
-                ),
-              ],
-            ),
             const SizedBox(height: 24),
 
             // Content

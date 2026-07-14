@@ -2611,6 +2611,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                             ),
                           )
                         : GridView.builder(
+                            padding: const EdgeInsets.only(bottom: 80),
                             gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                               maxCrossAxisExtent: 320,
                               childAspectRatio: 0.85,

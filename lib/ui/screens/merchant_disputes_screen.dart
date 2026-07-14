@@ -195,6 +195,7 @@ class _MerchantDisputesScreenState extends State<MerchantDisputesScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
 
     return Padding(
       padding: const EdgeInsets.all(24),
@@ -255,7 +256,7 @@ class _MerchantDisputesScreenState extends State<MerchantDisputesScreen> {
                             itemCount: _disputes.length,
                             itemBuilder: (context, index) {
                               final d = _disputes[index];
-                              return _buildDisputeCard(d, isDark);
+                              return _buildDisputeCard(d, isDark, isMobile);
                             },
                           ),
           ),
@@ -264,7 +265,7 @@ class _MerchantDisputesScreenState extends State<MerchantDisputesScreen> {
     );
   }
 
-  Widget _buildDisputeCard(Map<String, dynamic> dispute, bool isDark) {
+  Widget _buildDisputeCard(Map<String, dynamic> dispute, bool isDark, bool isMobile) {
     final id = _safeInt(dispute['id']) ?? 0;
     final isExpanded = _expandedDisputeId == id;
     final status = dispute['status']?.toString() ?? 'pending_merchant';
@@ -320,6 +321,7 @@ class _MerchantDisputesScreenState extends State<MerchantDisputesScreen> {
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
+                crossAxisAlignment: isMobile ? CrossAxisAlignment.start : CrossAxisAlignment.center,
                 children: [
                   Icon(
                     isExpanded ? Icons.expand_less : Icons.expand_more,
@@ -336,41 +338,98 @@ class _MerchantDisputesScreenState extends State<MerchantDisputesScreen> {
                   ),
                   const SizedBox(width: 16),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Order #${dispute['order_number'] ?? dispute['order']?['order_number'] ?? 'N/A'}',
-                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Reason: ${dispute['reason_label'] ?? dispute['reason'] ?? 'Claimed'}',
-                          style: TextStyle(color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary, fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        'KCC ${total.toStringAsFixed(2)}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                      ),
-                      const SizedBox(height: 4),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: statusColor.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          (dispute['status_label'] ?? status).toUpperCase(),
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: statusColor),
-                        ),
-                      ),
-                    ],
+                    child: isMobile
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Order #${dispute['order_number'] ?? dispute['order']?['order_number'] ?? 'N/A'}',
+                                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'KCC ${total.toStringAsFixed(2)}',
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Reason: ${dispute['reason_label'] ?? dispute['reason'] ?? 'Claimed'}',
+                                      style: TextStyle(
+                                        color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: statusColor.withOpacity(0.15),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      (dispute['status_label'] ?? status).toUpperCase(),
+                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: statusColor),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          )
+                        : Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Order #${dispute['order_number'] ?? dispute['order']?['order_number'] ?? 'N/A'}',
+                                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Reason: ${dispute['reason_label'] ?? dispute['reason'] ?? 'Claimed'}',
+                                      style: TextStyle(color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary, fontSize: 13),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    'KCC ${total.toStringAsFixed(2)}',
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: statusColor.withOpacity(0.15),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      (dispute['status_label'] ?? status).toUpperCase(),
+                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: statusColor),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                   ),
                 ],
               ),
