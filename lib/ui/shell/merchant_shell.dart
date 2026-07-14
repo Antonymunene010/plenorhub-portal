@@ -147,34 +147,60 @@ class _MerchantShellState extends State<MerchantShell> {
   Widget _buildStoreSetupBanner(bool isDark) {
     if (_storeSetupComplete || _isAdminMode) return const SizedBox.shrink();
 
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
+
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.storefront_outlined, color: Colors.orange),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                _missingStoreFields.isEmpty
+                    ? 'Complete your store profile before posting products.'
+                    : 'Complete your store profile before posting products: ${_missingStoreFields.map(_formatMissingField).join(', ')}',
+                style: TextStyle(color: isDark ? Colors.white : MerchantColors.lightTextPrimary),
+              ),
+            ),
+          ],
+        ),
+        if (isMobile) ...[
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () => _navigateToPage(4),
+              child: const Text('Complete Store Details'),
+            ),
+          ),
+        ],
+      ],
+    );
+
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+      margin: EdgeInsets.fromLTRB(isMobile ? 12 : 24, 16, isMobile ? 12 : 24, 0),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.orange.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.orange.withValues(alpha: 0.35)),
       ),
-      child: Row(
-        children: [
-          const Icon(Icons.storefront_outlined, color: Colors.orange),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              _missingStoreFields.isEmpty
-                  ? 'Complete your store profile before posting products.'
-                  : 'Complete your store profile before posting products: ${_missingStoreFields.map(_formatMissingField).join(', ')}',
-              style: TextStyle(color: isDark ? Colors.white : MerchantColors.lightTextPrimary),
+      child: isMobile
+          ? content
+          : Row(
+              children: [
+                Expanded(child: content),
+                const SizedBox(width: 12),
+                FilledButton(
+                  onPressed: () => _navigateToPage(4),
+                  child: const Text('Complete Store Details'),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(width: 12),
-          FilledButton(
-            onPressed: () => _navigateToPage(4),
-            child: const Text('Complete Store Details'),
-          ),
-        ],
-      ),
     );
   }
 

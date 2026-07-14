@@ -121,8 +121,9 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                 color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
               ),
             ),
-            content: SizedBox(
-              width: 500,
+            content: Container(
+              width: MediaQuery.of(context).size.width * 0.95,
+              constraints: const BoxConstraints(maxWidth: 500),
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

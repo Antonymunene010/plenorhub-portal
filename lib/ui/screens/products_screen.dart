@@ -496,8 +496,9 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
 
           return AlertDialog(
           title: Text(isEditing ? context.tr('edit_product') : context.tr('add_product')),
-          content: SizedBox(
-            width: 500,
+          content: Container(
+            width: MediaQuery.of(context).size.width * 0.95,
+            constraints: const BoxConstraints(maxWidth: 500),
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -2088,8 +2089,9 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
         builder: (dialogContext, setDialogState) {
           return AlertDialog(
             title: const Text('Set display channels'),
-            content: SizedBox(
-              width: 440,
+            content: Container(
+              width: MediaQuery.of(dialogContext).size.width * 0.95,
+              constraints: const BoxConstraints(maxWidth: 440),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
