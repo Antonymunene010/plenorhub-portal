@@ -491,25 +491,29 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.12) : Colors.grey.shade200),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              "Don't have an account? ",
-              style: TextStyle(
-                color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary,
-                fontSize: 13,
-              ),
+        child: Center(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: "Don't have an account? ",
+                  style: TextStyle(
+                    color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary,
+                    fontSize: 13,
+                  ),
+                ),
+                TextSpan(
+                  text: 'Apply to become a merchant now',
+                  style: TextStyle(
+                    color: isDark ? Colors.white : MerchantColors.primaryTeal,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
             ),
-            Text(
-              'Apply to become a merchant now',
-              style: TextStyle(
-                color: isDark ? Colors.white : MerchantColors.primaryTeal,
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-              ),
-            ),
-          ],
+            textAlign: TextAlign.center,
+          ),
         ),
       ),
     );

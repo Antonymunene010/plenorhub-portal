@@ -305,12 +305,11 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                   // Stats cards
                   LayoutBuilder(
                     builder: (context, constraints) {
-                      // Use 5 columns on wide screens, 2 on narrow, 1 on very narrow
                       final cardWidth = constraints.maxWidth > 900
                           ? (constraints.maxWidth - 64) / 5
                           : constraints.maxWidth > 600
                           ? (constraints.maxWidth - 32) / 3
-                          : constraints.maxWidth > 400
+                          : constraints.maxWidth > 280
                           ? (constraints.maxWidth - 16) / 2
                           : constraints.maxWidth;
                       return Wrap(
@@ -1283,9 +1282,10 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
     return Container(
       width: width,
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 12 : 20),
       decoration: BoxDecoration(
         color: isDark
             ? MerchantColors.primaryTeal.withOpacity(0.08)
@@ -1296,30 +1296,36 @@ class _StatCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: EdgeInsets.all(isMobile ? 8 : 10),
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: color, size: 24),
+            child: Icon(icon, color: color, size: isMobile ? 18 : 24),
           ),
           const SizedBox(height: 16),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: isMobile ? 20 : 24,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+              ),
             ),
           ),
           const SizedBox(height: 4),
           Text(
             context.tr(labelKey),
             style: TextStyle(
+              fontSize: isMobile ? 12 : 14,
               color: isDark
                   ? Colors.white54
                   : MerchantColors.lightTextSecondary,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
