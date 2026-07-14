@@ -1093,6 +1093,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                   decoration: InputDecoration(
                                     hintText: 'Weight',
                                     isDense: true,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                                   ),
                                   keyboardType: TextInputType.numberWithOptions(decimal: true),
                                 ),
@@ -1103,7 +1104,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                   value: weightUnit,
                                   decoration: InputDecoration(
                                     isDense: true,
-                                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                                   ),
                                   items: [
                                     DropdownMenuItem(value: 'kg', child: Text('kg')),
@@ -1133,6 +1134,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                   decoration: InputDecoration(
                                     hintText: 'L',
                                     isDense: true,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                                   ),
                                   keyboardType: TextInputType.numberWithOptions(decimal: true),
                                 ),
@@ -1147,6 +1149,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                   decoration: InputDecoration(
                                     hintText: 'W',
                                     isDense: true,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                                   ),
                                   keyboardType: TextInputType.numberWithOptions(decimal: true),
                                 ),
@@ -1161,19 +1164,20 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                   decoration: InputDecoration(
                                     hintText: 'H',
                                     isDense: true,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                                   ),
                                   keyboardType: TextInputType.numberWithOptions(decimal: true),
                                 ),
                               ),
                               const SizedBox(width: 8),
                               SizedBox(
-                                width: 55,
+                                width: 80,
                                 child: DropdownButtonFormField<String>(
                                   value: dimensionUnit,
                                   isExpanded: true,
                                   decoration: InputDecoration(
                                     isDense: true,
-                                    contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                                   ),
                                   items: [
                                     DropdownMenuItem(value: 'cm', child: Text('cm', style: TextStyle(fontSize: 13))),
