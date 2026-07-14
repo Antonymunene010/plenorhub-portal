@@ -980,6 +980,7 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
     String status,
   ) {
     final items = order['items'] as List<dynamic>? ?? [];
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
 
     return Container(
       padding: const EdgeInsets.all(16),
