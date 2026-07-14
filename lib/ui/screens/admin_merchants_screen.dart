@@ -22,6 +22,7 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
   String _searchQuery = '';
   String _statusFilter = 'all';
   int _merchantInvitationExpiryHours = 72;
+  bool _isSearchExpanded = false;
 
   @override
   void initState() {
@@ -475,6 +476,8 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
+    final bool isMobile = MediaQuery.of(context).size.width < 700;
+
     return Scaffold(
       backgroundColor: isDark
           ? AdminColors.darkBackground
@@ -485,80 +488,185 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Header
-            Row(
-              children: [
-                Icon(Icons.store, size: 28, color: AdminColors.primaryBlue),
-                const SizedBox(width: 12),
-                Text(
-                  context.tr('merchant_management'),
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
+            isMobile
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _isSearchExpanded
+                          ? Row(
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.arrow_back),
+                                  onPressed: () => setState(() {
+                                    _isSearchExpanded = false;
+                                    _searchQuery = '';
+                                    _loadMerchants();
+                                  }),
+                                ),
+                                Expanded(
+                                  child: AdminSearchField(
+                                    controller: TextEditingController()..text = _searchQuery,
+                                    hintText: '${context.tr('search')}...',
+                                    onChanged: (value) {
+                                      _searchQuery = value;
+                                      _loadMerchants();
+                                    },
+                                    width: double.infinity,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Row(
+                              children: [
+                                Icon(Icons.store, size: 24, color: AdminColors.primaryBlue),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    context.tr('merchant_management'),
+                                    style: theme.textTheme.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.search),
+                                  onPressed: () => setState(() => _isSearchExpanded = true),
+                                ),
+                                IconButton(
+                                  onPressed: _loadMerchants,
+                                  icon: const Icon(Icons.refresh),
+                                  tooltip: context.tr('refresh'),
+                                ),
+                              ],
+                            ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AdminFilterDropdown<String>(
+                              value: _statusFilter,
+                              items: [
+                                DropdownMenuItem(
+                                  value: 'all',
+                                  child: Text(context.tr('all_status')),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'active',
+                                  child: Text(context.tr('active')),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'pending',
+                                  child: Text(context.tr('pending')),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'suspended',
+                                  child: Text(context.tr('suspended')),
+                                ),
+                                const DropdownMenuItem(
+                                  value: 'deleted',
+                                  child: Text('Deleted'),
+                                ),
+                              ],
+                              onChanged: (value) {
+                                if (value != null) {
+                                  _statusFilter = value;
+                                  _loadMerchants();
+                                }
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          AdminIconButton(
+                            icon: Icons.add,
+                            onPressed: _showAddMerchantDialog,
+                            tooltip: context.tr('add_merchant'),
+                          ),
+                          const SizedBox(width: 8),
+                          AdminIconButton(
+                            icon: Icons.mail_outline,
+                            onPressed: _showInviteMerchantDialog,
+                            tooltip: context.tr('invite'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Icon(Icons.store, size: 28, color: AdminColors.primaryBlue),
+                      const SizedBox(width: 12),
+                      Text(
+                        context.tr('merchant_management'),
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const Spacer(),
+                      // Search
+                      AdminSearchField(
+                        controller: TextEditingController()..text = _searchQuery,
+                        hintText: '${context.tr('search')}...',
+                        onChanged: (value) {
+                          _searchQuery = value;
+                          _loadMerchants();
+                        },
+                        width: 220,
+                      ),
+                      const SizedBox(width: 16),
+                      // Status filter
+                      AdminFilterDropdown<String>(
+                        value: _statusFilter,
+                        items: [
+                          DropdownMenuItem(
+                            value: 'all',
+                            child: Text(context.tr('all_status')),
+                          ),
+                          DropdownMenuItem(
+                            value: 'active',
+                            child: Text(context.tr('active')),
+                          ),
+                          DropdownMenuItem(
+                            value: 'pending',
+                            child: Text(context.tr('pending')),
+                          ),
+                          DropdownMenuItem(
+                            value: 'suspended',
+                            child: Text(context.tr('suspended')),
+                          ),
+                          const DropdownMenuItem(
+                            value: 'deleted',
+                            child: Text('Deleted'),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) {
+                            _statusFilter = value;
+                            _loadMerchants();
+                          }
+                        },
+                      ),
+                      const SizedBox(width: 16),
+                      AdminPrimaryButton(
+                        onPressed: _showAddMerchantDialog,
+                        icon: Icons.add,
+                        label: context.tr('add_merchant'),
+                      ),
+                      const SizedBox(width: 12),
+                      AdminSecondaryButton(
+                        onPressed: _showInviteMerchantDialog,
+                        icon: Icons.mail_outline,
+                        label: context.tr('invite'),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        onPressed: _loadMerchants,
+                        icon: const Icon(Icons.refresh),
+                        tooltip: context.tr('refresh'),
+                      ),
+                    ],
                   ),
-                ),
-                const Spacer(),
-                // Search
-                AdminSearchField(
-                  controller: TextEditingController()..text = _searchQuery,
-                  hintText: '${context.tr('search')}...',
-                  onChanged: (value) {
-                    _searchQuery = value;
-                    _loadMerchants();
-                  },
-                  width: 220,
-                ),
-                const SizedBox(width: 16),
-                // Status filter
-                AdminFilterDropdown<String>(
-                  value: _statusFilter,
-                  items: [
-                    DropdownMenuItem(
-                      value: 'all',
-                      child: Text(context.tr('all_status')),
-                    ),
-                    DropdownMenuItem(
-                      value: 'active',
-                      child: Text(context.tr('active')),
-                    ),
-                    DropdownMenuItem(
-                      value: 'pending',
-                      child: Text(context.tr('pending')),
-                    ),
-                    DropdownMenuItem(
-                      value: 'suspended',
-                      child: Text(context.tr('suspended')),
-                    ),
-                    const DropdownMenuItem(
-                      value: 'deleted',
-                      child: Text('Deleted'),
-                    ),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) {
-                      _statusFilter = value;
-                      _loadMerchants();
-                    }
-                  },
-                ),
-                const SizedBox(width: 16),
-                AdminPrimaryButton(
-                  onPressed: _showAddMerchantDialog,
-                  icon: Icons.add,
-                  label: context.tr('add_merchant'),
-                ),
-                const SizedBox(width: 12),
-                AdminSecondaryButton(
-                  onPressed: _showInviteMerchantDialog,
-                  icon: Icons.mail_outline,
-                  label: context.tr('invite'),
-                ),
-                const SizedBox(width: 8),
-                IconButton(
-                  onPressed: _loadMerchants,
-                  icon: const Icon(Icons.refresh),
-                  tooltip: context.tr('refresh'),
-                ),
-              ],
-            ),
             const SizedBox(height: 24),
             // Content
             Expanded(
@@ -1172,6 +1280,7 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
   Widget build(BuildContext context) {
     final m = widget.merchant;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
     final coverImageUrl = m['banner_url'] ?? m['logo_url'];
     final status = (m['status'] as String?) ?? 'pending';
     final session = MerchantAuthService().currentSession;
@@ -1185,8 +1294,8 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
 
     return Dialog(
       child: Container(
-        width: 600,
-        constraints: const BoxConstraints(maxHeight: 700),
+        width: MediaQuery.of(context).size.width * 0.95,
+        constraints: const BoxConstraints(maxWidth: 600, maxHeight: 700),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1309,37 +1418,93 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          _StatCard(
-                            icon: Icons.inventory_2,
-                            label: context.tr('products'),
-                            value: '${_dashboardData!['product_count'] ?? 0}',
-                            color: AdminColors.primaryBlue,
-                          ),
-                          const SizedBox(width: 12),
-                          _StatCard(
-                            icon: Icons.shopping_cart,
-                            label: context.tr('orders'),
-                            value: '${_dashboardData!['order_count'] ?? 0}',
-                            color: AdminColors.success,
-                          ),
-                          const SizedBox(width: 12),
-                          _StatCard(
-                            icon: Icons.pending,
-                            label: context.tr('pending'),
-                            value: '${_dashboardData!['pending_orders'] ?? 0}',
-                            color: AdminColors.warning,
-                          ),
-                          const SizedBox(width: 12),
-                          _StatCard(
-                            icon: Icons.attach_money,
-                            label: context.tr('revenue'),
-                            value: '\$${_dashboardData!['revenue'] ?? 0}',
-                            color: AdminColors.accentStart,
-                          ),
-                        ],
-                      ),
+                      isMobile
+                          ? Column(
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _StatCard(
+                                        icon: Icons.inventory_2,
+                                        label: context.tr('products'),
+                                        value: '${_dashboardData!['product_count'] ?? 0}',
+                                        color: AdminColors.primaryBlue,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: _StatCard(
+                                        icon: Icons.shopping_cart,
+                                        label: context.tr('orders'),
+                                        value: '${_dashboardData!['order_count'] ?? 0}',
+                                        color: AdminColors.success,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _StatCard(
+                                        icon: Icons.pending,
+                                        label: context.tr('pending'),
+                                        value: '${_dashboardData!['pending_orders'] ?? 0}',
+                                        color: AdminColors.warning,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: _StatCard(
+                                        icon: Icons.attach_money,
+                                        label: context.tr('revenue'),
+                                        value: '\$${_dashboardData!['revenue'] ?? 0}',
+                                        color: AdminColors.accentStart,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            )
+                          : Row(
+                              children: [
+                                Expanded(
+                                  child: _StatCard(
+                                    icon: Icons.inventory_2,
+                                    label: context.tr('products'),
+                                    value: '${_dashboardData!['product_count'] ?? 0}',
+                                    color: AdminColors.primaryBlue,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _StatCard(
+                                    icon: Icons.shopping_cart,
+                                    label: context.tr('orders'),
+                                    value: '${_dashboardData!['order_count'] ?? 0}',
+                                    color: AdminColors.success,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _StatCard(
+                                    icon: Icons.pending,
+                                    label: context.tr('pending'),
+                                    value: '${_dashboardData!['pending_orders'] ?? 0}',
+                                    color: AdminColors.warning,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _StatCard(
+                                    icon: Icons.attach_money,
+                                    label: context.tr('revenue'),
+                                    value: '\$${_dashboardData!['revenue'] ?? 0}',
+                                    color: AdminColors.accentStart,
+                                  ),
+                                ),
+                              ],
+                            ),
                       const SizedBox(height: 24),
                     ] else if (isPendingInvitation) ...[
                       Text(
@@ -1413,12 +1578,14 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
             // Actions
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  if (canManageMerchants) ...[
-                    if (isPendingInvitation)
-                      Expanded(
-                        child: OutlinedButton.icon(
+              child: Builder(
+                builder: (context) {
+                  final bool isMobile = MediaQuery.of(context).size.width < 600;
+                  final List<Widget> buttons = [];
+                  if (canManageMerchants) {
+                    if (isPendingInvitation) {
+                      buttons.add(
+                        OutlinedButton.icon(
                           onPressed: widget.onDelete,
                           icon: const Icon(Icons.cancel_outlined, size: 18),
                           label: const Text('Cancel'),
@@ -1426,27 +1593,27 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
                             foregroundColor: AdminColors.danger,
                           ),
                         ),
-                      )
-                    else if (status == 'active')
-                      Expanded(
-                        child: OutlinedButton.icon(
+                      );
+                    } else if (status == 'active') {
+                      buttons.add(
+                        OutlinedButton.icon(
                           onPressed: widget.onSuspend,
                           icon: const Icon(Icons.pause_circle_outline, size: 18),
                           label: Text(context.tr('suspend')),
                         ),
-                      )
-                    else
-                      Expanded(
-                        child: OutlinedButton.icon(
+                      );
+                    } else {
+                      buttons.add(
+                        OutlinedButton.icon(
                           onPressed: widget.onRestore,
                           icon: const Icon(Icons.play_circle_outline, size: 18),
                           label: Text(context.tr('restore')),
                         ),
-                      ),
-                    if (!isPendingInvitation && !isDeletedMerchant) ...[
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
+                      );
+                    }
+                    if (!isPendingInvitation && !isDeletedMerchant) {
+                      buttons.add(
+                        OutlinedButton.icon(
                           onPressed: widget.onDelete,
                           icon: const Icon(Icons.delete_outline, size: 18),
                           label: Text(context.tr('delete')),
@@ -1454,12 +1621,11 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
                             foregroundColor: AdminColors.danger,
                           ),
                         ),
-                      ),
-                    ],
-                    if (widget.onPermanentDelete != null) ...[
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
+                      );
+                    }
+                    if (widget.onPermanentDelete != null) {
+                      buttons.add(
+                        OutlinedButton.icon(
                           onPressed: widget.onPermanentDelete,
                           icon: const Icon(Icons.delete_forever_outlined, size: 18),
                           label: const Text('Permanent'),
@@ -1467,23 +1633,21 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
                             foregroundColor: AdminColors.danger,
                           ),
                         ),
-                      ),
-                    ],
-                  ],
-                  if (!isPendingInvitation) ...[
-                    if (canManageMerchants) const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
+                      );
+                    }
+                  }
+                  if (!isPendingInvitation) {
+                    buttons.add(
+                      OutlinedButton.icon(
                         onPressed: widget.onViewProducts,
                         icon: const Icon(Icons.inventory_2_outlined, size: 18),
                         label: Text(context.tr('products')),
                       ),
-                    ),
-                  ],
-                  if (!isPendingInvitation && !isDeletedMerchant) ...[
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
+                    );
+                  }
+                  if (!isPendingInvitation && !isDeletedMerchant) {
+                    buttons.add(
+                      OutlinedButton.icon(
                         onPressed: widget.onEdit,
                         icon: const Icon(Icons.edit_outlined, size: 18),
                         label: Text(context.tr('edit')),
@@ -1491,9 +1655,38 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
                           foregroundColor: AdminColors.accentStart,
                         ),
                       ),
-                    ),
-                  ],
-                ],
+                    );
+                  }
+
+                  if (buttons.isEmpty) return const SizedBox.shrink();
+
+                  return isMobile
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (int i = 0; i < buttons.length; i += 2) ...[
+                              Row(
+                                children: [
+                                  Expanded(child: buttons[i]),
+                                  if (i + 1 < buttons.length) ...[
+                                    const SizedBox(width: 8),
+                                    Expanded(child: buttons[i + 1]),
+                                  ] else
+                                    const Spacer(),
+                                ],
+                              ),
+                              if (i + 2 < buttons.length) const SizedBox(height: 8),
+                            ],
+                          ],
+                        )
+                      : Row(
+                          children: buttons
+                              .map((b) => Expanded(child: b))
+                              .expand((b) => [b, const SizedBox(width: 8)])
+                              .toList()
+                            ..removeLast(),
+                        );
+                },
               ),
             ),
           ],
@@ -1518,18 +1711,19 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: color, size: 24),
-            const SizedBox(height: 8),
-            Text(
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 24),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
               value,
               style: TextStyle(
                 fontSize: 18,
@@ -1537,12 +1731,15 @@ class _StatCard extends StatelessWidget {
                 color: color,
               ),
             ),
-            Text(
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
               label,
               style: TextStyle(fontSize: 12, color: color.withOpacity(0.8)),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
