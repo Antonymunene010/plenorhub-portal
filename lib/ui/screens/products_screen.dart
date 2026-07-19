@@ -2033,8 +2033,10 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                     : () async {
                         setDialogState(() => isExporting = true);
                         try {
+                          final productIdValue = product['id'];
+                          final productIdInt = productIdValue is int ? productIdValue : int.parse(productIdValue.toString());
                           final result = await _api.exportProduct(
-                            product['id'] as int,
+                            productIdInt,
                             platform: selectedPlatform,
                           );
                           Navigator.pop(dialogContext);
@@ -2621,7 +2623,8 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                             itemCount: _products.length,
                             itemBuilder: (context, index) {
                               final product = _products[index];
-                              final productId = product['id'] as int;
+                              final rawId = product['id'];
+                              final productId = rawId is int ? rawId : int.parse(rawId.toString());
                               final syncStatus = _syncStatus[productId] ?? {};
                               
                               return ProductCard(

@@ -24,6 +24,7 @@ import '../screens/settings_screen.dart';
 import '../screens/staff_management_screen.dart';
 import '../screens/merchant_disputes_screen.dart';
 import '../screens/admin_disputes_screen.dart';
+import '../widgets/desktop_experience_banner.dart';
 
 class MerchantShell extends StatefulWidget {
   const MerchantShell({
@@ -646,63 +647,70 @@ class _MerchantShellState extends State<MerchantShell> {
               ),
             )
           : null,
-      body: Row(
+      body: Column(
         children: [
-          if (!useDrawer)
-            useExpanded
-                ? _buildExpandedSidebar(
-                    destinations,
-                    isDark,
-                    settings,
-                    session,
-                  )
-                : _buildCompactRail(destinations, isDark, settings),
+          const DesktopExperienceBanner(),
           Expanded(
-            child: Column(
+            child: Row(
               children: [
-                if (useDrawer)
-                  Material(
-                    color: isDark
-                        ? MerchantColors.darkSurface
-                        : MerchantColors.lightSurface,
-                    child: SafeArea(
-                      bottom: false,
-                      child: SizedBox(
-                        height: 56,
-                        child: Row(
-                          children: [
-                            IconButton(
-                              tooltip: 'Menu',
-                              onPressed: () =>
-                                  _scaffoldKey.currentState?.openDrawer(),
-                              icon: const Icon(Icons.menu),
-                            ),
-                            Expanded(
-                              child: Text(
-                                destinations.isNotEmpty
-                                    ? context.tr(
-                                        destinations[_selectedIndex].labelKey,
-                                      )
-                                    : 'PlenorHub',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 16,
-                                  color: isDark
-                                      ? MerchantColors.darkTextPrimary
-                                      : MerchantColors.lightTextPrimary,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                if (!useDrawer)
+                  useExpanded
+                      ? _buildExpandedSidebar(
+                          destinations,
+                          isDark,
+                          settings,
+                          session,
+                        )
+                      : _buildCompactRail(destinations, isDark, settings),
+                Expanded(
+                  child: Column(
+                    children: [
+                      if (useDrawer)
+                        Material(
+                          color: isDark
+                              ? MerchantColors.darkSurface
+                              : MerchantColors.lightSurface,
+                          child: SafeArea(
+                            bottom: false,
+                            child: SizedBox(
+                              height: 56,
+                              child: Row(
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Menu',
+                                    onPressed: () =>
+                                        _scaffoldKey.currentState?.openDrawer(),
+                                    icon: const Icon(Icons.menu),
+                                  ),
+                                  Expanded(
+                                    child: Text(
+                                      destinations.isNotEmpty
+                                          ? context.tr(
+                                              destinations[_selectedIndex].labelKey,
+                                            )
+                                          : 'PlenorHub',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 16,
+                                        color: isDark
+                                            ? MerchantColors.darkTextPrimary
+                                            : MerchantColors.lightTextPrimary,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
+                      _buildStoreSetupBanner(isDark),
+                      Expanded(
+                        child: _buildPage(destinations[_selectedIndex].pageIndex),
                       ),
-                    ),
+                    ],
                   ),
-                _buildStoreSetupBanner(isDark),
-                Expanded(
-                  child: _buildPage(destinations[_selectedIndex].pageIndex),
                 ),
               ],
             ),
