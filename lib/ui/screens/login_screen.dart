@@ -6,6 +6,7 @@ import '../../services/localization_service.dart';
 import '../../services/merchant_auth_service.dart';
 import '../../services/settings_service.dart';
 import '../../theme/merchant_theme.dart';
+import '../widgets/desktop_experience_banner.dart';
 import 'merchant_apply_screen.dart';
 
 class MerchantLoginScreen extends StatefulWidget {
@@ -134,329 +135,294 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     
     return Scaffold(
-      body: Container(
-        color: isDark ? MerchantColors.darkBackground : Colors.white,
-        child: Stack(
-          children: [
-            // Theme toggle + Language selector in top right
-            Positioned(
-              top: 16,
-              right: 16,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+      body: Column(
+        children: [
+          const DesktopExperienceBanner(),
+          Expanded(
+            child: Container(
+              color: isDark ? MerchantColors.darkBackground : Colors.white,
+              child: Stack(
                 children: [
-                  PopupMenuButton<ThemeMode>(
-                    tooltip: 'Theme',
-                    onSelected: _settings.setThemeMode,
-                    itemBuilder: (context) => ThemeMode.values
-                        .map(
-                          (mode) => PopupMenuItem<ThemeMode>(
-                            value: mode,
+                  // Theme toggle + Language selector in top right
+                  Positioned(
+                    top: 16,
+                    right: 16,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        PopupMenuButton<ThemeMode>(
+                          tooltip: 'Theme',
+                          onSelected: _settings.setThemeMode,
+                          itemBuilder: (context) => ThemeMode.values
+                              .map(
+                                (mode) => PopupMenuItem<ThemeMode>(
+                                  value: mode,
+                                  child: Row(
+                                    children: [
+                                      if (_settings.themeMode == mode)
+                                        const Icon(Icons.check, size: 18)
+                                      else
+                                        const SizedBox(width: 18),
+                                      const SizedBox(width: 8),
+                                      Icon(_themeIconForMode(mode), size: 18),
+                                      const SizedBox(width: 8),
+                                      Text(_themeLabelForMode(mode)),
+                                    ],
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade100,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Icon(
+                              _themeIconForMode(_settings.themeMode),
+                              color: isDark ? Colors.amber.shade300 : Colors.orange,
+                              size: 22,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        // Language selector
+                        PopupMenuButton<String>(
+                          tooltip: context.tr('language'),
+                          onSelected: (lang) => _settings.setLanguage(lang),
+                          itemBuilder: (context) => [
+                            PopupMenuItem(
+                              value: 'en',
+                              child: Row(
+                                children: [
+                                  if (_settings.locale.languageCode == 'en')
+                                    const Icon(Icons.check, size: 18),
+                                  const SizedBox(width: 8),
+                                  const Text('English'),
+                                ],
+                              ),
+                            ),
+                            PopupMenuItem(
+                              value: 'zh',
+                              child: Row(
+                                children: [
+                                  if (_settings.locale.languageCode == 'zh')
+                                    const Icon(Icons.check, size: 18),
+                                  const SizedBox(width: 8),
+                                  const Text('中文'),
+                                ],
+                              ),
+                            ),
+                          ],
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade100,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
                             child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                if (_settings.themeMode == mode)
-                                  const Icon(Icons.check, size: 18)
-                                else
-                                  const SizedBox(width: 18),
-                                const SizedBox(width: 8),
-                                Icon(_themeIconForMode(mode), size: 18),
-                                const SizedBox(width: 8),
-                                Text(_themeLabelForMode(mode)),
+                                Icon(Icons.language, color: isDark ? Colors.white : Colors.black54, size: 20),
+                                const SizedBox(width: 4),
+                                Text(
+                                  _settings.locale.languageCode.toUpperCase(),
+                                  style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.w500),
+                                ),
                               ],
                             ),
                           ),
-                        )
-                        .toList(),
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(
-                        _themeIconForMode(_settings.themeMode),
-                        color: isDark ? Colors.amber.shade300 : Colors.orange,
-                        size: 22,
-                      ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  // Language selector
-                  PopupMenuButton<String>(
-                    tooltip: context.tr('language'),
-                    onSelected: (lang) => _settings.setLanguage(lang),
-                    itemBuilder: (context) => [
-                      PopupMenuItem(
-                        value: 'en',
-                        child: Row(
+                  // Main content
+                  Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(24),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            if (_settings.locale.languageCode == 'en')
-                              const Icon(Icons.check, size: 18),
-                            const SizedBox(width: 8),
-                            const Text('English'),
+                            // Logo
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Image.asset(
+                                  'assets/images/plenorhub_logo.png',
+                                  height: 64,
+                                ),
+                                const SizedBox(width: 16),
+                                Text(
+                                  'PlenorHub',
+                                  style: TextStyle(
+                                    fontSize: 42,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: -1.0,
+                                    color: isDark ? Colors.white : MerchantColors.darkBackground,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              AppModeConfig.isAdmin
+                                  ? 'Platform administration portal' 
+                                  : context.tr('manage_products_sales'),
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 48),
+                            
+                            // Login form card
+                            Container(
+                              padding: const EdgeInsets.all(32),
+                              decoration: BoxDecoration(
+                                color: isDark ? MerchantColors.darkSurface : Theme.of(context).scaffoldBackgroundColor,
+                                borderRadius: BorderRadius.circular(24),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.2),
+                                    blurRadius: 20,
+                                    offset: const Offset(0, 10),
+                                  ),
+                                ],
+                              ),
+                              child: Form(
+                                key: _formKey,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      context.tr('sign_in'),
+                                      style: const TextStyle(
+                                        fontSize: 24,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 32),
+                                    
+                                    // Error message
+                                    if (_error != null) ...[
+                                      Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          color: MerchantColors.error.withValues(alpha: 0.1),
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(color: MerchantColors.error.withValues(alpha: 0.3)),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            const Icon(Icons.error_outline, color: MerchantColors.error, size: 20),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Text(
+                                                _error!,
+                                                style: const TextStyle(color: MerchantColors.error),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(height: 24),
+                                    ],
+                                    
+                                    // Email field
+                                    TextFormField(
+                                      controller: _emailController,
+                                      keyboardType: TextInputType.emailAddress,
+                                      decoration: InputDecoration(
+                                        labelText: context.tr('email'),
+                                        prefixIcon: const Icon(Icons.email_outlined),
+                                      ),
+                                      validator: (value) {
+                                        if (value == null || value.isEmpty) {
+                                          return 'Please enter your email address';
+                                        }
+                                        if (!value.contains('@')) {
+                                          return 'Please enter a valid email address';
+                                        }
+                                        return null;
+                                      },
+                                    ),
+                                    const SizedBox(height: 16),
+                                    
+                                    // Password field
+                                    TextFormField(
+                                      controller: _passwordController,
+                                      obscureText: _obscurePassword,
+                                      decoration: InputDecoration(
+                                        labelText: context.tr('password'),
+                                        prefixIcon: const Icon(Icons.lock_outlined),
+                                        suffixIcon: IconButton(
+                                          icon: Icon(
+                                            _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                                          ),
+                                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                                        ),
+                                      ),
+                                      validator: (value) {
+                                        if (value == null || value.isEmpty) {
+                                          return 'Please enter your password';
+                                        }
+                                        return null;
+                                      },
+                                      onFieldSubmitted: (_) => _handleLogin(),
+                                    ),
+                                    const SizedBox(height: 32),
+                                    
+                                    // Login button
+                                    SizedBox(
+                                      height: 50,
+                                      child: ElevatedButton(
+                                        onPressed: _isLoading ? null : _handleLogin,
+                                        child: _isLoading
+                                            ? const SizedBox(
+                                                width: 24,
+                                                height: 24,
+                                                child: CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                  color: Colors.white,
+                                                ),
+                                              )
+                                            : Text(
+                                                context.tr('sign_in'),
+                                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                                              ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            
+                            const SizedBox(height: 24),
+                            
+                            // Become a Merchant CTA (merchant build only)
+                            if (AppModeConfig.isMerchant)
+                              _buildApplyBanner(context, isDark),
+                            
+                            const SizedBox(height: 20),
+                            Text(
+                              '© ${DateTime.now().year} PlenorHub. All rights reserved.',
+                              style: TextStyle(
+                                color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
                           ],
                         ),
-                      ),
-                      PopupMenuItem(
-                        value: 'zh',
-                        child: Row(
-                          children: [
-                            if (_settings.locale.languageCode == 'zh')
-                              const Icon(Icons.check, size: 18),
-                            const SizedBox(width: 8),
-                            const Text('中文'),
-                          ],
-                        ),
-                      ),
-                    ],
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.language, color: isDark ? Colors.white : Colors.black54, size: 20),
-                          const SizedBox(width: 4),
-                          Text(
-                            _settings.locale.languageCode.toUpperCase(),
-                            style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.w500),
-                          ),
-                        ],
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            // Main content
-            Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Logo
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Image.asset(
-                            'assets/images/plenorhub_logo.png',
-                            height: 64,
-                          ),
-                          const SizedBox(width: 16),
-                          Text(
-                            'PlenorHub',
-                            style: TextStyle(
-                              fontSize: 42,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: -1.0,
-                              color: isDark ? Colors.white : MerchantColors.darkBackground,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        AppModeConfig.isAdmin
-                            ? 'Platform administration portal' 
-                            : context.tr('manage_products_sales'),
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 48),
-                      
-                      // Login form card
-                      Container(
-                        padding: const EdgeInsets.all(32),
-                        decoration: BoxDecoration(
-                          color: isDark ? MerchantColors.darkSurface : Theme.of(context).scaffoldBackgroundColor,
-                          borderRadius: BorderRadius.circular(24),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.2),
-                              blurRadius: 20,
-                              offset: const Offset(0, 10),
-                            ),
-                          ],
-                        ),
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                context.tr('sign_in'),
-                                style: const TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 32),
-                              
-                              // Error message
-                              if (_error != null) ...[
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: MerchantColors.error.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: MerchantColors.error.withValues(alpha: 0.3)),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      const Icon(Icons.error_outline, color: MerchantColors.error, size: 20),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Text(
-                                          _error!,
-                                          style: const TextStyle(color: MerchantColors.error),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: 24),
-                              ],
-                              
-                              // Email field
-                              TextFormField(
-                                controller: _emailController,
-                                keyboardType: TextInputType.emailAddress,
-                                decoration: InputDecoration(
-                                  labelText: context.tr('email'),
-                                  prefixIcon: const Icon(Icons.email_outlined),
-                                ),
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return 'Please enter your email address';
-                                  }
-                                  if (!value.contains('@')) {
-                                    return 'Please enter a valid email address';
-                                  }
-                                  return null;
-                                },
-                              ),
-                              const SizedBox(height: 16),
-                              
-                              // Password field
-                              TextFormField(
-                                controller: _passwordController,
-                                obscureText: _obscurePassword,
-                                decoration: InputDecoration(
-                                  labelText: context.tr('password'),
-                                  prefixIcon: const Icon(Icons.lock_outlined),
-                                  suffixIcon: IconButton(
-                                    icon: Icon(
-                                      _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                                    ),
-                                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                                  ),
-                                ),
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return 'Please enter your password';
-                                  }
-                                  return null;
-                                },
-                                onFieldSubmitted: (_) => _handleLogin(),
-                              ),
-                              const SizedBox(height: 32),
-                              
-                              // Login button
-                              SizedBox(
-                                height: 50,
-                                child: ElevatedButton(
-                                  onPressed: _isLoading ? null : _handleLogin,
-                                  child: _isLoading
-                                      ? const SizedBox(
-                                          width: 24,
-                                          height: 24,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: Colors.white,
-                                          ),
-                                        )
-                                      : Text(
-                                          context.tr('sign_in'),
-                                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                                        ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      
-                      const SizedBox(height: 24),
-                      
-                      // Become a Merchant CTA (merchant build only)
-                      if (AppModeConfig.isMerchant)
-                        _buildApplyBanner(context, isDark),
-                      
-                      const SizedBox(height: 20),
-                      Text(
-                        '© ${DateTime.now().year} PlenorHub. All rights reserved.',
-                        style: TextStyle(
-                          color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            // Build mode indicator in bottom right (desktop only)
-            if (MediaQuery.of(context).size.width >= 700)
-              Positioned(
-                bottom: 24,
-                right: 24,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isDark ? Colors.white.withValues(alpha: 0.2) : Colors.grey.shade300,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: isDark ? Colors.white.withValues(alpha: 0.15) : MerchantColors.primaryTeal.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Icon(
-                        AppModeConfig.isAdmin ? Icons.admin_panel_settings : Icons.store,
-                        color: isDark ? Colors.white : MerchantColors.primaryTeal,
-                        size: 18,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      AppModeConfig.isAdmin ? 'Admin Portal' : 'Merchant',
-                      style: TextStyle(
-                        color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

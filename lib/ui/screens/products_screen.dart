@@ -2616,7 +2616,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                             padding: const EdgeInsets.only(bottom: 80),
                             gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                               maxCrossAxisExtent: 320,
-                              childAspectRatio: isMobile ? 0.78 : 0.85,
+                              childAspectRatio: isMobile ? 0.68 : 0.85,
                               crossAxisSpacing: 16,
                               mainAxisSpacing: 16,
                             ),

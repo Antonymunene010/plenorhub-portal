@@ -189,7 +189,7 @@ class ProductCard extends StatelessWidget {
                           fontSize: 11,
                           color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary,
                         ),
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
@@ -217,7 +217,7 @@ class ProductCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     if (channelKeys.isEmpty)
                       Text(
                         'Hidden from all apps',
@@ -277,17 +277,18 @@ class ProductCard extends StatelessWidget {
                     const Spacer(),
                     if (!isSelectionMode)
                       Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Expanded(
+                          Flexible(
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.inventory_2_outlined, size: 13, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
-                                const SizedBox(width: 4),
+                                Icon(Icons.inventory_2_outlined, size: 12, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                                const SizedBox(width: 3),
                                 Flexible(
                                   child: Text(
                                     '${context.tr('stock')}: ${product['inventory'] ?? 0}',
-                                    style: TextStyle(fontSize: 11, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                                    style: TextStyle(fontSize: 10, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -298,32 +299,29 @@ class ProductCard extends StatelessWidget {
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (onExport != null) ...[
+                              if (onExport != null)
                                 InkWell(
                                   onTap: onExport,
                                   borderRadius: BorderRadius.circular(4),
                                   child: Padding(
-                                    padding: const EdgeInsets.all(4),
-                                    child: Icon(Icons.cloud_upload_outlined, size: 17, color: MerchantColors.primaryTeal),
+                                    padding: const EdgeInsets.all(2),
+                                    child: Icon(Icons.cloud_upload_outlined, size: 16, color: MerchantColors.primaryTeal),
                                   ),
                                 ),
-                                const SizedBox(width: 4),
-                              ],
                               InkWell(
                                 onTap: onEdit,
                                 borderRadius: BorderRadius.circular(4),
                                 child: Padding(
-                                  padding: const EdgeInsets.all(4),
-                                  child: Icon(Icons.edit_outlined, size: 17, color: isDark ? Colors.white70 : Colors.black54),
+                                  padding: const EdgeInsets.all(2),
+                                  child: Icon(Icons.edit_outlined, size: 16, color: isDark ? Colors.white70 : Colors.black54),
                                 ),
                               ),
-                              const SizedBox(width: 4),
                               InkWell(
                                 onTap: onDelete,
                                 borderRadius: BorderRadius.circular(4),
                                 child: const Padding(
-                                  padding: EdgeInsets.all(4),
-                                  child: Icon(Icons.delete_outline, size: 17, color: MerchantColors.error),
+                                  padding: EdgeInsets.all(2),
+                                  child: Icon(Icons.delete_outline, size: 16, color: MerchantColors.error),
                                 ),
                               ),
                             ],
@@ -333,11 +331,11 @@ class ProductCard extends StatelessWidget {
                     else
                       Row(
                         children: [
-                          Icon(Icons.inventory_2_outlined, size: 13, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
-                          const SizedBox(width: 4),
+                          Icon(Icons.inventory_2_outlined, size: 12, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                          const SizedBox(width: 3),
                           Text(
                             '${context.tr('stock')}: ${product['inventory'] ?? 0}',
-                            style: TextStyle(fontSize: 11, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                            style: TextStyle(fontSize: 10, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
                           ),
                         ],
                       ),
