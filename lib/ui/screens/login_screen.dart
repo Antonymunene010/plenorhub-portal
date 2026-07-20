@@ -413,10 +413,11 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                 ),
               ),
             ),
-            // Build mode indicator in bottom right
-            Positioned(
-              bottom: 24,
-              right: 24,
+            // Build mode indicator in bottom right (desktop only)
+            if (MediaQuery.of(context).size.width >= 700)
+              Positioned(
+                bottom: 24,
+                right: 24,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(

@@ -278,48 +278,66 @@ class ProductCard extends StatelessWidget {
                     if (!isSelectionMode)
                       Row(
                         children: [
-                          Icon(Icons.inventory, size: 14, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${context.tr('stock')}: ${product['inventory'] ?? 0}',
-                            style: TextStyle(fontSize: 12, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
-                          ),
-                          const Spacer(),
-                          if (onExport != null) ...[
-                            IconButton(
-                              icon: Icon(Icons.cloud_upload, size: 18, color: MerchantColors.primaryTeal),
-                              onPressed: onExport,
-                              tooltip: 'Export to Shopify/Wix',
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(),
+                          Expanded(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.inventory_2_outlined, size: 13, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    '${context.tr('stock')}: ${product['inventory'] ?? 0}',
+                                    style: TextStyle(fontSize: 11, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 8),
-                          ],
-                          IconButton(
-                            icon: const Icon(Icons.edit, size: 18),
-                            onPressed: onEdit,
-                            tooltip: context.tr('edit'),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
                           ),
-                          const SizedBox(width: 8),
-                          IconButton(
-                            icon: const Icon(Icons.delete, size: 18, color: MerchantColors.error),
-                            onPressed: onDelete,
-                            tooltip: context.tr('delete'),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (onExport != null) ...[
+                                InkWell(
+                                  onTap: onExport,
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(4),
+                                    child: Icon(Icons.cloud_upload_outlined, size: 17, color: MerchantColors.primaryTeal),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                              ],
+                              InkWell(
+                                onTap: onEdit,
+                                borderRadius: BorderRadius.circular(4),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(4),
+                                  child: Icon(Icons.edit_outlined, size: 17, color: isDark ? Colors.white70 : Colors.black54),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              InkWell(
+                                onTap: onDelete,
+                                borderRadius: BorderRadius.circular(4),
+                                child: const Padding(
+                                  padding: EdgeInsets.all(4),
+                                  child: Icon(Icons.delete_outline, size: 17, color: MerchantColors.error),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       )
                     else
                       Row(
                         children: [
-                          Icon(Icons.inventory, size: 14, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                          Icon(Icons.inventory_2_outlined, size: 13, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
                           const SizedBox(width: 4),
                           Text(
                             '${context.tr('stock')}: ${product['inventory'] ?? 0}',
-                            style: TextStyle(fontSize: 12, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                            style: TextStyle(fontSize: 11, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
                           ),
                         ],
                       ),
