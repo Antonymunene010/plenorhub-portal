@@ -1902,7 +1902,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
   }
 
   Future<void> _showExportDialog(Map<String, dynamic> product) async {
-    String selectedPlatform = 'shopify';
+    String selectedPlatform = _shopifyConnected ? 'shopify' : (_wixConnected ? 'wix' : 'shopify');
     bool isExporting = false;
     
     await showDialog(
