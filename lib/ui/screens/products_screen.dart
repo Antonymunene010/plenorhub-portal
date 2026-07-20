@@ -1902,7 +1902,13 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
   }
 
   Future<void> _showExportDialog(Map<String, dynamic> product) async {
-    String selectedPlatform = _shopifyConnected ? 'shopify' : (_wixConnected ? 'wix' : 'shopify');
+    final metadata = (product['metadata'] is Map) ? product['metadata'] as Map : {};
+    final bool isShopifyExported = metadata['shopify_id'] != null;
+    final bool isWixExported = metadata['wix_id'] != null;
+
+    String selectedPlatform = isShopifyExported && !isWixExported && _wixConnected
+        ? 'wix'
+        : (_shopifyConnected ? 'shopify' : (_wixConnected ? 'wix' : 'shopify'));
     bool isExporting = false;
     
     await showDialog(
@@ -1965,6 +1971,20 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                       : Colors.grey,
                                 ),
                               ),
+                              if (isShopifyExported) ...[
+                                const SizedBox(height: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.green.withOpacity(0.15),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: const Text(
+                                    'Exported',
+                                    style: TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -2007,6 +2027,20 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                       : Colors.grey,
                                 ),
                               ),
+                              if (isWixExported) ...[
+                                const SizedBox(height: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.green.withOpacity(0.15),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: const Text(
+                                    'Exported',
+                                    style: TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
