@@ -69,6 +69,34 @@ class AdminApi {
     throw Exception('Failed to load merchants: ${response.statusCode}');
   }
 
+  String _extractResponseError(raw_http.Response response, String fallback) {
+    try {
+      final body = jsonDecode(response.body);
+      if (body is Map) {
+        final message = body['message']?.toString();
+        final errors = body['errors'];
+        if (errors is Map && errors.isNotEmpty) {
+          final errorList = <String>[];
+          for (final entry in errors.entries) {
+            final val = entry.value;
+            if (val is List) {
+              errorList.addAll(val.map((e) => e.toString()));
+            } else if (val != null) {
+              errorList.add(val.toString());
+            }
+          }
+          if (errorList.isNotEmpty) {
+            return errorList.join('\n');
+          }
+        }
+        if (message != null && message.isNotEmpty) {
+          return message;
+        }
+      }
+    } catch (_) {}
+    return '$fallback: ${response.statusCode}';
+  }
+
   Future<Map<String, dynamic>> createMerchant(Map<String, dynamic> data) async {
     final response = await http.post(
       Uri.parse('$_baseUrl/admin/merchants'),
@@ -78,7 +106,7 @@ class AdminApi {
     if (response.statusCode == 200 || response.statusCode == 201) {
       return jsonDecode(response.body);
     }
-    throw Exception('Failed to create merchant: ${response.statusCode}');
+    throw Exception(_extractResponseError(response, 'Failed to create merchant'));
   }
 
   Future<void> updateMerchant(dynamic id, Map<String, dynamic> data) async {
@@ -88,7 +116,7 @@ class AdminApi {
       body: jsonEncode(data),
     );
     if (response.statusCode != 200) {
-      throw Exception('Failed to update merchant: ${response.statusCode}');
+      throw Exception(_extractResponseError(response, 'Failed to update merchant'));
     }
   }
 
