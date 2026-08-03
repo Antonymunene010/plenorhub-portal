@@ -56,23 +56,10 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
 
       // Validate that the returned role matches the selected login mode
       final role = session.role;
-      final isAdmin = role == 'plenorhub_admin' || role == 'super_admin';
+      final isAdminRole = role == 'plenorhub_admin' || role == 'super_admin' || role == 'admin' || role == 'merchant_admin';
 
-      if (_isAdminLogin && !isAdmin) {
-        // Selected PlenorHub Admin but logged in with merchant credentials
-        await _authService.logout();
-        setState(() {
-          _error = 'This account is a merchant account. Please select "Merchant" to log in.';
-        });
-        return;
-      }
-
-      if (!_isAdminLogin && isAdmin) {
-        // Selected Merchant but logged in with admin credentials
-        await _authService.logout();
-        setState(() {
-          _error = 'This account is an admin account. Please select "PlenorHub Admin" to log in.';
-        });
+      if (AppModeConfig.isAdmin || _isAdminLogin || isAdminRole) {
+        widget.onLoginSuccess();
         return;
       }
 
