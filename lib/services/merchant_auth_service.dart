@@ -427,7 +427,36 @@ class MerchantAuthService {
   }) async {
     if (_currentSession == null) throw Exception('Not authenticated');
 
+    final isPlatformAdmin = _currentSession!.isPlatformAdmin;
     final merchantId = _currentSession!.merchantId;
+
+    if (isPlatformAdmin || merchantId == null) {
+      final endpoint = '${ApiConfig.kccIdBaseUrl}/kccid/v1/change-password';
+      final response = await http.post(
+        Uri.parse(endpoint),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer ${_currentSession!.token}',
+        },
+        body: jsonEncode({
+          'current_password': currentPassword,
+          'new_password': newPassword,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        await updateSession(mustChangePassword: false);
+      } else {
+        if (response.statusCode == 401) {
+          await handleAuthFailure();
+        }
+        final error = jsonDecode(response.body);
+        throw Exception(error['message'] ?? 'Password change failed');
+      }
+      return;
+    }
+
     final endpoint = '${ApiConfig.baseUrl}/kmall/merchant/$merchantId/change-password';
 
     try {

@@ -496,6 +496,13 @@ class _MerchantShellState extends State<MerchantShell> {
                 _buildLanguageDropdown(isDark, settings),
                 const SizedBox(height: 4),
                 _buildThemeModeMenu(isDark, settings),
+                const SizedBox(height: 4),
+                _buildBottomAction(
+                  icon: Icons.lock_reset,
+                  label: 'Change Password',
+                  onTap: () => _showChangePasswordDialog(context),
+                  isDark: isDark,
+                ),
                 const SizedBox(height: 8),
                 _buildBottomAction(
                   icon: Icons.logout,
@@ -616,6 +623,16 @@ class _MerchantShellState extends State<MerchantShell> {
             ),
           ),
           IconButton(
+            onPressed: () => _showChangePasswordDialog(context),
+            icon: Icon(
+              Icons.lock_reset,
+              color: isDark
+                  ? MerchantColors.darkTextSecondary
+                  : MerchantColors.lightTextSecondary,
+            ),
+            tooltip: 'Change Password',
+          ),
+          IconButton(
             onPressed: widget.onLogout,
             icon: Icon(
               Icons.logout,
@@ -625,6 +642,108 @@ class _MerchantShellState extends State<MerchantShell> {
           ),
           const SizedBox(height: 16),
         ],
+      ),
+    );
+  }
+
+  void _showChangePasswordDialog(BuildContext context) {
+    final oldPasswordController = TextEditingController();
+    final newPasswordController = TextEditingController();
+    bool isOldPasswordVisible = false;
+    bool isNewPasswordVisible = false;
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text('Change Password'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Enter your current password and a new password below:'),
+              const SizedBox(height: 16),
+              TextField(
+                controller: oldPasswordController,
+                obscureText: !isOldPasswordVisible,
+                decoration: InputDecoration(
+                  labelText: 'Current (Old) Password',
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    icon: Icon(isOldPasswordVisible ? Icons.visibility_off : Icons.visibility),
+                    onPressed: () => setDialogState(() => isOldPasswordVisible = !isOldPasswordVisible),
+                    tooltip: isOldPasswordVisible ? 'Hide password' : 'Show password',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: newPasswordController,
+                obscureText: !isNewPasswordVisible,
+                decoration: InputDecoration(
+                  labelText: 'New Password',
+                  prefixIcon: const Icon(Icons.lock_reset),
+                  suffixIcon: IconButton(
+                    icon: Icon(isNewPasswordVisible ? Icons.visibility_off : Icons.visibility),
+                    onPressed: () => setDialogState(() => isNewPasswordVisible = !isNewPasswordVisible),
+                    tooltip: isNewPasswordVisible ? 'Hide password' : 'Show password',
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      final oldPwd = oldPasswordController.text.trim();
+                      final newPwd = newPasswordController.text.trim();
+                      if (oldPwd.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Please enter your current password'), backgroundColor: Colors.red),
+                        );
+                        return;
+                      }
+                      if (newPwd.length < 8) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('New password must be at least 8 characters'), backgroundColor: Colors.red),
+                        );
+                        return;
+                      }
+                      setDialogState(() => isSaving = true);
+                      try {
+                        await MerchantAuthService().changePassword(
+                          currentPassword: oldPwd,
+                          newPassword: newPwd,
+                        );
+                        if (context.mounted) {
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Password updated successfully'), backgroundColor: Colors.green),
+                          );
+                        }
+                      } catch (e) {
+                        setDialogState(() => isSaving = false);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Failed to update password: ${e.toString().replaceAll("Exception: ", "")}'), backgroundColor: Colors.red),
+                          );
+                        }
+                      }
+                    },
+              child: isSaving
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Text('Update Password'),
+            ),
+          ],
+        ),
       ),
     );
   }
