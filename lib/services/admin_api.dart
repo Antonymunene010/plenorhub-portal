@@ -764,6 +764,63 @@ class AdminApi {
     } catch (_) {}
     throw Exception('Failed to run arbitration: ${response.statusCode}');
   }
+
+  // ========== Platform Users Management ==========
+  Future<List<Map<String, dynamic>>> fetchPlatformUsers({
+    String? search,
+    String? status,
+  }) async {
+    final queryParams = <String, String>{
+      if (search != null && search.isNotEmpty) 'search': search,
+      if (status != null && status != 'all') 'status': status,
+    };
+
+    final uri = Uri.parse('$_baseUrl/admin/users')
+        .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+
+    final response = await http.get(uri, headers: _headers);
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return _extractListData(data);
+    }
+    throw Exception('Failed to load users: ${response.statusCode}');
+  }
+
+  Future<void> updatePlatformUser(String id, Map<String, dynamic> data) async {
+    final response = await http.put(
+      Uri.parse('$_baseUrl/admin/users/$id'),
+      headers: _headers,
+      body: jsonEncode(data),
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Failed to update user: ${response.statusCode}');
+    }
+  }
+
+  Future<void> resetPlatformUserPassword(String id, String password) async {
+    final response = await http.post(
+      Uri.parse('$_baseUrl/admin/users/$id/reset-password'),
+      headers: _headers,
+      body: jsonEncode({'password': password}),
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Failed to reset password: ${response.statusCode}');
+    }
+  }
+
+  Future<void> assignPlatformUserRole(String id, String role, {String? clientId}) async {
+    final response = await http.post(
+      Uri.parse('$_baseUrl/admin/users/$id/role'),
+      headers: _headers,
+      body: jsonEncode({
+        'role': role,
+        if (clientId != null) 'client_id': clientId,
+      }),
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Failed to assign user role: ${response.statusCode}');
+    }
+  }
 }
 
 class _AuthCheckClient extends raw_http.BaseClient {

@@ -24,6 +24,7 @@ import '../screens/settings_screen.dart';
 import '../screens/staff_management_screen.dart';
 import '../screens/merchant_disputes_screen.dart';
 import '../screens/admin_disputes_screen.dart';
+import '../screens/admin_users_screen.dart';
 import '../widgets/desktop_experience_banner.dart';
 
 class MerchantShell extends StatefulWidget {
@@ -267,6 +268,12 @@ class _MerchantShellState extends State<MerchantShell> {
           pageIndex: 18,
         ),
         _NavItem(
+          icon: Icons.people_alt_outlined,
+          selectedIcon: Icons.people_alt,
+          labelKey: 'users',
+          pageIndex: 19,
+        ),
+        _NavItem(
           icon: Icons.settings_outlined,
           selectedIcon: Icons.settings,
           labelKey: 'settings',
@@ -387,6 +394,8 @@ class _MerchantShellState extends State<MerchantShell> {
         return const AdminEmailSettingsScreen();
       case 18:
         return const AdminDisputesScreen();
+      case 19:
+        return const AdminUsersScreen();
       default:
         return const SizedBox.shrink();
     }
