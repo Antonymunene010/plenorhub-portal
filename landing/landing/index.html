@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PlenorHub — Grow your business</title>
+  <meta name="description" content="PlenorHub is the ultimate commerce platform for merchants. Integrate with Shopify, bring your own shipping carriers, offer KCC discounts, and scale globally.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="favicon.png">
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="/" class="nav-logo" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
+        <img src="images/plenorhub_logo.png" alt="PlenorHub Logo" height="32">
+        <span style="font-size: 24px; font-weight: 700; color: #0f172a; letter-spacing: -0.5px;">PlenorHub</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#integrations">Integrations</a>
+        <a href="mailto:support@plenorhub.com">Support</a>
+        <a href="https://merchant.plenorhub.com" class="btn btn-outline btn-sm">Merchant Login</a>
+        <a href="https://merchant.plenorhub.com" class="btn btn-primary btn-sm">Apply as Merchant</a>
+      </div>
+      <button class="nav-toggle" aria-label="Menu" onclick="document.querySelector('.nav-links').classList.toggle('open')">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+      <div class="hero-text">
+        <span class="hero-badge">For Merchants</span>
+        <h1>Scale your store<br>without limits.</h1>
+        <p class="hero-subtitle">PlenorHub gives you the tools to sync catalogs, connect your own shipping carriers, and offer exclusive KCC discounts to attract a whole new wave of customers.</p>
+        <div class="hero-actions">
+          <a href="https://merchant.plenorhub.com" class="btn btn-primary btn-lg">Apply as Merchant</a>
+          <a href="mailto:support@plenorhub.com" class="btn btn-outline btn-lg">Contact Support</a>
+        </div>
+      </div>
+      <div class="hero-image-wrapper">
+        <img src="images/hero-dashboard.png" alt="PlenorHub Merchant Dashboard" class="hero-image">
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="features" id="features">
+    <div class="container">
+      <span class="section-badge">Platform Capabilities</span>
+      <h2>Everything you need to grow</h2>
+      <p class="section-subtitle">A central hub to manage your commerce operations, team, and logistics.</p>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+          </div>
+          <h3>Bring Your Own Shipping</h3>
+          <p>Connect dozens of carriers. Bring your own API key, manage everything from one place, and offer live shipping rates directly at checkout.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <h3>Role-Based Staff Access</h3>
+          <p>Add staff accounts with granular role-based access. Control exactly what your team members can see and manage.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2" ry="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          </div>
+          <h3>Offer KCC Discounts</h3>
+          <p>Attract thousands of new customers by offering exclusive KCC token discounts. Instantly tap into the growing BigK Wallet ecosystem.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Integrations Section -->
+  <section class="integrations" id="integrations">
+    <div class="container">
+      <div class="integrations-content">
+        <h2>Seamless Integrations</h2>
+        <p>Already selling elsewhere? PlenorHub integrates directly with <strong>Shopify</strong> and <strong>Wix</strong>. Automatically sync your product catalogs, inventory levels, and orders to manage everything from a single dashboard.</p>
+        <div class="integration-logos">
+          <img src="images/shopify.svg" alt="Shopify Logo" height="40">
+          <div class="logo-divider"></div>
+          <img src="images/wix.svg" alt="Wix Logo" height="36">
+        </div>
+      </div>
+      <div class="integrations-bg"></div>
+    </div>
+  </section>
+
+  <!-- How it Works -->
+  <section class="how-it-works" id="how-it-works">
+    <div class="container">
+      <span class="section-badge">Get Started</span>
+      <h2>Start selling today</h2>
+      <div class="steps">
+        <div class="step">
+          <div class="step-number">1</div>
+          <h3>Apply</h3>
+          <p>Submit your merchant application and create your profile.</p>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step">
+          <div class="step-number">2</div>
+          <h3>Sync & Set Up</h3>
+          <p>Import products from Shopify/Wix or create them manually. Set up shipping carriers.</p>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step">
+          <div class="step-number">3</div>
+          <h3>Scale</h3>
+          <p>Invite your team, offer KCC discounts, and watch your orders grow.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta">
+    <div class="container">
+      <div class="cta-card">
+        <h2>Join the platform built for growth</h2>
+        <p>Apply for a merchant account today and take control of your sales, logistics, and customers.</p>
+        <div class="cta-actions">
+          <a href="https://merchant.plenorhub.com" class="btn btn-white btn-lg">Apply as Merchant</a>
+          <a href="mailto:support@plenorhub.com" class="btn btn-outline btn-lg" style="color: white; border-color: rgba(255,255,255,0.5);">Contact Support</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+            <img src="images/plenorhub_logo.png" alt="PlenorHub Logo" height="32">
+            <span style="font-size: 24px; font-weight: 700; color: #ffffff; letter-spacing: -0.5px;">PlenorHub</span>
+          </div>
+          <p>A commerce platform by KCC Digital.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-col">
+            <h4>Platform</h4>
+            <a href="https://merchant.plenorhub.com">Merchant Portal</a>
+            <a href="https://merchant.plenorhub.com">Apply Now</a>
+          </div>
+          <div class="footer-col">
+            <h4>Support</h4>
+            <a href="mailto:support@plenorhub.com">support@plenorhub.com</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 PlenorHub. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
