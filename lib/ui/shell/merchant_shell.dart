@@ -1062,95 +1062,76 @@ class _MerchantShellState extends State<MerchantShell> {
         : (session?.name ?? 'Admin');
     final email = session?.email ?? 'admin@plenorhub.com';
     final initial = name.isNotEmpty ? name[0].toUpperCase() : 'A';
+    final textColor = isDark ? MerchantColors.darkTextPrimary : MerchantColors.lightTextPrimary;
+    final secondaryColor = isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary;
 
-    return Container(
-      margin: const EdgeInsets.all(12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: isDark
-            ? MerchantColors.darkCard.withValues(alpha: 0.6)
-            : MerchantColors.lightBackground,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.08)
-              : MerchantColors.lightBorder,
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           // User Info & Profile Trigger Row
-          InkWell(
-            onTap: () => _showProfileDialog(context),
-            borderRadius: BorderRadius.circular(10),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 16,
-                    backgroundColor: MerchantColors.primaryTeal.withValues(alpha: 0.2),
-                    child: Text(
-                      initial,
-                      style: TextStyle(
-                        color: MerchantColors.primaryTeal,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
+          Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              onTap: () => _showProfileDialog(context),
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 16,
+                      backgroundColor: MerchantColors.primaryTeal.withValues(alpha: 0.15),
+                      child: Text(
+                        initial,
+                        style: TextStyle(
+                          color: MerchantColors.primaryTeal,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: isDark
-                                ? MerchantColors.darkTextPrimary
-                                : MerchantColors.lightTextPrimary,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: textColor,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          email,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: isDark
-                                ? MerchantColors.darkTextSecondary
-                                : MerchantColors.lightTextSecondary,
+                          Text(
+                            email,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: secondaryColor,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  Icon(
-                    Icons.chevron_right,
-                    size: 16,
-                    color: isDark
-                        ? MerchantColors.darkTextSecondary
-                        : MerchantColors.lightTextSecondary,
-                  ),
-                ],
+                    Icon(
+                      Icons.chevron_right,
+                      size: 16,
+                      color: secondaryColor,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 10),
-          Divider(
-            height: 1,
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.08)
-                : Colors.black.withValues(alpha: 0.06),
-          ),
           const SizedBox(height: 8),
-          // Horizontal Glyph Actions Bar
+          // Horizontal Glyph Actions Bar directly on sidebar background
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
@@ -1182,29 +1163,21 @@ class _MerchantShellState extends State<MerchantShell> {
                     ),
                   ),
                 ],
-                child: Container(
+                child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.05)
-                        : MerchantColors.lightSurface,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.language,
-                        size: 16,
-                        color: isDark
-                            ? MerchantColors.darkTextSecondary
-                            : MerchantColors.lightTextSecondary,
+                        size: 18,
+                        color: secondaryColor,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         settings.locale.languageCode.toUpperCase(),
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: MerchantColors.primaryTeal,
                         ),
@@ -1236,20 +1209,12 @@ class _MerchantShellState extends State<MerchantShell> {
                       ),
                     )
                     .toList(),
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.05)
-                        : MerchantColors.lightSurface,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
                   child: Icon(
                     _themeIconForMode(settings.themeMode),
-                    size: 16,
-                    color: isDark
-                        ? MerchantColors.darkTextSecondary
-                        : MerchantColors.lightTextSecondary,
+                    size: 18,
+                    color: secondaryColor,
                   ),
                 ),
               ),
@@ -1282,20 +1247,12 @@ class _MerchantShellState extends State<MerchantShell> {
                     ),
                   ),
                 ],
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.05)
-                        : MerchantColors.lightSurface,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
                   child: Icon(
                     Icons.person_outline,
-                    size: 16,
-                    color: isDark
-                        ? MerchantColors.darkTextSecondary
-                        : MerchantColors.lightTextSecondary,
+                    size: 18,
+                    color: secondaryColor,
                   ),
                 ),
               ),
@@ -1304,11 +1261,11 @@ class _MerchantShellState extends State<MerchantShell> {
                 onPressed: widget.onLogout,
                 icon: Icon(
                   Icons.logout,
-                  size: 16,
+                  size: 18,
                   color: MerchantColors.error,
                 ),
                 tooltip: context.tr('sign_out'),
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(8),
                 constraints: const BoxConstraints(),
               ),
             ],
