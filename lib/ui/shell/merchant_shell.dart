@@ -481,38 +481,7 @@ class _MerchantShellState extends State<MerchantShell> {
             ),
           ),
           const Divider(height: 1),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                _buildLanguageDropdown(isDark, settings),
-                const SizedBox(height: 4),
-                _buildThemeModeMenu(isDark, settings),
-                const SizedBox(height: 4),
-                _buildBottomAction(
-                  icon: Icons.person_outline,
-                  label: 'Admin Profile',
-                  onTap: () => _showProfileDialog(context),
-                  isDark: isDark,
-                ),
-                const SizedBox(height: 4),
-                _buildBottomAction(
-                  icon: Icons.lock_reset,
-                  label: 'Change Password',
-                  onTap: () => _showChangePasswordDialog(context),
-                  isDark: isDark,
-                ),
-                const SizedBox(height: 8),
-                _buildBottomAction(
-                  icon: Icons.logout,
-                  label: context.tr('sign_out'),
-                  onTap: widget.onLogout,
-                  isDark: isDark,
-                  isDestructive: true,
-                ),
-              ],
-            ),
-          ),
+          _buildBottomProfileSection(isDark, settings, session),
         ],
       ),
     );
@@ -1083,163 +1052,273 @@ class _MerchantShellState extends State<MerchantShell> {
     );
   }
 
-  Widget _buildBottomAction({
-    required IconData icon,
-    required String label,
-    required VoidCallback? onTap,
-    required bool isDark,
-    bool isDestructive = false,
-    Widget? trailing,
-  }) {
-    final color = isDestructive
-        ? MerchantColors.error
-        : (isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary);
-    
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              Icon(icon, color: color, size: 20),
-              const SizedBox(width: 12),
-              Expanded(child: Text(label, style: TextStyle(color: color))),
-              if (trailing != null) trailing,
-            ],
-          ),
+  Widget _buildBottomProfileSection(
+    bool isDark,
+    SettingsService settings,
+    MerchantSession? session,
+  ) {
+    final name = _profileName?.isNotEmpty == true
+        ? _profileName!
+        : (session?.name ?? 'Admin');
+    final email = session?.email ?? 'admin@plenorhub.com';
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : 'A';
+
+    return Container(
+      margin: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isDark
+            ? MerchantColors.darkCard.withValues(alpha: 0.6)
+            : MerchantColors.lightBackground,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.08)
+              : MerchantColors.lightBorder,
         ),
       ),
-    );
-  }
-
-  Widget _buildLanguageDropdown(bool isDark, SettingsService settings) {
-    final color = isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary;
-    
-    return Column(
-      children: [
-        // Main language row with expand/collapse
-        Material(
-          color: _isLanguageExpanded 
-              ? MerchantColors.primaryTeal.withValues(alpha: 0.1) 
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
-            onTap: () => setState(() => _isLanguageExpanded = !_isLanguageExpanded),
-            borderRadius: BorderRadius.circular(12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // User Info & Profile Trigger Row
+          InkWell(
+            onTap: () => _showProfileDialog(context),
+            borderRadius: BorderRadius.circular(10),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
               child: Row(
                 children: [
-                  Icon(Icons.language, color: color, size: 20),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(context.tr('language'), style: TextStyle(color: color))),
-                  Text(
-                    settings.locale.languageCode.toUpperCase(),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: MerchantColors.primaryTeal,
+                  CircleAvatar(
+                    radius: 16,
+                    backgroundColor: MerchantColors.primaryTeal.withValues(alpha: 0.2),
+                    child: Text(
+                      initial,
+                      style: TextStyle(
+                        color: MerchantColors.primaryTeal,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? MerchantColors.darkTextPrimary
+                                : MerchantColors.lightTextPrimary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          email,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: isDark
+                                ? MerchantColors.darkTextSecondary
+                                : MerchantColors.lightTextSecondary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
                   Icon(
-                    _isLanguageExpanded ? Icons.expand_less : Icons.expand_more,
-                    color: color,
-                    size: 20,
+                    Icons.chevron_right,
+                    size: 16,
+                    color: isDark
+                        ? MerchantColors.darkTextSecondary
+                        : MerchantColors.lightTextSecondary,
                   ),
                 ],
               ),
             ),
           ),
-        ),
-        // Dropdown options
-        AnimatedCrossFade(
-          duration: const Duration(milliseconds: 200),
-          crossFadeState: _isLanguageExpanded 
-              ? CrossFadeState.showSecond 
-              : CrossFadeState.showFirst,
-          firstChild: const SizedBox.shrink(),
-          secondChild: Padding(
-            padding: const EdgeInsets.only(left: 16, top: 4),
-            child: Column(
-              children: [
-                // English option
-                _buildLanguageOption(
-                  flag: '🇺🇸',
-                  name: 'English',
-                  code: 'en',
-                  isSelected: settings.locale.languageCode == 'en',
-                  isDark: isDark,
-                  onTap: () {
-                    settings.setLanguage('en');
-                    setState(() => _isLanguageExpanded = false);
-                  },
-                ),
-                // Chinese option
-                _buildLanguageOption(
-                  flag: '🇨🇳',
-                  name: '中文',
-                  code: 'zh',
-                  isSelected: settings.locale.languageCode == 'zh',
-                  isDark: isDark,
-                  onTap: () {
-                    settings.setLanguage('zh');
-                    setState(() => _isLanguageExpanded = false);
-                  },
-                ),
-              ],
-            ),
+          const SizedBox(height: 10),
+          Divider(
+            height: 1,
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.black.withValues(alpha: 0.06),
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildLanguageOption({
-    required String flag,
-    required String name,
-    required String code,
-    required bool isSelected,
-    required bool isDark,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: isSelected 
-          ? MerchantColors.primaryTeal.withValues(alpha: 0.15) 
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
+          const SizedBox(height: 8),
+          // Horizontal Glyph Actions Bar
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              Text(flag, style: const TextStyle(fontSize: 18)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  name,
-                  style: TextStyle(
-                    color: isSelected 
-                        ? MerchantColors.primaryTeal 
-                        : (isDark ? MerchantColors.darkTextPrimary : MerchantColors.lightTextPrimary),
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+              // Language Glyph
+              PopupMenuButton<String>(
+                tooltip: context.tr('language'),
+                onSelected: (lang) => settings.setLanguage(lang),
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'en',
+                    child: Row(
+                      children: [
+                        if (settings.locale.languageCode == 'en')
+                          const Icon(Icons.check, size: 18),
+                        const SizedBox(width: 8),
+                        const Text('English (EN)'),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'zh',
+                    child: Row(
+                      children: [
+                        if (settings.locale.languageCode == 'zh')
+                          const Icon(Icons.check, size: 18),
+                        const SizedBox(width: 8),
+                        const Text('中文 (ZH)'),
+                      ],
+                    ),
+                  ),
+                ],
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.05)
+                        : MerchantColors.lightSurface,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.language,
+                        size: 16,
+                        color: isDark
+                            ? MerchantColors.darkTextSecondary
+                            : MerchantColors.lightTextSecondary,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        settings.locale.languageCode.toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: MerchantColors.primaryTeal,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              if (isSelected)
-                Icon(Icons.check, size: 18, color: MerchantColors.primaryTeal),
+              // Theme Mode Glyph
+              PopupMenuButton<ThemeMode>(
+                tooltip: 'Theme',
+                onSelected: widget.onThemeModeChanged,
+                itemBuilder: (context) => ThemeMode.values
+                    .map(
+                      (mode) => PopupMenuItem<ThemeMode>(
+                        value: mode,
+                        child: Row(
+                          children: [
+                            if (settings.themeMode == mode)
+                              const Icon(Icons.check, size: 18)
+                            else
+                              const SizedBox(width: 18),
+                            const SizedBox(width: 8),
+                            Icon(_themeIconForMode(mode), size: 18),
+                            const SizedBox(width: 8),
+                            Text(_themeLabelForMode(context, mode)),
+                          ],
+                        ),
+                      ),
+                    )
+                    .toList(),
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.05)
+                        : MerchantColors.lightSurface,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    _themeIconForMode(settings.themeMode),
+                    size: 16,
+                    color: isDark
+                        ? MerchantColors.darkTextSecondary
+                        : MerchantColors.lightTextSecondary,
+                  ),
+                ),
+              ),
+              // Admin Profile & Security Glyph Menu
+              PopupMenuButton<String>(
+                tooltip: 'Profile & Security',
+                onSelected: (val) {
+                  if (val == 'profile') _showProfileDialog(context);
+                  if (val == 'password') _showChangePasswordDialog(context);
+                },
+                itemBuilder: (context) => [
+                  const PopupMenuItem(
+                    value: 'profile',
+                    child: Row(
+                      children: [
+                        Icon(Icons.person_outline, size: 18),
+                        SizedBox(width: 8),
+                        Text('Admin Profile'),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'password',
+                    child: Row(
+                      children: [
+                        Icon(Icons.lock_reset, size: 18),
+                        SizedBox(width: 8),
+                        Text('Change Password'),
+                      ],
+                    ),
+                  ),
+                ],
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.05)
+                        : MerchantColors.lightSurface,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    Icons.person_outline,
+                    size: 16,
+                    color: isDark
+                        ? MerchantColors.darkTextSecondary
+                        : MerchantColors.lightTextSecondary,
+                  ),
+                ),
+              ),
+              // Logout Glyph Button
+              IconButton(
+                onPressed: widget.onLogout,
+                icon: Icon(
+                  Icons.logout,
+                  size: 16,
+                  color: MerchantColors.error,
+                ),
+                tooltip: context.tr('sign_out'),
+                padding: const EdgeInsets.all(6),
+                constraints: const BoxConstraints(),
+              ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
+
+
 }
 
 class _NavItem {
