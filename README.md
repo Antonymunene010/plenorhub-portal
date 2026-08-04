@@ -1,138 +1,74 @@
-# PlenorHub Frontend
+# PlenorHub Portal & Landing (`plenorhub-portal`)
 
-Flutter web frontend for the PlenorHub merchant portal and PlenorHub platform-admin console.
+Flutter Web merchant portal, platform admin console, and HTML landing page for PlenorHub.
 
-## What this frontend talks to
+## Architecture
 
-This frontend currently integrates with two backend services:
+This frontend integrates with two backend services:
 
-- **`../backend`** — the PlenorHub backend for merchant portal, catalog, admin, shipping, payout, and integration flows
-- **`kccid`** — the standalone identity provider used for authentication and token issuance
-
-It does **not** use the old shared backend as its default auth target.
+- **`plenorhub-backend`** (`https://api.plenorhub.com`) — Merchant portal, product catalog, admin, shipping, payout, and integration endpoints.
+- **`kccid-backend`** (`https://auth.bigkpay.com`) — Centralized identity provider for authentication and token issuance.
 
 ## Tech Stack
 
-- **Framework:** Flutter Web (Dart)
-- **Auth:** KCC ID using OAuth-style authorization code flow with PKCE
-- **Application backend:** `../backend`
-- **Hosting:** Firebase Hosting
+- **Framework:** Flutter Web (Dart 3.x) & HTML5 Landing
+- **Auth:** KCC ID (OAuth 2.0 PKCE)
+- **Hosting:** Firebase Hosting / Static Nginx
 
-## Features
+## Setup & Local Run
 
-- Merchant dashboard
-- Product management
-- Order management
-- Shipping and pickup address management
-- Staff management
-- Merchant settings and payout configuration
-- Shopify and Wix integrations
-- PlenorHub platform-admin mode for authorized admin users
-- English and Chinese localization
-
-## Authentication model
-
-Authentication is handled by the standalone `kccid` service.
-
-### Current flow
-
-1. The frontend sends credentials + PKCE challenge to `kccid`
-2. `kccid` returns an authorization code
-3. The frontend exchanges that code for tokens through `kccid`
-4. The frontend calls the PlenorHub backend with the issued bearer token
-5. The backend validates the token and derives merchant/admin access from centralized claims
-
-### Important frontend auth variables
-
-The frontend reads configuration from `frontend/.env`.
-
-Key variables:
-
-- `PLENORHUB_API_BASE_URL`
-- `PLENORHUB_SERVER_URL`
-- `PLENORHUB_KCC_ID_BASE_URL`
-- `KCC_CLIENT_ID`
-
-### Recommended values
-
-- `PLENORHUB_API_BASE_URL` → PlenorHub backend API base URL
-- `PLENORHUB_SERVER_URL` → PlenorHub backend server root URL
-- `PLENORHUB_KCC_ID_BASE_URL` → standalone `kccid` base URL
-- `KCC_CLIENT_ID` → usually `bigk_merchant`
-
-## Setup
-
-### Prerequisites
-
-- Flutter SDK 3.x+
-- Firebase CLI
-
-### Installation
-
-```text
-git clone https://github.com/Antonymunene010/plenorhub.git
-cd plenorhub/frontend
+```bash
+git clone https://github.com/Antonymunene010/plenorhub-portal.git
+cd plenorhub-portal
 cp .env.example .env
 flutter pub get
 flutter run -d chrome
 ```
 
-## Environment example
+## Environment Configuration
 
-Example shape of the frontend environment:
+Create a `.env` file in the root:
 
-```text
-PLENORHUB_API_BASE_URL=https://your-plenorhub-backend.example.com/api/v1
-PLENORHUB_SERVER_URL=https://your-plenorhub-backend.example.com
-PLENORHUB_KCC_ID_BASE_URL=https://your-kccid.example.com
+```env
+PLENORHUB_API_BASE_URL=https://api.plenorhub.com/api/v1
+PLENORHUB_SERVER_URL=https://api.plenorhub.com
+PLENORHUB_KCC_ID_BASE_URL=https://auth.bigkpay.com
 KCC_CLIENT_ID=bigk_merchant
 ```
 
-## Build and deploy
+## Build and Deploy
 
-```text
-cd frontend
-flutter build web --release
+```bash
+# Build Merchant Portal
+flutter build web --release --dart-define=APP_MODE=merchant
+cp -r build/web build/web-merchant
+
+# Build Admin Portal
+flutter build web --release --dart-define=APP_MODE=admin
+cp -r build/web build/web-admin
+
+# Deploy to Firebase Hosting
 firebase deploy --only hosting
 ```
 
-## Hosting notes
-
-- `firebase.json` lives in `frontend/firebase.json`
-- `.firebaserc` lives in `frontend/.firebaserc`
-- the published directory is `build/web` relative to `frontend/`
-- if CI deploys from repo root, use `frontend/` as the working directory or point to `frontend/firebase.json`
-
-## Project structure
+## Project Structure
 
 ```text
-frontend/
-├── lib/
-│   ├── main.dart            App entry point
-│   ├── config/              API and environment configuration
-│   ├── data/                Static data and constants
-│   ├── services/            Auth, merchant API, admin API, settings
-│   ├── theme/               Merchant design system and theme tokens
-│   └── ui/                  Screens, shell, and widgets
-├── assets/                  Images and bundled assets
-├── l10n/                    Localization resources
-├── web/                     Flutter web host files
-├── firebase.json            Firebase Hosting config
-└── pubspec.yaml             Flutter package definition
+plenorhub-portal/
+├── lib/                     Flutter app source code
+├── landing/                 Static HTML5 landing page assets
+├── web/                     Flutter web host index & scripts
+├── firebase.json            Firebase Hosting configuration
+└── pubspec.yaml             Flutter manifest and dependencies
 ```
 
-## Related repos
+## Platform Repositories
 
-| Repo | Description |
+| Repo Name | Component Description |
 |---|---|
-| `../backend` | PlenorHub backend used by this frontend |
-| `../../kccid` | Standalone identity provider |
-| `../../bigk-admin` | BigK admin repository |
-| `../../bigk-wallet` | End-user wallet app |
-
-## Notes
-
-- This frontend now expects standalone KCC ID authentication.
-- The default auth target should be `kccid`, not the PlenorHub backend itself.
-- Merchant and admin authorization is enforced by backend token validation and centralized claims.
-- Historical references to the old shared backend have been intentionally removed from this guide so it reflects the current architecture.
+| `plenorhub-backend` | Shared e-commerce & merchant Laravel API |
+| `bigk-app-backend` | Wallet-domain & admin Laravel API backend |
+| `bigk-app-admin` | BigK Admin console Flutter web app |
+| `bigk-app-frontend` | BigK Wallet Flutter application |
+| `kccid-admin` | Central KCC ID administration console |
+| `kccid-backend` | Centralized identity and OIDC backend |
