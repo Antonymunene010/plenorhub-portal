@@ -1,0 +1,121 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+
+class VariantDraft {
+  VariantDraft({
+    this.id,
+    required this.size,
+    required this.color,
+    String? sku,
+    double priceAdjustment = 0,
+    int stock = 0,
+    bool isActive = true,
+    Map<String, String>? customAttributes,
+  })  : skuController = TextEditingController(text: sku ?? ''),
+        priceAdjustmentController = TextEditingController(text: priceAdjustment.toString()),
+        stockController = TextEditingController(text: stock.toString()),
+        isActive = isActive,
+        customAttributes = customAttributes ?? {};
+
+  String? id;
+  final String size;
+  final String color;
+  bool isActive;
+  final Map<String, String> customAttributes;
+
+  final TextEditingController skuController;
+  final TextEditingController priceAdjustmentController;
+  final TextEditingController stockController;
+
+  String get displayName {
+    final parts = <String>[];
+    // Include custom attributes in display name
+    for (final entry in customAttributes.entries) {
+      if (entry.value.trim().isNotEmpty) {
+        parts.add(entry.value.trim());
+      }
+    }
+    // Fallback to size/color if no custom attributes
+    if (parts.isEmpty) {
+      if (color.trim().isNotEmpty) parts.add(color.trim());
+      if (size.trim().isNotEmpty) parts.add(size.trim());
+    }
+    return parts.isEmpty ? 'Default' : parts.join(' - ');
+  }
+
+  Map<String, dynamic> get attributes {
+    final attrs = <String, dynamic>{};
+    // Add custom attributes (lowercase keys for consistency)
+    for (final entry in customAttributes.entries) {
+      if (entry.value.trim().isNotEmpty) {
+        attrs[entry.key.toLowerCase()] = entry.value.trim();
+      }
+    }
+    // Add size/color if present and not in custom attributes
+    if (size.trim().isNotEmpty && !attrs.containsKey('size')) {
+      attrs['size'] = size.trim();
+    }
+    if (color.trim().isNotEmpty && !attrs.containsKey('color')) {
+      attrs['color'] = color.trim();
+    }
+    return attrs;
+  }
+
+  void dispose() {
+    skuController.dispose();
+    priceAdjustmentController.dispose();
+    stockController.dispose();
+  }
+}
+
+class ImageDraft {
+  ImageDraft({this.url, this.bytes, this.name});
+
+  final String? url;
+  final Uint8List? bytes;
+  final String? name;
+}
+
+/// Category-specific variant options - MUST match CategorySeeder.php categories
+const categoryVariantConfig = <String, Map<String, List<String>>>{
+  'fashion': {
+    'Size': ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+    'Color': ['Black', 'White', 'Red', 'Blue', 'Green', 'Yellow', 'Brown', 'Grey'],
+    'Material': ['Cotton', 'Polyester', 'Wool', 'Silk', 'Leather'],
+  },
+  'electronics': {
+    'Storage': ['32GB', '64GB', '128GB', '256GB', '512GB', '1TB'],
+    'Color': ['Black', 'White', 'Silver', 'Gold', 'Blue'],
+    'RAM': ['4GB', '8GB', '16GB', '32GB'],
+  },
+  'food': {
+    'Weight': ['100g', '250g', '500g', '1kg'],
+    'Flavor': ['Original', 'Spicy', 'Sweet', 'Mild'],
+  },
+  'home_living': {
+    'Size': ['Small', 'Medium', 'Large', 'Extra Large'],
+    'Color': ['Black', 'White', 'Beige', 'Grey', 'Brown'],
+    'Material': ['Wood', 'Metal', 'Plastic', 'Fabric', 'Glass'],
+  },
+  'sports_fitness': {
+    'Size': ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+    'Color': ['Black', 'White', 'Red', 'Blue', 'Green', 'Orange'],
+  },
+  'beauty_health': {
+    'Size': ['Travel', 'Regular', 'Large'],
+    'Type': ['Cream', 'Serum', 'Oil', 'Spray', 'Powder'],
+  },
+  'beauty': {
+    'Size': ['Travel', 'Regular', 'Large'],
+    'Type': ['Cream', 'Serum', 'Oil', 'Spray', 'Powder'],
+  },
+  'travel': {
+    'Duration': ['1-3 Days', '4-7 Days', '1 Week+'],
+    'Type': ['Tour', 'Adventure', 'Relaxation', 'Cultural'],
+  },
+  'gift_cards': {
+    'Value': ['\$50', '\$100', '\$250', '\$500', '\$1000'],
+    'Type': ['Digital', 'Physical'],
+  },
+};
