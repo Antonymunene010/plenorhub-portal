@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../data/address_data.dart';
+import '../../data/address_suggestion.dart';
 import '../../services/localization_service.dart';
 import '../../services/merchant_api.dart';
 import '../../theme/merchant_theme.dart';
@@ -72,6 +74,11 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
     bool isDefault = address?['is_default'] as bool? ?? false;
     bool isSaving = false;
 
+    // Address predictive suggestions state
+    List<AddressSuggestion> addressSuggestions = [];
+    bool showAddressSuggestions = false;
+    Timer? addressDebounceTimer;
+
     // Country and state selection
     CountryData selectedCountry = AddressData.countries.firstWhere(
       (c) => c.code == (address?['country_code'] as String? ?? 'US'),
@@ -95,6 +102,68 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    void onAddressChanged(String query, StateSetter setDialogState) {
+      addressDebounceTimer?.cancel();
+      if (query.trim().isEmpty) {
+        setDialogState(() {
+          addressSuggestions = [];
+          showAddressSuggestions = false;
+        });
+        return;
+      }
+
+      addressDebounceTimer = Timer(const Duration(milliseconds: 250), () async {
+        final suggestions = await AddressSuggestionService.getSuggestions(
+          query,
+          countryCode: selectedCountry.code,
+        );
+        setDialogState(() {
+          addressSuggestions = suggestions;
+          showAddressSuggestions = suggestions.isNotEmpty;
+        });
+      });
+    }
+
+    void applyAddressSuggestion(
+      AddressSuggestion suggestion,
+      StateSetter setDialogState,
+    ) {
+      street1Controller.text = suggestion.street;
+      if (suggestion.city.isNotEmpty) {
+        cityController.text = suggestion.city;
+        if (selectedCountry.code == 'GB') {
+          final localities = AddressData.getUkLocalities(selectedState ?? '');
+          if (localities.contains(suggestion.city)) {
+            selectedUkLocality = suggestion.city;
+          } else {
+            selectedUkLocality = 'Other';
+          }
+        }
+      }
+      if (suggestion.postalCode != null && suggestion.postalCode!.isNotEmpty) {
+        postalCodeController.text = suggestion.postalCode!;
+      }
+
+      if (suggestion.state != null && suggestion.state!.isNotEmpty) {
+        if (selectedCountry.states.contains(suggestion.state)) {
+          selectedState = suggestion.state;
+        } else {
+          try {
+            selectedState = selectedCountry.states.firstWhere(
+              (s) =>
+                  s.toLowerCase().contains(suggestion.state!.toLowerCase()) ||
+                  suggestion.state!.toLowerCase().contains(s.toLowerCase()),
+            );
+          } catch (_) {}
+        }
+      }
+
+      setDialogState(() {
+        showAddressSuggestions = false;
+        addressSuggestions = [];
+      });
+    }
 
     showDialog(
       context: context,
@@ -152,13 +221,12 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                     const SizedBox(height: 16),
 
                     // Phone with country code
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          width: 74,
-                          height: 48,
-                          child: Container(
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Container(
+                            width: 80,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: isDark
@@ -191,30 +259,22 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: SizedBox(
-                            height: 48,
+                          const SizedBox(width: 8),
+                          Expanded(
                             child: TextField(
                               controller: phoneController,
-                              decoration: InputDecoration(
+                              decoration: const InputDecoration(
                                 labelText: 'Phone Number *',
                                 counterText: '',
-                                counter: const SizedBox.shrink(),
-                                isDense: true,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 14,
-                                ),
+                                counter: SizedBox.shrink(),
                               ),
                               textAlignVertical: TextAlignVertical.center,
                               keyboardType: TextInputType.phone,
                               maxLength: selectedCountry.phoneMaxLength,
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 16),
 
@@ -463,14 +523,125 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                       ),
                     const SizedBox(height: 12),
 
-                    // Street address
+                    // Street address with predictive suggestions
                     TextField(
                       controller: street1Controller,
+                      onChanged: (val) => onAddressChanged(val, setDialogState),
                       decoration: InputDecoration(
                         labelText: '${config.addressLabel} *',
-                        prefixIcon: Icon(Icons.home_outlined, size: 20),
+                        prefixIcon: const Icon(Icons.home_outlined, size: 20),
                       ),
                     ),
+                    if (showAddressSuggestions &&
+                        addressSuggestions.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: isDark ? MerchantColors.darkCard : Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isDark ? Colors.white24 : Colors.grey.shade300,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(
+                                alpha: isDark ? 0.3 : 0.1,
+                              ),
+                              blurRadius: 8,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: List.generate(
+                              addressSuggestions.length,
+                              (index) {
+                                final suggestion = addressSuggestions[index];
+                                final isLast =
+                                    index == addressSuggestions.length - 1;
+
+                                return Container(
+                                  decoration: BoxDecoration(
+                                    border: isLast
+                                        ? null
+                                        : Border(
+                                            bottom: BorderSide(
+                                              color: isDark
+                                                  ? Colors.white10
+                                                  : Colors.grey.shade200,
+                                            ),
+                                          ),
+                                  ),
+                                  child: InkWell(
+                                    onTap: () => applyAddressSuggestion(
+                                      suggestion,
+                                      setDialogState,
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 10,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.location_on_outlined,
+                                            size: 18,
+                                            color: MerchantColors.primaryTeal,
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  suggestion.title,
+                                                  style: TextStyle(
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: isDark
+                                                        ? Colors.white
+                                                        : Colors.black87,
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                                if (suggestion.subtitle
+                                                    .isNotEmpty) ...[
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    suggestion.subtitle,
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                      color: isDark
+                                                          ? Colors.white60
+                                                          : Colors.grey
+                                                              .shade600,
+                                                    ),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
 
                     // Street address line 2
