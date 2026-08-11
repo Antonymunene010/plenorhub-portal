@@ -221,60 +221,45 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                     const SizedBox(height: 16),
 
                     // Phone with country code
-                    IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Container(
-                            width: 80,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? Colors.white.withValues(alpha: 0.04)
-                                  : Colors.grey.shade50,
-                              border: Border.all(
+                    TextField(
+                      controller: phoneController,
+                      decoration: InputDecoration(
+                        labelText: 'Phone Number *',
+                        counterText: '',
+                        counter: const SizedBox.shrink(),
+                        prefixIcon: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          margin: const EdgeInsets.only(right: 12),
+                          decoration: BoxDecoration(
+                            border: Border(
+                              right: BorderSide(
                                 color: isDark
                                     ? Colors.white24
                                     : Colors.grey.shade400,
                               ),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                ),
-                                child: Text(
-                                  '${selectedCountry.flag} ${selectedCountry.phoneCode}',
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: isDark
-                                        ? Colors.white
-                                        : Colors.black87,
-                                  ),
-                                ),
-                              ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: TextField(
-                              controller: phoneController,
-                              decoration: const InputDecoration(
-                                labelText: 'Phone Number *',
-                                counterText: '',
-                                counter: SizedBox.shrink(),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                '${selectedCountry.flag} ${selectedCountry.phoneCode}',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark
+                                      ? Colors.white
+                                      : Colors.black87,
+                                ),
                               ),
-                              textAlignVertical: TextAlignVertical.center,
-                              keyboardType: TextInputType.phone,
-                              maxLength: selectedCountry.phoneMaxLength,
-                            ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
+                      textAlignVertical: TextAlignVertical.center,
+                      keyboardType: TextInputType.phone,
+                      maxLength: selectedCountry.phoneMaxLength,
                     ),
                     const SizedBox(height: 16),
 
