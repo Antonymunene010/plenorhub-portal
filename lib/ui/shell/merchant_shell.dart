@@ -268,6 +268,12 @@ class _MerchantShellState extends State<MerchantShell> {
           pageIndex: 18,
         ),
         _NavItem(
+          icon: Icons.people_outlined,
+          selectedIcon: Icons.people,
+          labelKey: 'users',
+          pageIndex: 19,
+        ),
+        _NavItem(
           icon: Icons.settings_outlined,
           selectedIcon: Icons.settings,
           labelKey: 'settings',
@@ -388,6 +394,8 @@ class _MerchantShellState extends State<MerchantShell> {
         return const AdminEmailSettingsScreen();
       case 18:
         return const AdminDisputesScreen();
+      case 19:
+        return const AdminUsersScreen();
       default:
         return const SizedBox.shrink();
     }

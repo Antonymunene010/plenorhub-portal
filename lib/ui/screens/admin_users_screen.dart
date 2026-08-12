@@ -165,10 +165,11 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   prefixIcon: Icon(Icons.admin_panel_settings),
                 ),
                 items: const [
-                  DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
+                  DropdownMenuItem(value: 'product_owner', child: Text('Product Owner')),
                   DropdownMenuItem(value: 'plenorhub_admin', child: Text('PlenorHub Admin')),
                   DropdownMenuItem(value: 'merchant_admin', child: Text('Merchant Admin')),
-                  DropdownMenuItem(value: 'wallet_admin', child: Text('Wallet Admin')),
+                  DropdownMenuItem(value: 'finance_admin', child: Text('Finance Admin')),
+                  DropdownMenuItem(value: 'auditor', child: Text('Auditor')),
                   DropdownMenuItem(value: 'user', child: Text('Standard Customer')),
                 ],
                 onChanged: (val) {
