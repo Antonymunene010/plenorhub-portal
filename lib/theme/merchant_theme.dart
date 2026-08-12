@@ -100,10 +100,37 @@ class MerchantTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: MerchantColors.primaryTeal,
           foregroundColor: Colors.white,
+          minimumSize: const Size(110, 44),
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+      
+      // Outlined button theme
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: dark ? Colors.white70 : MerchantColors.lightTextPrimary,
+          side: BorderSide(color: dark ? Colors.white30 : Colors.grey.shade400),
+          minimumSize: const Size(110, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+
+      // Filled button theme
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: MerchantColors.primaryTeal,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(110, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
           ),
         ),
       ),
@@ -112,6 +139,11 @@ class MerchantTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: MerchantColors.primaryTeal,
+          minimumSize: const Size(110, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       ),
       
@@ -145,3 +177,62 @@ class MerchantTheme {
     colors: [MerchantColors.primaryDark, MerchantColors.primaryTeal],
   );
 }
+
+/// Standardized button styles for uniform button layout across all dialogs and screens
+class MerchantButtonStyle {
+  static ButtonStyle primary({
+    Color? backgroundColor,
+    Color? foregroundColor,
+    Size minimumSize = const Size(120, 44),
+    double borderRadius = 10,
+    EdgeInsetsGeometry padding = const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+  }) {
+    return ElevatedButton.styleFrom(
+      backgroundColor: backgroundColor ?? MerchantColors.primaryTeal,
+      foregroundColor: foregroundColor ?? Colors.white,
+      minimumSize: minimumSize,
+      padding: padding,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(borderRadius),
+      ),
+    );
+  }
+
+  static ButtonStyle secondary({
+    Color? borderColor,
+    Color? foregroundColor,
+    Size minimumSize = const Size(120, 44),
+    double borderRadius = 10,
+    EdgeInsetsGeometry padding = const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+  }) {
+    return OutlinedButton.styleFrom(
+      foregroundColor: foregroundColor ?? MerchantColors.primaryTeal,
+      side: BorderSide(color: borderColor ?? MerchantColors.primaryTeal),
+      minimumSize: minimumSize,
+      padding: padding,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(borderRadius),
+      ),
+    );
+  }
+
+  static ButtonStyle danger({
+    Size minimumSize = const Size(120, 44),
+    double borderRadius = 10,
+    EdgeInsetsGeometry padding = const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+  }) {
+    return ElevatedButton.styleFrom(
+      backgroundColor: MerchantColors.error,
+      foregroundColor: Colors.white,
+      minimumSize: minimumSize,
+      padding: padding,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(borderRadius),
+      ),
+    );
+  }
+}
+

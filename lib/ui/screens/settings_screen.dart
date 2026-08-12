@@ -8,6 +8,7 @@ import '../../services/merchant_api.dart';
 import '../../services/merchant_auth_service.dart';
 import '../../services/settings_service.dart';
 import '../../theme/merchant_theme.dart';
+import '../widgets/logo_rescale_dialog.dart';
 import 'payout_settings_screen.dart';
 import 'pickup_addresses_screen.dart';
 import 'shipping_settings_screen.dart';
@@ -373,8 +374,14 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     reader.readAsArrayBuffer(file);
     await reader.onLoadEnd.first;
 
-    final bytes = reader.result as Uint8List?;
+    var bytes = reader.result as Uint8List?;
     if (bytes == null) return;
+
+    if (isLogo && mounted) {
+      final rescaled = await LogoRescaleDialog.show(context, imageBytes: bytes);
+      if (rescaled == null) return;
+      bytes = rescaled;
+    }
 
     final maxSize = isLogo ? 2 * 1024 * 1024 : 5 * 1024 * 1024;
     if (bytes.length > maxSize) {
@@ -436,6 +443,43 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
             _isUploadingBanner = false;
           }
         });
+      }
+    }
+  }
+
+  Future<void> _rescaleExistingLogo() async {
+    if (_currentLogoUrl == null) return;
+    final rescaledBytes = await LogoRescaleDialog.show(
+      context,
+      imageUrl: _currentLogoUrl,
+    );
+    if (rescaledBytes == null) return;
+
+    setState(() => _isUploadingLogo = true);
+    try {
+      final logoUrl = await _api.uploadLogo(rescaledBytes.toList(), 'store_logo.png');
+      await _authService.updateSession(logoUrl: logoUrl);
+      if (mounted) {
+        setState(() => _currentLogoUrl = logoUrl);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Rescaled logo saved successfully'),
+            backgroundColor: MerchantColors.success,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to save rescaled logo: $e'),
+            backgroundColor: MerchantColors.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isUploadingLogo = false);
       }
     }
   }
@@ -853,22 +897,41 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                         ],
                       ),
                     ),
-                    OutlinedButton.icon(
-                      onPressed: _isUploadingLogo
-                          ? null
-                          : () => _pickAndUploadImage(true),
-                      icon: _isUploadingLogo
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.upload, size: 18),
-                      label: Text(
-                        _isUploadingLogo
-                            ? context.tr('uploading')
-                            : context.tr('upload'),
-                      ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (_currentLogoUrl != null)
+                          OutlinedButton.icon(
+                            onPressed: _isUploadingLogo ? null : _rescaleExistingLogo,
+                            icon: const Icon(Icons.aspect_ratio, size: 18),
+                            label: const Text('Rescale Logo'),
+                            style: MerchantButtonStyle.secondary(
+                              minimumSize: const Size(110, 40),
+                              borderColor: MerchantColors.primaryTeal,
+                            ),
+                          ),
+                        OutlinedButton.icon(
+                          onPressed: _isUploadingLogo
+                              ? null
+                              : () => _pickAndUploadImage(true),
+                          icon: _isUploadingLogo
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.upload, size: 18),
+                          label: Text(
+                            _isUploadingLogo
+                                ? context.tr('uploading')
+                                : context.tr('upload'),
+                          ),
+                          style: MerchantButtonStyle.primary(
+                            minimumSize: const Size(100, 40),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

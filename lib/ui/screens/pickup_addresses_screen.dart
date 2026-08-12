@@ -677,10 +677,16 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
               ),
             ),
             actions: [
-              TextButton(
+              OutlinedButton(
                 onPressed: isSaving ? null : () => Navigator.pop(dialogContext),
+                style: MerchantButtonStyle.secondary(
+                  minimumSize: const Size(120, 44),
+                  borderColor: isDark ? Colors.white30 : Colors.grey.shade400,
+                  foregroundColor: isDark ? Colors.white70 : MerchantColors.lightTextPrimary,
+                ),
                 child: Text(context.tr('cancel')),
               ),
+              const SizedBox(width: 8),
               ElevatedButton(
                 onPressed: isSaving
                     ? null
@@ -777,6 +783,11 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
                           }
                         }
                       },
+                style: MerchantButtonStyle.primary(
+                  minimumSize: const Size(120, 44),
+                  backgroundColor: MerchantColors.primaryTeal,
+                  foregroundColor: Colors.white,
+                ),
                 child: isSaving
                     ? SizedBox(
                         width: 20,
@@ -796,20 +807,27 @@ class _PickupAddressesScreenState extends State<PickupAddressesScreen> {
   }
 
   Future<void> _deleteAddress(Map<String, dynamic> address) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Delete Address'),
         content: Text('Are you sure you want to delete "${address['name']}"?'),
         actions: [
-          TextButton(
+          OutlinedButton(
             onPressed: () => Navigator.pop(ctx, false),
+            style: MerchantButtonStyle.secondary(
+              minimumSize: const Size(110, 44),
+              borderColor: isDark ? Colors.white30 : Colors.grey.shade400,
+              foregroundColor: isDark ? Colors.white70 : MerchantColors.lightTextPrimary,
+            ),
             child: Text('Cancel'),
           ),
+          const SizedBox(width: 8),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: MerchantColors.error,
+            style: MerchantButtonStyle.danger(
+              minimumSize: const Size(110, 44),
             ),
             child: Text('Delete'),
           ),
