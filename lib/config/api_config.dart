@@ -26,21 +26,21 @@ class ApiConfig {
 
   /// API Base URL
   static String get baseUrl {
+    if (_envPlenorhubBaseUrl.isNotEmpty) return _envPlenorhubBaseUrl;
+    if (_envBaseUrl.isNotEmpty) return _envBaseUrl;
     final v = _envValue('PLENORHUB_API_BASE_URL') ??
         _envValue('API_BASE_URL');
     if (v != null) return v;
-    if (_envPlenorhubBaseUrl.isNotEmpty) return _envPlenorhubBaseUrl;
-    if (_envBaseUrl.isNotEmpty) return _envBaseUrl;
     return kDebugMode ? localUrl : productionUrl;
   }
 
   /// Root server URL without the /api suffix
   static String get serverBaseUrl {
+    if (_envPlenorhubServerUrl.isNotEmpty) return _envPlenorhubServerUrl;
+    if (_envServerUrl.isNotEmpty) return _envServerUrl;
     final v = _envValue('PLENORHUB_SERVER_URL') ??
         _envValue('API_SERVER_URL');
     if (v != null) return v;
-    if (_envPlenorhubServerUrl.isNotEmpty) return _envPlenorhubServerUrl;
-    if (_envServerUrl.isNotEmpty) return _envServerUrl;
     final url = baseUrl;
     if (url.endsWith('/api/v1')) return url.substring(0, url.length - 7);
     if (url.endsWith('/api')) return url.substring(0, url.length - 4);
@@ -49,11 +49,11 @@ class ApiConfig {
 
   /// KCC ID base URL — always points to the standalone kccid service
   static String get kccIdBaseUrl {
+    if (_envPlenorhubKccIdBaseUrl.isNotEmpty) return _envPlenorhubKccIdBaseUrl;
+    if (_envKccIdBaseUrl.isNotEmpty) return _envKccIdBaseUrl;
     final v = _envValue('PLENORHUB_KCC_ID_BASE_URL') ??
         _envValue('KCC_ID_BASE_URL');
     if (v != null) return v;
-    if (_envPlenorhubKccIdBaseUrl.isNotEmpty) return _envPlenorhubKccIdBaseUrl;
-    if (_envKccIdBaseUrl.isNotEmpty) return _envKccIdBaseUrl;
     // Merchant portal authenticates against the standalone KCC ID service
     return kDebugMode ? _localKccIdUrl : _prodKccIdUrl;
   }
