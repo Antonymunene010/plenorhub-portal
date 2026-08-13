@@ -144,7 +144,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   }
 
   void _showAssignRoleDialog(Map<String, dynamic> user) {
-    String selectedRole = 'plenorhub_admin';
+    String selectedRole = user['role'] ?? 'plenorhub_admin';
     bool isSaving = false;
 
     showDialog(
@@ -431,6 +431,22 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                                   trailing: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: MerchantColors.primaryTeal.withOpacity(0.15),
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                        child: Text(
+                                          (user['role'] ?? 'USER').toString().toUpperCase().replaceAll('_', ' '),
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                            color: MerchantColors.primaryTeal,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                         decoration: BoxDecoration(

@@ -237,6 +237,7 @@
   "categories": "Categories",
   "shipments": "Shipments",
   "payouts": "Payouts",
+  "users": "Users",
   "total_requested": "Total Requested",
   "no_payout_requests_yet": "No payout requests yet",
   "total_products": "Total Products",
