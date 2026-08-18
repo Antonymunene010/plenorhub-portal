@@ -121,163 +121,176 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isCompact = screenWidth < 600;
+
     return Scaffold(
-      body: Column(
-        children: [
-          const DesktopExperienceBanner(),
-          Expanded(
-            child: Container(
-              color: isDark ? MerchantColors.darkBackground : Colors.white,
-              child: Stack(
-                children: [
-                  // Theme toggle + Language selector in top right
-                  Positioned(
-                    top: 16,
-                    right: 16,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        PopupMenuButton<ThemeMode>(
-                          tooltip: 'Theme',
-                          onSelected: _settings.setThemeMode,
-                          itemBuilder: (context) => ThemeMode.values
-                              .map(
-                                (mode) => PopupMenuItem<ThemeMode>(
-                                  value: mode,
-                                  child: Row(
-                                    children: [
-                                      if (_settings.themeMode == mode)
-                                        const Icon(Icons.check, size: 18)
-                                      else
-                                        const SizedBox(width: 18),
-                                      const SizedBox(width: 8),
-                                      Icon(_themeIconForMode(mode), size: 18),
-                                      const SizedBox(width: 8),
-                                      Text(_themeLabelForMode(mode)),
-                                    ],
-                                  ),
+      body: Container(
+        color: isDark ? MerchantColors.darkBackground : Colors.white,
+        child: SafeArea(
+          child: Column(
+            children: [
+              const DesktopExperienceBanner(),
+              // Top Action Bar (Theme toggle + Language selector)
+              Padding(
+                padding: const EdgeInsets.only(top: 8, right: 16, left: 16, bottom: 4),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Theme toggle
+                      PopupMenuButton<ThemeMode>(
+                        tooltip: 'Theme',
+                        onSelected: _settings.setThemeMode,
+                        itemBuilder: (context) => ThemeMode.values
+                            .map(
+                              (mode) => PopupMenuItem<ThemeMode>(
+                                value: mode,
+                                child: Row(
+                                  children: [
+                                    if (_settings.themeMode == mode)
+                                      const Icon(Icons.check, size: 18)
+                                    else
+                                      const SizedBox(width: 18),
+                                    const SizedBox(width: 8),
+                                    Icon(_themeIconForMode(mode), size: 18),
+                                    const SizedBox(width: 8),
+                                    Text(_themeLabelForMode(mode)),
+                                  ],
                                 ),
-                              )
-                              .toList(),
-                          child: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Icon(
-                              _themeIconForMode(_settings.themeMode),
-                              color: isDark ? Colors.amber.shade300 : Colors.orange,
-                              size: 22,
-                            ),
+                              ),
+                            )
+                            .toList(),
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(
+                            _themeIconForMode(_settings.themeMode),
+                            color: isDark ? Colors.amber.shade300 : Colors.orange,
+                            size: 20,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        // Language selector
-                        PopupMenuButton<String>(
-                          tooltip: context.tr('language'),
-                          onSelected: (lang) => _settings.setLanguage(lang),
-                          itemBuilder: (context) => [
-                            PopupMenuItem(
-                              value: 'en',
-                              child: Row(
-                                children: [
-                                  if (_settings.locale.languageCode == 'en')
-                                    const Icon(Icons.check, size: 18),
-                                  const SizedBox(width: 8),
-                                  const Text('English'),
-                                ],
-                              ),
-                            ),
-                            PopupMenuItem(
-                              value: 'zh',
-                              child: Row(
-                                children: [
-                                  if (_settings.locale.languageCode == 'zh')
-                                    const Icon(Icons.check, size: 18),
-                                  const SizedBox(width: 8),
-                                  const Text('中文'),
-                                ],
-                              ),
-                            ),
-                          ],
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
+                      ),
+                      const SizedBox(width: 8),
+                      // Language selector
+                      PopupMenuButton<String>(
+                        tooltip: context.tr('language'),
+                        onSelected: (lang) => _settings.setLanguage(lang),
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: 'en',
                             child: Row(
-                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.language, color: isDark ? Colors.white : Colors.black54, size: 20),
-                                const SizedBox(width: 4),
-                                Text(
-                                  _settings.locale.languageCode.toUpperCase(),
-                                  style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.w500),
-                                ),
+                                if (_settings.locale.languageCode == 'en')
+                                  const Icon(Icons.check, size: 18),
+                                const SizedBox(width: 8),
+                                const Text('English'),
                               ],
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  // Main content
-                  Center(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(24),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 420),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            // Logo
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                          PopupMenuItem(
+                            value: 'zh',
+                            child: Row(
                               children: [
-                                Image.asset(
-                                  'assets/images/plenorhub_logo.png',
-                                  height: 64,
+                                if (_settings.locale.languageCode == 'zh')
+                                  const Icon(Icons.check, size: 18),
+                                const SizedBox(width: 8),
+                                const Text('中文'),
+                              ],
+                            ),
+                          ),
+                        ],
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.language, color: isDark ? Colors.white : Colors.black54, size: 18),
+                              const SizedBox(width: 4),
+                              Text(
+                                _settings.locale.languageCode.toUpperCase(),
+                                style: TextStyle(
+                                  color: isDark ? Colors.white : Colors.black87,
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 13,
                                 ),
-                                const SizedBox(width: 16),
-                                Text(
-                                  'PlenorHub',
-                                  style: TextStyle(
-                                    fontSize: 42,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: -1.0,
-                                    color: isDark ? Colors.white : MerchantColors.darkBackground,
-                                  ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              // Main scrollable content
+              Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isCompact ? 20 : 24,
+                      vertical: isCompact ? 12 : 24,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          // Logo
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Image.asset(
+                                'assets/images/plenorhub_logo.png',
+                                height: isCompact ? 48 : 64,
+                              ),
+                              SizedBox(width: isCompact ? 12 : 16),
+                              Text(
+                                'PlenorHub',
+                                style: TextStyle(
+                                  fontSize: isCompact ? 34 : 42,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: -1.0,
+                                  color: isDark ? Colors.white : MerchantColors.darkBackground,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            AppModeConfig.isAdmin
+                                ? 'Platform administration portal' 
+                                : context.tr('manage_products_sales'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: isCompact ? 13 : 14,
+                              color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
+                            ),
+                          ),
+                          SizedBox(height: isCompact ? 28 : 48),
+                          
+                          // Login form card
+                          Container(
+                            padding: EdgeInsets.all(isCompact ? 24 : 32),
+                            decoration: BoxDecoration(
+                              color: isDark ? MerchantColors.darkSurface : Theme.of(context).scaffoldBackgroundColor,
+                              borderRadius: BorderRadius.circular(24),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.2),
+                                  blurRadius: 20,
+                                  offset: const Offset(0, 10),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 12),
-                            Text(
-                              AppModeConfig.isAdmin
-                                  ? 'Platform administration portal' 
-                                  : context.tr('manage_products_sales'),
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 48),
-                            
-                            // Login form card
-                            Container(
-                              padding: const EdgeInsets.all(32),
-                              decoration: BoxDecoration(
-                                color: isDark ? MerchantColors.darkSurface : Theme.of(context).scaffoldBackgroundColor,
-                                borderRadius: BorderRadius.circular(24),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.2),
-                                    blurRadius: 20,
-                                    offset: const Offset(0, 10),
-                                  ),
-                                ],
-                              ),
                               child: Form(
                                 key: _formKey,
                                 child: Column(
@@ -405,11 +418,10 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                       ),
                     ),
                   ),
-                ],
-              ),
-            ),
+                ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
