@@ -2016,8 +2016,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                 if (dialogContext.mounted) {
                   setDialogState(() {
                     products = productList.cast<Map<String, dynamic>>();
-                    // Select all by default
+                    // Select all unimported products by default
                     selectedIds = products
+                        .where((p) => p['already_imported'] != true)
                         .map(
                           (p) =>
                               (p['shopify_id'] ?? p['wix_id'] ?? p['id'] ?? '')
@@ -2318,6 +2319,27 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                                                       : Colors.grey),
                                           ),
                                         ),
+                                        if (product['already_imported'] == true) ...[
+                                          const SizedBox(width: 8),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.blue.withOpacity(0.15),
+                                              borderRadius: BorderRadius.circular(4),
+                                            ),
+                                            child: const Text(
+                                              'Already Imported',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                                color: Colors.blue,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ],
                                     ),
                                     onTap: () {
