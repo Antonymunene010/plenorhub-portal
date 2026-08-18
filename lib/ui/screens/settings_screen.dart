@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -65,6 +66,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   bool _importingShopify = false;
   bool _wixConnected = false;
   bool _loadingWixStatus = false;
+  StreamSubscription? _messageSubscription;
 
   @override
   void initState() {
@@ -72,6 +74,19 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     _tabController = TabController(length: 3, vsync: this);
     _loadProfile();
     _loadIntegrationStatus();
+
+    try {
+      _messageSubscription = html.window.onMessage.listen((event) {
+        if (event.data is Map) {
+          final type = (event.data as Map)['type'];
+          if (type == 'WIX_CONNECTED' || type == 'SHOPIFY_CONNECTED') {
+            _loadIntegrationStatus();
+          }
+        }
+      });
+    } catch (e) {
+      debugPrint('[Integrations] Message listener init: $e');
+    }
   }
 
   Future<void> _loadIntegrationStatus() async {
@@ -108,6 +123,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
 
   @override
   void dispose() {
+    _messageSubscription?.cancel();
     _tabController.dispose();
     _nameController.dispose();
     _descriptionController.dispose();
