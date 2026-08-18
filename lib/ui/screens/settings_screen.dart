@@ -2839,7 +2839,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                 final authUrl = await _api.initiateShopifyAuth(domain);
                 if (authUrl != null) {
                   // Open popup and track it for auto-refresh
-                  final popup = html.window.open(authUrl, 'shopify_oauth');
+                  final popup = _openOAuthPopup(authUrl, 'shopify_oauth');
                   _pollForPopupClose(popup, 'Shopify');
                 }
               } catch (e) {
@@ -2861,6 +2861,18 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         ],
       ),
     );
+  }
+
+  /// Open OAuth URL in a centered popup window
+  html.WindowBase? _openOAuthPopup(String url, String name) {
+    const width = 700;
+    const height = 800;
+    final screenW = html.window.screen?.width ?? 1280;
+    final screenH = html.window.screen?.height ?? 800;
+    final left = (screenW - width) ~/ 2;
+    final top = (screenH - height) ~/ 2;
+    final features = 'width=$width,height=$height,top=$top,left=$left,scrollbars=yes,status=yes,resizable=yes';
+    return html.window.open(url, name, features);
   }
 
   /// Poll for OAuth completion by actively checking status and monitoring popup window
@@ -2970,7 +2982,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     try {
       final authUrl = await _api.initiateWixAuth();
       if (authUrl != null) {
-        final popup = html.window.open(authUrl, 'wix_oauth');
+        final popup = _openOAuthPopup(authUrl, 'wix_oauth');
         _pollForPopupClose(popup, 'Wix');
       } else {
         if (mounted) {
