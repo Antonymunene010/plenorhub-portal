@@ -2859,127 +2859,39 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     );
   }
 
-  void _connectWix(BuildContext context) {
-    final siteController = TextEditingController();
-    bool isConnecting = false;
-
-    showDialog(
-      context: context,
-      builder: (dialogCtx) => StatefulBuilder(
-        builder: (dialogCtx, setDialogState) => AlertDialog(
-          title: const Text('Connect Wix Store'),
-          content: SizedBox(
-            width: 440,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  '1. Click "Install on Wix" below to add PlenorHub to your Wix store.\n'
-                  '2. Once added on Wix, your store will connect automatically.',
-                  style: TextStyle(height: 1.5),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: siteController,
-                  onChanged: (_) => setDialogState(() {}),
-                  decoration: const InputDecoration(
-                    labelText: 'Wix Site URL or Site ID (Optional)',
-                    hintText: 'e.g. cd4e2a89-... or your-site.wixsite.com',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogCtx),
-              child: const Text('Cancel'),
-            ),
-            if (siteController.text.trim().isNotEmpty)
-              OutlinedButton(
-                onPressed: isConnecting
-                    ? null
-                    : () async {
-                        setDialogState(() => isConnecting = true);
-                        try {
-                          final res = await _api.connectWixStore(
-                            siteId: siteController.text.trim(),
-                            siteUrl: siteController.text.trim(),
-                          );
-                          if (mounted) {
-                            Navigator.pop(dialogCtx);
-                            await _loadIntegrationStatus();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(res['message']?.toString() ?? 'Wix connected successfully!'),
-                                backgroundColor: MerchantColors.primaryTeal,
-                              ),
-                            );
-                          }
-                        } catch (e) {
-                          setDialogState(() => isConnecting = false);
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Error: $e'),
-                                backgroundColor: MerchantColors.error,
-                              ),
-                            );
-                          }
-                        }
-                      },
-                child: isConnecting
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Link Store'),
-              ),
-            FilledButton(
-              onPressed: () async {
-                Navigator.pop(dialogCtx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Opening Wix installation...'),
-                    backgroundColor: MerchantColors.primaryTeal,
-                  ),
-                );
-
-                try {
-                  final authUrl = await _api.initiateWixAuth();
-                  if (authUrl != null) {
-                    // Open popup and track it for auto-refresh
-                    final popup = html.window.open(authUrl, 'wix_oauth');
-                    _pollForPopupClose(popup, 'Wix');
-                  } else {
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Failed to initiate Wix authorization'),
-                          backgroundColor: MerchantColors.error,
-                        ),
-                      );
-                    }
-                  }
-                } catch (e) {
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Error: $e'),
-                        backgroundColor: MerchantColors.error,
-                      ),
-                    );
-                  }
-                }
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF0C6EFC),
-              ),
-              child: const Text('Install on Wix'),
-            ),
-          ],
-        ),
+  void _connectWix(BuildContext context) async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Opening Wix connection...'),
+        backgroundColor: MerchantColors.primaryTeal,
       ),
     );
+
+    try {
+      final authUrl = await _api.initiateWixAuth();
+      if (authUrl != null) {
+        final popup = html.window.open(authUrl, 'wix_oauth');
+        _pollForPopupClose(popup, 'Wix');
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Failed to initiate Wix authorization'),
+              backgroundColor: MerchantColors.error,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: MerchantColors.error,
+          ),
+        );
+      }
+    }
   }
 
   void _showDeleteAccountDialog() {
