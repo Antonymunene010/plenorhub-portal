@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -77,11 +78,34 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
 
     try {
       _messageSubscription = html.window.onMessage.listen((event) {
-        if (event.data is Map) {
-          final type = (event.data as Map)['type'];
+        try {
+          String? type;
+          if (event.data is Map) {
+            type = (event.data as Map)['type']?.toString();
+          } else if (event.data is String) {
+            final raw = event.data as String;
+            if (raw.contains('WIX_CONNECTED') || raw.contains('SHOPIFY_CONNECTED')) {
+              try {
+                final decoded = jsonDecode(raw);
+                if (decoded is Map) {
+                  type = decoded['type']?.toString();
+                }
+              } catch (_) {
+                if (raw.contains('WIX_CONNECTED')) type = 'WIX_CONNECTED';
+                if (raw.contains('SHOPIFY_CONNECTED')) type = 'SHOPIFY_CONNECTED';
+              }
+            }
+          } else if (event.data != null) {
+            final raw = event.data.toString();
+            if (raw.contains('WIX_CONNECTED')) type = 'WIX_CONNECTED';
+            if (raw.contains('SHOPIFY_CONNECTED')) type = 'SHOPIFY_CONNECTED';
+          }
+
           if (type == 'WIX_CONNECTED' || type == 'SHOPIFY_CONNECTED') {
             _loadIntegrationStatus();
           }
+        } catch (e) {
+          debugPrint('[Integrations] Message listener parse error: $e');
         }
       });
     } catch (e) {
@@ -2839,14 +2863,13 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     );
   }
 
-  /// Poll for OAuth popup close and auto-refresh connection status
+  /// Poll for OAuth completion by actively checking status and monitoring popup window
   void _pollForPopupClose(html.WindowBase? popup, String platform) {
     if (popup == null) {
       debugPrint('[$platform] Popup was null, cannot poll');
       return;
     }
 
-    // Show a waiting indicator
     if (mounted) {
       setState(() {
         if (platform == 'Shopify') {
@@ -2857,44 +2880,83 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       });
     }
 
-    // Poll every 1 second to check if popup is closed
-    Future.doWhile(() async {
-      await Future.delayed(const Duration(seconds: 1));
+    int attempts = 0;
+    const maxAttempts = 60; // 2 minutes max (every 2s)
 
-      // Check if popup is closed
+    Future.doWhile(() async {
+      await Future.delayed(const Duration(seconds: 2));
+      attempts++;
+
+      // 1. Actively poll backend status
       try {
-        final isClosed = popup.closed ?? true;
+        if (platform == 'Wix') {
+          final status = await _api.getWixStatus();
+          if (status['connected'] == true) {
+            if (mounted) {
+              setState(() {
+                _wixConnected = true;
+                _loadingWixStatus = false;
+              });
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Wix connected successfully!'),
+                  backgroundColor: MerchantColors.primaryTeal,
+                ),
+              );
+            }
+            try {
+              popup.close();
+            } catch (_) {}
+            return false;
+          }
+        } else if (platform == 'Shopify') {
+          final status = await _api.getShopifyStatus();
+          if (status['connected'] == true) {
+            if (mounted) {
+              setState(() {
+                _shopifyConnected = true;
+                _shopifyShopDomain = status['shop_domain'] as String?;
+                _loadingShopifyStatus = false;
+              });
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Shopify connected successfully!'),
+                  backgroundColor: MerchantColors.primaryTeal,
+                ),
+              );
+            }
+            try {
+              popup.close();
+            } catch (_) {}
+            return false;
+          }
+        }
+      } catch (e) {
+        debugPrint('[$platform] Status check during poll: $e');
+      }
+
+      // 2. Check if popup was closed manually
+      try {
+        final isClosed = popup.closed ?? false;
         if (isClosed) {
-          // Popup closed, refresh connection status
           if (mounted) {
             await _loadIntegrationStatus();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('$platform connection check complete!'),
-                backgroundColor: MerchantColors.primaryTeal,
-              ),
-            );
           }
-          return false; // Stop polling
+          return false;
         }
-        return true; // Continue polling
       } catch (e) {
         debugPrint('[$platform] Error checking popup status: $e');
-        // If we can't check, assume it's still open and continue for a bit
-        return true;
       }
-    }).timeout(
-      const Duration(minutes: 5),
-      onTimeout: () {
-        debugPrint('[$platform] Popup polling timed out');
-        if (mounted) {
-          setState(() {
-            _loadingShopifyStatus = false;
-            _loadingWixStatus = false;
-          });
-        }
-      },
-    );
+
+      final shouldContinue = attempts < maxAttempts;
+      if (!shouldContinue && mounted) {
+        setState(() {
+          _loadingShopifyStatus = false;
+          _loadingWixStatus = false;
+        });
+      }
+      return shouldContinue;
+    });
   }
 
   void _connectWix(BuildContext context) async {
