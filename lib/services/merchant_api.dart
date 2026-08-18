@@ -245,6 +245,9 @@ class MerchantApi {
 
   Future<String?> initiateWixAuth() => _integration.initiateWixAuth();
 
+  Future<Map<String, dynamic>> connectWixStore({String? siteId, String? siteUrl}) =>
+      _integration.connectWixStore(siteId: siteId, siteUrl: siteUrl);
+
   Future<Map<String, dynamic>> importFromWix({bool preview = true, String type = 'products'}) =>
       _integration.importFromWix(preview: preview, type: type);
 
