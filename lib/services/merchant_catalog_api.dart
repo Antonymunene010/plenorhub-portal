@@ -20,16 +20,53 @@ class MerchantCatalogApi {
     return _client.extractMap(response);
   }
 
-  Future<List<Map<String, dynamic>>> fetchProducts({String? search, String? status}) async {
+  Future<List<Map<String, dynamic>>> fetchProducts({String? search, String? status, String? channel}) async {
     final queryParams = <String, String>{
       if (search != null && search.isNotEmpty) 'search': search,
       if (status != null && status.isNotEmpty) 'status': status,
+      if (channel != null && channel.isNotEmpty) 'channel': channel,
     };
     final response = await _client.getJson(
       '${_client.merchantPath}/products',
       queryParams: queryParams.isEmpty ? null : queryParams,
     );
     return _client.extractList(response, fallbackKey: 'products');
+  }
+
+  Future<List<Map<String, dynamic>>> fetchChannels() async {
+    final response = await _client.getJson('${_client.merchantPath}/channels');
+    return _client.extractList(response);
+  }
+
+  Future<Map<String, dynamic>> setProductChannels(
+    String productId,
+    List<String> channelKeys, {
+    String mode = 'set',
+  }) async {
+    final response = await _client.putJson(
+      '${_client.merchantPath}/products/$productId/channels',
+      body: {
+        'channel_keys': channelKeys,
+        'mode': mode,
+      },
+    );
+    return _client.extractMap(response);
+  }
+
+  Future<Map<String, dynamic>> bulkSetProductChannels({
+    required List<int> productIds,
+    required List<String> channelKeys,
+    String mode = 'set',
+  }) async {
+    final response = await _client.postJson(
+      '${_client.merchantPath}/products/channels/bulk',
+      body: {
+        'product_ids': productIds,
+        'channel_keys': channelKeys,
+        'mode': mode,
+      },
+    );
+    return _client.extractMap(response);
   }
 
   Future<Map<String, dynamic>> createProduct(Map<String, dynamic> data) async {
@@ -53,6 +90,7 @@ class MerchantCatalogApi {
     double? width,
     double? height,
     String? dimensionUnit,
+    List<String>? channelKeys,
   }) async {
     final fields = <String, String>{
       'name': name,
@@ -69,6 +107,13 @@ class MerchantCatalogApi {
       if (isPhysical && height != null) 'height': height.toString(),
       if (isPhysical && dimensionUnit != null) 'dimension_unit': dimensionUnit,
     };
+
+    // Laravel accepts channel_keys[] for multipart arrays
+    if (channelKeys != null) {
+      for (var i = 0; i < channelKeys.length; i++) {
+        fields['channel_keys[$i]'] = channelKeys[i];
+      }
+    }
 
     final response = await _client.sendMultipart(
       '${_client.merchantPath}/products',
@@ -153,5 +198,31 @@ class MerchantCatalogApi {
     } catch (_) {
       return fetchDashboardOverview();
     }
+  }
+
+  Future<List<Map<String, dynamic>>> fetchDisputes() async {
+    final response = await _client.getJson('${_client.merchantPath}/disputes');
+    return _client.extractList(response, fallbackKey: 'disputes');
+  }
+
+  Future<Map<String, dynamic>> fetchDisputeDetail(int disputeId) async {
+    final response = await _client.getJson('${_client.merchantPath}/disputes/$disputeId');
+    return _client.extractMap(response);
+  }
+
+  Future<Map<String, dynamic>> respondToDispute(int disputeId, {required String responseType, required String notes}) async {
+    final response = await _client.postJson(
+      '${_client.merchantPath}/disputes/$disputeId/respond',
+      body: {'response': responseType, 'notes': notes},
+    );
+    return _client.extractMap(response);
+  }
+
+  Future<Map<String, dynamic>> sendDisputeMessage(int disputeId, {required String message}) async {
+    final response = await _client.postJson(
+      '${_client.merchantPath}/disputes/$disputeId/messages',
+      body: {'message': message},
+    );
+    return _client.extractMap(response);
   }
 }

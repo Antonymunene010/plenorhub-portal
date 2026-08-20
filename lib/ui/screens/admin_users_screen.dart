@@ -1,0 +1,525 @@
+import 'package:flutter/material.dart';
+
+import '../../services/admin_api.dart';
+import '../../theme/merchant_theme.dart';
+
+class AdminUsersScreen extends StatefulWidget {
+  const AdminUsersScreen({super.key});
+
+  @override
+  State<AdminUsersScreen> createState() => _AdminUsersScreenState();
+}
+
+class _AdminUsersScreenState extends State<AdminUsersScreen> {
+  final _api = AdminApi.instance;
+
+  bool _isLoading = true;
+  String? _error;
+  List<Map<String, dynamic>> _users = [];
+  final TextEditingController _searchController = TextEditingController();
+  String _statusFilter = 'all';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUsers();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadUsers() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+
+    try {
+      final users = await _api.fetchPlatformUsers(
+        search: _searchController.text.trim(),
+        status: _statusFilter != 'all' ? _statusFilter : null,
+      );
+      setState(() {
+        _users = users;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  void _showEditUserDialog(Map<String, dynamic> user) {
+    final nameController = TextEditingController(text: user['display_name'] ?? '');
+    final emailController = TextEditingController(text: user['email'] ?? '');
+    String status = user['status'] ?? 'active';
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Edit User Details'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Display Name',
+                  prefixIcon: Icon(Icons.person_outline),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: emailController,
+                decoration: const InputDecoration(
+                  labelText: 'Email Address',
+                  prefixIcon: Icon(Icons.email_outlined),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: status,
+                decoration: const InputDecoration(
+                  labelText: 'Status',
+                  prefixIcon: Icon(Icons.toggle_on_outlined),
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'active', child: Text('Active')),
+                  DropdownMenuItem(value: 'suspended', child: Text('Suspended')),
+                  DropdownMenuItem(value: 'frozen', child: Text('Frozen')),
+                ],
+                onChanged: (val) {
+                  if (val != null) setDialogState(() => status = val);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      setDialogState(() => isSaving = true);
+                      try {
+                        await _api.updatePlatformUser((user['kcc_user_id'] ?? user['id']).toString(), {
+                          'display_name': nameController.text.trim(),
+                          'email': emailController.text.trim(),
+                          'status': status,
+                        });
+                        if (mounted) {
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('User updated successfully'), backgroundColor: MerchantColors.success),
+                          );
+                        }
+                        _loadUsers();
+                      } catch (e) {
+                        setDialogState(() => isSaving = false);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Failed to update: $e'), backgroundColor: MerchantColors.error),
+                          );
+                        }
+                      }
+                    },
+              child: isSaving
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Text('Save Changes'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showAssignRoleDialog(Map<String, dynamic> user) {
+    String selectedRole = user['role'] ?? 'plenorhub_admin';
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Assign User Role'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('User: ${user['display_name'] ?? user['email'] ?? user['id']}'),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                value: selectedRole,
+                decoration: const InputDecoration(
+                  labelText: 'Role',
+                  prefixIcon: Icon(Icons.admin_panel_settings),
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'product_owner', child: Text('Product Owner')),
+                  DropdownMenuItem(value: 'plenorhub_admin', child: Text('PlenorHub Admin')),
+                  DropdownMenuItem(value: 'merchant_admin', child: Text('Merchant Admin')),
+                  DropdownMenuItem(value: 'finance_admin', child: Text('Finance Admin')),
+                  DropdownMenuItem(value: 'auditor', child: Text('Auditor')),
+                  DropdownMenuItem(value: 'user', child: Text('Standard Customer')),
+                ],
+                onChanged: (val) {
+                  if (val != null) setDialogState(() => selectedRole = val);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      setDialogState(() => isSaving = true);
+                      try {
+                        await _api.assignPlatformUserRole(
+                          (user['kcc_user_id'] ?? user['id']).toString(),
+                          selectedRole,
+                        );
+                        if (mounted) {
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('User role updated successfully'), backgroundColor: MerchantColors.success),
+                          );
+                        }
+                        _loadUsers();
+                      } catch (e) {
+                        setDialogState(() => isSaving = false);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Failed to assign role: $e'), backgroundColor: MerchantColors.error),
+                          );
+                        }
+                      }
+                    },
+              child: isSaving
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Text('Save Role'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showResetPasswordDialog(Map<String, dynamic> user) {
+    final passwordController = TextEditingController();
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Direct Password Override'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Reset password for ${user['display_name'] ?? user['email'] ?? user['id']}.'),
+              const SizedBox(height: 16),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'New Password',
+                  prefixIcon: Icon(Icons.lock_reset),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      final pwd = passwordController.text.trim();
+                      if (pwd.length < 8) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Password must be at least 8 characters'), backgroundColor: MerchantColors.error),
+                        );
+                        return;
+                      }
+                      setDialogState(() => isSaving = true);
+                      try {
+                        await _api.resetPlatformUserPassword(
+                          (user['kcc_user_id'] ?? user['id']).toString(),
+                          pwd,
+                        );
+                        if (mounted) {
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Password updated successfully'), backgroundColor: MerchantColors.success),
+                          );
+                        }
+                      } catch (e) {
+                        setDialogState(() => isSaving = false);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Failed to reset password: $e'), backgroundColor: MerchantColors.error),
+                          );
+                        }
+                      }
+                    },
+              child: isSaving
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Text('Update Password'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final totalUsers = _users.length;
+    final activeUsers = _users.where((u) => u['status'] == 'active').length;
+    final suspendedUsers = _users.where((u) => u['status'] == 'suspended' || u['status'] == 'frozen').length;
+
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Platform Users',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                      ),
+                    ),
+                    const Text(
+                      'Manage user accounts, assign admin permissions, and override passwords.',
+                      style: TextStyle(fontSize: 13, color: Colors.grey),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                onPressed: _loadUsers,
+                icon: const Icon(Icons.refresh),
+                tooltip: 'Refresh',
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // Stats Overview
+          Row(
+            children: [
+              Expanded(
+                child: _buildStatCard('Total Users', totalUsers.toString(), Icons.people, Colors.blue, isDark),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: _buildStatCard('Active Users', activeUsers.toString(), Icons.check_circle, Colors.green, isDark),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: _buildStatCard('Suspended/Frozen', suspendedUsers.toString(), Icons.block, Colors.orange, isDark),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // Search and Filters
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _searchController,
+                  onSubmitted: (_) => _loadUsers(),
+                  decoration: InputDecoration(
+                    hintText: 'Search by name, email, or user ID...',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.arrow_forward),
+                      onPressed: _loadUsers,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              DropdownButton<String>(
+                value: _statusFilter,
+                items: const [
+                  DropdownMenuItem(value: 'all', child: Text('All Statuses')),
+                  DropdownMenuItem(value: 'active', child: Text('Active')),
+                  DropdownMenuItem(value: 'suspended', child: Text('Suspended')),
+                  DropdownMenuItem(value: 'frozen', child: Text('Frozen')),
+                ],
+                onChanged: (val) {
+                  if (val != null) {
+                    setState(() => _statusFilter = val);
+                    _loadUsers();
+                  }
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // Table / List
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _error != null
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.error_outline, size: 48, color: MerchantColors.error),
+                            const SizedBox(height: 16),
+                            Text(_error!, style: const TextStyle(color: MerchantColors.error)),
+                            const SizedBox(height: 16),
+                            ElevatedButton(onPressed: _loadUsers, child: const Text('Retry')),
+                          ],
+                        ),
+                      )
+                    : _users.isEmpty
+                        ? const Center(child: Text('No users found.'))
+                        : ListView.builder(
+                            itemCount: _users.length,
+                            itemBuilder: (context, index) {
+                              final user = _users[index];
+                              final displayName = user['display_name'] ?? 'No Name';
+                              final email = user['email'] ?? user['phone'] ?? 'No Email';
+                              final status = user['status'] ?? 'active';
+
+                              return Card(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                child: ListTile(
+                                  leading: CircleAvatar(
+                                    backgroundColor: MerchantColors.primaryTeal.withOpacity(0.15),
+                                    child: Text(
+                                      displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U',
+                                      style: const TextStyle(color: MerchantColors.primaryTeal, fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
+                                  title: Text(displayName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                                  subtitle: Text('$email • ID: ${user['kcc_user_id'] ?? user['id']}'),
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: MerchantColors.primaryTeal.withOpacity(0.15),
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                        child: Text(
+                                          (user['role'] ?? 'USER').toString().toUpperCase().replaceAll('_', ' '),
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                            color: MerchantColors.primaryTeal,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: (status == 'active' ? Colors.green : Colors.orange).withOpacity(0.15),
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                        child: Text(
+                                          status.toUpperCase(),
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                            color: status == 'active' ? Colors.green : Colors.orange,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      IconButton(
+                                        icon: const Icon(Icons.edit_outlined, size: 20),
+                                        onPressed: () => _showEditUserDialog(user),
+                                        tooltip: 'Edit User',
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(Icons.admin_panel_settings_outlined, size: 20, color: MerchantColors.primaryTeal),
+                                        onPressed: () => _showAssignRoleDialog(user),
+                                        tooltip: 'Assign Role',
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(Icons.lock_reset, size: 20, color: Colors.amber),
+                                        onPressed: () => _showResetPasswordDialog(user),
+                                        tooltip: 'Reset Password',
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatCard(String label, String value, IconData icon, Color color, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.white.withOpacity(0.04) : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          const SizedBox(width: 14),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              const SizedBox(height: 4),
+              Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

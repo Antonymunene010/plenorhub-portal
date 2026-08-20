@@ -26,8 +26,28 @@ class MerchantApi {
 
   Future<Map<String, dynamic>> fetchDashboardOverview() => _catalog.fetchDashboardOverview();
 
-  Future<List<Map<String, dynamic>>> fetchProducts({String? search, String? status}) =>
-      _catalog.fetchProducts(search: search, status: status);
+  Future<List<Map<String, dynamic>>> fetchProducts({String? search, String? status, String? channel}) =>
+      _catalog.fetchProducts(search: search, status: status, channel: channel);
+
+  Future<List<Map<String, dynamic>>> fetchChannels() => _catalog.fetchChannels();
+
+  Future<Map<String, dynamic>> setProductChannels(
+    String productId,
+    List<String> channelKeys, {
+    String mode = 'set',
+  }) =>
+      _catalog.setProductChannels(productId, channelKeys, mode: mode);
+
+  Future<Map<String, dynamic>> bulkSetProductChannels({
+    required List<int> productIds,
+    required List<String> channelKeys,
+    String mode = 'set',
+  }) =>
+      _catalog.bulkSetProductChannels(
+        productIds: productIds,
+        channelKeys: channelKeys,
+        mode: mode,
+      );
 
   Future<Map<String, dynamic>> createProduct(Map<String, dynamic> data) => _catalog.createProduct(data);
 
@@ -47,6 +67,7 @@ class MerchantApi {
     double? width,
     double? height,
     String? dimensionUnit,
+    List<String>? channelKeys,
   }) =>
       _catalog.createProductWithImage(
         name: name,
@@ -64,6 +85,7 @@ class MerchantApi {
         width: width,
         height: height,
         dimensionUnit: dimensionUnit,
+        channelKeys: channelKeys,
       );
 
   Future<Map<String, dynamic>> updateProduct(String productId, Map<String, dynamic> data) =>
@@ -223,6 +245,9 @@ class MerchantApi {
 
   Future<String?> initiateWixAuth() => _integration.initiateWixAuth();
 
+  Future<Map<String, dynamic>> connectWixStore({String? siteId, String? siteUrl}) =>
+      _integration.connectWixStore(siteId: siteId, siteUrl: siteUrl);
+
   Future<Map<String, dynamic>> importFromWix({bool preview = true, String type = 'products'}) =>
       _integration.importFromWix(preview: preview, type: type);
 
@@ -261,6 +286,16 @@ class MerchantApi {
     required String platform,
   }) =>
       _integration.resyncProduct(productId, platform: platform);
+
+  Future<List<Map<String, dynamic>>> fetchDisputes() => _catalog.fetchDisputes();
+
+  Future<Map<String, dynamic>> fetchDisputeDetail(int disputeId) => _catalog.fetchDisputeDetail(disputeId);
+
+  Future<Map<String, dynamic>> respondToDispute(int disputeId, {required String responseType, required String notes}) =>
+      _catalog.respondToDispute(disputeId, responseType: responseType, notes: notes);
+
+  Future<Map<String, dynamic>> sendDisputeMessage(int disputeId, {required String message}) =>
+      _catalog.sendDisputeMessage(disputeId, message: message);
 }
 
 

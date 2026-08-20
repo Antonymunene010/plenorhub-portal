@@ -68,6 +68,7 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
       'CNY' || 'RMB' => '¥',
       'EUR' => '€',
       'GBP' => '£',
+      'AUD' => 'A\$',
       'MYR' => 'RM',
       'JPY' => '¥',
       'KRW' => '₩',

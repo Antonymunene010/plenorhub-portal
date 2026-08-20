@@ -50,6 +50,7 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
     'email_staff_welcome',
     'email_staff_removed',
     'email_staff_added',
+    'email_dispute',
   ];
 
   static const _merchantSettingKeys = [
@@ -282,8 +283,23 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Info card
-          _buildInfoCard(isDark),
+          // Section title (not a card)
+          Text(
+            'Email Templates',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: isDark ? Colors.white : Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'These settings control merchant invitation expiry and the PlenorHub emails sent to merchants.',
+            style: TextStyle(
+              fontSize: 13,
+              color: isDark ? Colors.white60 : Colors.black54,
+            ),
+          ),
           if (merchantConfig.isNotEmpty) ...[
             const SizedBox(height: 20),
             _buildMerchantSettingsCard(merchantConfig, isDark),
@@ -295,36 +311,6 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
               [...entry.value]..sort((a, b) => _fieldSortOrder(a['key']?.toString() ?? '').compareTo(_fieldSortOrder(b['key']?.toString() ?? ''))),
               isDark,
             ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoCard(bool isDark) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark
-            ? MerchantColors.primaryTeal.withValues(alpha: 0.1)
-            : MerchantColors.primaryTeal.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-            color: MerchantColors.primaryTeal.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.info_outline,
-              size: 20,
-              color: MerchantColors.primaryTeal),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'These settings control merchant invitation expiry and the PlenorHub emails sent to merchants.',
-              style: TextStyle(
-                  fontSize: 12,
-                  color: isDark ? Colors.white70 : Colors.black54),
-            ),
-          ),
         ],
       ),
     );
@@ -382,12 +368,14 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
   /// Build a single email template card with subject and body fields.
   Widget _buildEmailTemplateCard(
       String templateName, List<Map<String, dynamic>> settings, bool isDark) {
-    final displayName = templateName
-        .replaceFirst('email_', '')
-        .split('_')
-        .map((w) =>
-            w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1)}' : '')
-        .join(' ');
+    final displayName = templateName == 'email_dispute'
+        ? 'Dispute Updates'
+        : templateName
+            .replaceFirst('email_', '')
+            .split('_')
+            .map((w) =>
+                w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1)}' : '')
+            .join(' ');
 
     return Card(
       color: isDark ? MerchantColors.darkCard : Colors.white,
@@ -677,6 +665,10 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
   }
 
   String _templateGroupKey(String key) {
+    if (key.startsWith('email_dispute')) {
+      return 'email_dispute';
+    }
+
     const suffixes = [
       '_soft_merchant_detail',
       '_soft_user_detail',
@@ -713,6 +705,25 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
   }
 
   int _fieldSortOrder(String key) {
+    if (key.startsWith('email_dispute')) {
+      const disputeOrder = [
+        'email_dispute_status_subject',
+        'email_dispute_status_greeting',
+        'email_dispute_buyer_refunded_body',
+        'email_dispute_buyer_rejected_body',
+        'email_dispute_buyer_escalated_body',
+        'email_dispute_buyer_cancelled_body',
+        'email_dispute_buyer_default_body',
+        'email_dispute_merchant_refunded_body',
+        'email_dispute_merchant_rejected_body',
+        'email_dispute_merchant_escalated_body',
+        'email_dispute_merchant_cancelled_body',
+        'email_dispute_merchant_default_body',
+      ];
+      final idx = disputeOrder.indexOf(key);
+      return idx != -1 ? idx : 999;
+    }
+
     const orderedSuffixes = [
       '_subject',
       '_title',

@@ -69,6 +69,34 @@ class AdminApi {
     throw Exception('Failed to load merchants: ${response.statusCode}');
   }
 
+  String _extractResponseError(raw_http.Response response, String fallback) {
+    try {
+      final body = jsonDecode(response.body);
+      if (body is Map) {
+        final message = body['message']?.toString();
+        final errors = body['errors'];
+        if (errors is Map && errors.isNotEmpty) {
+          final errorList = <String>[];
+          for (final entry in errors.entries) {
+            final val = entry.value;
+            if (val is List) {
+              errorList.addAll(val.map((e) => e.toString()));
+            } else if (val != null) {
+              errorList.add(val.toString());
+            }
+          }
+          if (errorList.isNotEmpty) {
+            return errorList.join('\n');
+          }
+        }
+        if (message != null && message.isNotEmpty) {
+          return message;
+        }
+      }
+    } catch (_) {}
+    return '$fallback: ${response.statusCode}';
+  }
+
   Future<Map<String, dynamic>> createMerchant(Map<String, dynamic> data) async {
     final response = await http.post(
       Uri.parse('$_baseUrl/admin/merchants'),
@@ -78,7 +106,7 @@ class AdminApi {
     if (response.statusCode == 200 || response.statusCode == 201) {
       return jsonDecode(response.body);
     }
-    throw Exception('Failed to create merchant: ${response.statusCode}');
+    throw Exception(_extractResponseError(response, 'Failed to create merchant'));
   }
 
   Future<void> updateMerchant(dynamic id, Map<String, dynamic> data) async {
@@ -88,7 +116,7 @@ class AdminApi {
       body: jsonEncode(data),
     );
     if (response.statusCode != 200) {
-      throw Exception('Failed to update merchant: ${response.statusCode}');
+      throw Exception(_extractResponseError(response, 'Failed to update merchant'));
     }
   }
 
@@ -687,6 +715,111 @@ class AdminApi {
     if (response.statusCode == 200) return jsonDecode(response.body);
     debugPrint('[AdminApi] rejectPayout error: ${response.statusCode}');
     throw Exception('Failed to reject payout: ${response.statusCode}');
+  }
+
+  // ========== Disputes Arbitration ==========
+  Future<List<Map<String, dynamic>>> fetchDisputes({String? status}) async {
+    final queryParams = <String, String>{
+      if (status != null && status != 'all') 'status': status,
+    };
+    final uri = Uri.parse('$_baseUrl/admin/disputes')
+        .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+    final response = await http.get(uri, headers: _headers);
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return _extractListData(data);
+    }
+    throw Exception('Failed to load disputes: ${response.statusCode}');
+  }
+
+  Future<Map<String, dynamic>> fetchDisputeDetail(int disputeId) async {
+    final response = await http.get(
+      Uri.parse('$_baseUrl/admin/disputes/$disputeId'),
+      headers: _headers,
+    );
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return _extractMapData(data);
+    }
+    throw Exception('Failed to load dispute details: ${response.statusCode}');
+  }
+
+  Future<Map<String, dynamic>> arbitrateDispute(int disputeId, {required String decision, required String notes}) async {
+    final response = await http.post(
+      Uri.parse('$_baseUrl/admin/disputes/$disputeId/arbitrate'),
+      headers: _headers,
+      body: jsonEncode({
+        'decision': decision,
+        'notes': notes,
+      }),
+    );
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body);
+    }
+    try {
+      final body = jsonDecode(response.body);
+      if (body is Map && body.containsKey('message')) {
+        throw Exception(body['message']);
+      }
+    } catch (_) {}
+    throw Exception('Failed to run arbitration: ${response.statusCode}');
+  }
+
+  // ========== Platform Users Management ==========
+  Future<List<Map<String, dynamic>>> fetchPlatformUsers({
+    String? search,
+    String? status,
+  }) async {
+    final queryParams = <String, String>{
+      if (search != null && search.isNotEmpty) 'search': search,
+      if (status != null && status != 'all') 'status': status,
+    };
+
+    final uri = Uri.parse('$_baseUrl/admin/users')
+        .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+
+    final response = await http.get(uri, headers: _headers);
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return _extractListData(data);
+    }
+    throw Exception('Failed to load users: ${response.statusCode}');
+  }
+
+  Future<void> updatePlatformUser(String id, Map<String, dynamic> data) async {
+    final response = await http.put(
+      Uri.parse('$_baseUrl/admin/users/$id'),
+      headers: _headers,
+      body: jsonEncode(data),
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Failed to update user: ${response.statusCode}');
+    }
+  }
+
+  Future<void> resetPlatformUserPassword(String id, String password) async {
+    final response = await http.post(
+      Uri.parse('$_baseUrl/admin/users/$id/reset-password'),
+      headers: _headers,
+      body: jsonEncode({'password': password}),
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Failed to reset password: ${response.statusCode}');
+    }
+  }
+
+  Future<void> assignPlatformUserRole(String id, String role, {String? clientId}) async {
+    final response = await http.post(
+      Uri.parse('$_baseUrl/admin/users/$id/role'),
+      headers: _headers,
+      body: jsonEncode({
+        'role': role,
+        if (clientId != null) 'client_id': clientId,
+      }),
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Failed to assign user role: ${response.statusCode}');
+    }
   }
 }
 

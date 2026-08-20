@@ -123,47 +123,61 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
           builder: (context, session, _) {
             final currentSession = session ?? _authService.currentSession;
 
+            final bool isMobile = MediaQuery.of(context).size.width < 600;
+
             return Container(
-              padding: const EdgeInsets.all(24),
+              padding: EdgeInsets.all(isMobile ? 16 : 24),
               decoration: BoxDecoration(
                 gradient: MerchantTheme.primaryGradient,
               ),
-              child: Row(
-                children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 3),
-                    ),
-                    child: CircleAvatar(
-                      radius: 32,
-                      backgroundColor: Colors.white24,
-                      backgroundImage: currentSession?.logoUrl != null
-                          ? NetworkImage(currentSession!.logoUrl!)
-                          : null,
-                      child: currentSession?.logoUrl == null
-                          ? Text(
-                              (currentSession?.name ?? 'M')
-                                  .substring(0, 1)
-                                  .toUpperCase(),
-                              style: const TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            )
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(width: 20),
-                  Expanded(
-                    child: Column(
+              child: isMobile
+                  ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Row(
+                          children: [
+                            Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white, width: 3),
+                              ),
+                              child: CircleAvatar(
+                                radius: 24,
+                                backgroundColor: Colors.white24,
+                                backgroundImage: currentSession?.logoUrl != null
+                                    ? NetworkImage(currentSession!.logoUrl!)
+                                    : null,
+                                child: currentSession?.logoUrl == null
+                                    ? Text(
+                                        (currentSession?.name ?? 'M')
+                                            .substring(0, 1)
+                                            .toUpperCase(),
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : null,
+                              ),
+                            ),
+                            const Spacer(),
+                            if (_isLoading)
+                              const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
                         Text(
                           '${context.tr('welcome_back')}, ${currentSession?.name ?? 'Merchant'}!',
                           style: const TextStyle(
-                            fontSize: 24,
+                            fontSize: 20,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
                           ),
@@ -173,22 +187,72 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                           context.tr('manage_products_sales'),
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.8),
+                            fontSize: 13,
                           ),
                         ),
                       ],
+                    )
+                  : Row(
+                      children: [
+                        Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 3),
+                          ),
+                          child: CircleAvatar(
+                            radius: 32,
+                            backgroundColor: Colors.white24,
+                            backgroundImage: currentSession?.logoUrl != null
+                                ? NetworkImage(currentSession!.logoUrl!)
+                                : null,
+                            child: currentSession?.logoUrl == null
+                                ? Text(
+                                    (currentSession?.name ?? 'M')
+                                        .substring(0, 1)
+                                        .toUpperCase(),
+                                    style: const TextStyle(
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                        ),
+                        const SizedBox(width: 20),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${context.tr('welcome_back')}, ${currentSession?.name ?? 'Merchant'}!',
+                                style: const TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                context.tr('manage_products_sales'),
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.8),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (_isLoading)
+                          const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          ),
+                      ],
                     ),
-                  ),
-                  if (_isLoading)
-                    const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
-                      ),
-                    ),
-                ],
-              ),
             );
           },
         ),
@@ -241,12 +305,13 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                   // Stats cards
                   LayoutBuilder(
                     builder: (context, constraints) {
-                      // Use 5 columns on wide screens, 2 on narrow
                       final cardWidth = constraints.maxWidth > 900
                           ? (constraints.maxWidth - 64) / 5
                           : constraints.maxWidth > 600
                           ? (constraints.maxWidth - 32) / 3
-                          : (constraints.maxWidth - 16) / 2;
+                          : constraints.maxWidth > 280
+                          ? (constraints.maxWidth - 16) / 2
+                          : constraints.maxWidth;
                       return Wrap(
                         spacing: 16,
                         runSpacing: 16,
@@ -605,6 +670,7 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
       'CNY' || 'RMB' => '¥',
       'EUR' => '€',
       'GBP' => '£',
+      'AUD' => 'A\$',
       'MYR' => 'RM',
       'JPY' => '¥',
       'KRW' => '₩',
@@ -913,6 +979,7 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
     String status,
   ) {
     final items = order['items'] as List<dynamic>? ?? [];
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -930,89 +997,169 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Customer & Shipping Info
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
+          isMobile
+              ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      context.tr('customer_info'),
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                        color: isDark
-                            ? Colors.white
-                            : MerchantColors.lightTextPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    _infoRow(
-                      Icons.person,
-                      context.tr('name'),
-                      _extractCustomerName(order),
-                      isDark,
-                    ),
-                    _infoRow(
-                      Icons.phone,
-                      context.tr('phone'),
-                      _extractCustomerPhone(order),
-                      isDark,
-                    ),
-                    _infoRow(
-                      Icons.location_on,
-                      context.tr('address'),
-                      _extractAddress(order),
-                      isDark,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 24),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.tr('order_items'),
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                        color: isDark
-                            ? Colors.white
-                            : MerchantColors.lightTextPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    if (items.isNotEmpty)
-                      ...items.map((item) {
-                        final unitPrice = (item['unit_price'] is num)
-                            ? (item['unit_price'] as num).toDouble()
-                            : double.tryParse(
-                                    item['unit_price']?.toString() ?? '0',
-                                  ) ??
-                                  0;
-                        final qty = _safeInt(item['quantity']) ?? 1;
-                        return _infoRow(
-                          Icons.shopping_cart,
-                          '${item['name']?.toString() ?? 'Item'} x$qty',
-                          '${_currencySymbol()}${(unitPrice * qty).toStringAsFixed(2)}',
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.tr('customer_info'),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            color: isDark
+                                ? Colors.white
+                                : MerchantColors.lightTextPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        _infoRow(
+                          Icons.person,
+                          context.tr('name'),
+                          _extractCustomerName(order),
                           isDark,
-                        );
-                      })
-                    else
-                      _infoRow(
-                        Icons.shopping_cart,
-                        order['product']?.toString() ?? 'Product',
-                        '${_currencySymbol()}${order['total']}',
-                        isDark,
+                        ),
+                        _infoRow(
+                          Icons.phone,
+                          context.tr('phone'),
+                          _extractCustomerPhone(order),
+                          isDark,
+                        ),
+                        _infoRow(
+                          Icons.location_on,
+                          context.tr('address'),
+                          _extractAddress(order),
+                          isDark,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.tr('order_items'),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            color: isDark
+                                ? Colors.white
+                                : MerchantColors.lightTextPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        if (items.isNotEmpty)
+                          ...items.map((item) {
+                            final unitPrice = (item['unit_price'] is num)
+                                ? (item['unit_price'] as num).toDouble()
+                                : double.tryParse(
+                                        item['unit_price']?.toString() ?? '0',
+                                      ) ??
+                                      0;
+                            final qty = _safeInt(item['quantity']) ?? 1;
+                            return _infoRow(
+                              Icons.shopping_cart,
+                              '${item['name']?.toString() ?? 'Item'} x$qty',
+                              '${_currencySymbol()}${(unitPrice * qty).toStringAsFixed(2)}',
+                              isDark,
+                            );
+                          })
+                        else
+                          _infoRow(
+                            Icons.shopping_cart,
+                            order['product']?.toString() ?? 'Product',
+                            '${_currencySymbol()}${order['total']}',
+                            isDark,
+                          ),
+                      ],
+                    ),
+                  ],
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.tr('customer_info'),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: isDark
+                                  ? Colors.white
+                                  : MerchantColors.lightTextPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          _infoRow(
+                            Icons.person,
+                            context.tr('name'),
+                            _extractCustomerName(order),
+                            isDark,
+                          ),
+                          _infoRow(
+                            Icons.phone,
+                            context.tr('phone'),
+                            _extractCustomerPhone(order),
+                            isDark,
+                          ),
+                          _infoRow(
+                            Icons.location_on,
+                            context.tr('address'),
+                            _extractAddress(order),
+                            isDark,
+                          ),
+                        ],
                       ),
+                    ),
+                    const SizedBox(width: 24),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.tr('order_items'),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: isDark
+                                  ? Colors.white
+                                  : MerchantColors.lightTextPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          if (items.isNotEmpty)
+                            ...items.map((item) {
+                              final unitPrice = (item['unit_price'] is num)
+                                  ? (item['unit_price'] as num).toDouble()
+                                  : double.tryParse(
+                                          item['unit_price']?.toString() ?? '0',
+                                        ) ??
+                                        0;
+                              final qty = _safeInt(item['quantity']) ?? 1;
+                              return _infoRow(
+                                Icons.shopping_cart,
+                                '${item['name']?.toString() ?? 'Item'} x$qty',
+                                '${_currencySymbol()}${(unitPrice * qty).toStringAsFixed(2)}',
+                                isDark,
+                              );
+                            })
+                          else
+                            _infoRow(
+                              Icons.shopping_cart,
+                              order['product']?.toString() ?? 'Product',
+                              '${_currencySymbol()}${order['total']}',
+                              isDark,
+                            ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
-              ),
-            ],
-          ),
           const SizedBox(height: 20),
           // Action Buttons - Admin Dashboard Style
           Wrap(
@@ -1135,9 +1282,10 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
     return Container(
       width: width,
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 12 : 20),
       decoration: BoxDecoration(
         color: isDark
             ? MerchantColors.primaryTeal.withOpacity(0.08)
@@ -1148,30 +1296,36 @@ class _StatCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: EdgeInsets.all(isMobile ? 8 : 10),
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: color, size: 24),
+            child: Icon(icon, color: color, size: isMobile ? 18 : 24),
           ),
           const SizedBox(height: 16),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: isMobile ? 20 : 24,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+              ),
             ),
           ),
           const SizedBox(height: 4),
           Text(
             context.tr(labelKey),
             style: TextStyle(
+              fontSize: isMobile ? 12 : 14,
               color: isDark
                   ? Colors.white54
                   : MerchantColors.lightTextSecondary,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -8,6 +10,7 @@ import '../../services/merchant_api.dart';
 import '../../services/merchant_auth_service.dart';
 import '../../services/settings_service.dart';
 import '../../theme/merchant_theme.dart';
+import '../widgets/logo_rescale_dialog.dart';
 import 'payout_settings_screen.dart';
 import 'pickup_addresses_screen.dart';
 import 'shipping_settings_screen.dart';
@@ -64,6 +67,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   bool _importingShopify = false;
   bool _wixConnected = false;
   bool _loadingWixStatus = false;
+  StreamSubscription? _messageSubscription;
 
   @override
   void initState() {
@@ -71,6 +75,42 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     _tabController = TabController(length: 3, vsync: this);
     _loadProfile();
     _loadIntegrationStatus();
+
+    try {
+      _messageSubscription = html.window.onMessage.listen((event) {
+        try {
+          String? type;
+          if (event.data is Map) {
+            type = (event.data as Map)['type']?.toString();
+          } else if (event.data is String) {
+            final raw = event.data as String;
+            if (raw.contains('WIX_CONNECTED') || raw.contains('SHOPIFY_CONNECTED')) {
+              try {
+                final decoded = jsonDecode(raw);
+                if (decoded is Map) {
+                  type = decoded['type']?.toString();
+                }
+              } catch (_) {
+                if (raw.contains('WIX_CONNECTED')) type = 'WIX_CONNECTED';
+                if (raw.contains('SHOPIFY_CONNECTED')) type = 'SHOPIFY_CONNECTED';
+              }
+            }
+          } else if (event.data != null) {
+            final raw = event.data.toString();
+            if (raw.contains('WIX_CONNECTED')) type = 'WIX_CONNECTED';
+            if (raw.contains('SHOPIFY_CONNECTED')) type = 'SHOPIFY_CONNECTED';
+          }
+
+          if (type == 'WIX_CONNECTED' || type == 'SHOPIFY_CONNECTED') {
+            _loadIntegrationStatus();
+          }
+        } catch (e) {
+          debugPrint('[Integrations] Message listener parse error: $e');
+        }
+      });
+    } catch (e) {
+      debugPrint('[Integrations] Message listener init: $e');
+    }
   }
 
   Future<void> _loadIntegrationStatus() async {
@@ -107,6 +147,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
 
   @override
   void dispose() {
+    _messageSubscription?.cancel();
     _tabController.dispose();
     _nameController.dispose();
     _descriptionController.dispose();
@@ -373,8 +414,14 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     reader.readAsArrayBuffer(file);
     await reader.onLoadEnd.first;
 
-    final bytes = reader.result as Uint8List?;
+    var bytes = reader.result as Uint8List?;
     if (bytes == null) return;
+
+    if (isLogo && mounted) {
+      final rescaled = await LogoRescaleDialog.show(context, imageBytes: bytes);
+      if (rescaled == null) return;
+      bytes = rescaled;
+    }
 
     final maxSize = isLogo ? 2 * 1024 * 1024 : 5 * 1024 * 1024;
     if (bytes.length > maxSize) {
@@ -436,6 +483,43 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
             _isUploadingBanner = false;
           }
         });
+      }
+    }
+  }
+
+  Future<void> _rescaleExistingLogo() async {
+    if (_currentLogoUrl == null) return;
+    final rescaledBytes = await LogoRescaleDialog.show(
+      context,
+      imageUrl: _currentLogoUrl,
+    );
+    if (rescaledBytes == null) return;
+
+    setState(() => _isUploadingLogo = true);
+    try {
+      final logoUrl = await _api.uploadLogo(rescaledBytes.toList(), 'store_logo.png');
+      await _authService.updateSession(logoUrl: logoUrl);
+      if (mounted) {
+        setState(() => _currentLogoUrl = logoUrl);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Rescaled logo saved successfully'),
+            backgroundColor: MerchantColors.success,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to save rescaled logo: $e'),
+            backgroundColor: MerchantColors.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isUploadingLogo = false);
       }
     }
   }
@@ -853,22 +937,41 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                         ],
                       ),
                     ),
-                    OutlinedButton.icon(
-                      onPressed: _isUploadingLogo
-                          ? null
-                          : () => _pickAndUploadImage(true),
-                      icon: _isUploadingLogo
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.upload, size: 18),
-                      label: Text(
-                        _isUploadingLogo
-                            ? context.tr('uploading')
-                            : context.tr('upload'),
-                      ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (_currentLogoUrl != null)
+                          OutlinedButton.icon(
+                            onPressed: _isUploadingLogo ? null : _rescaleExistingLogo,
+                            icon: const Icon(Icons.aspect_ratio, size: 18),
+                            label: const Text('Rescale Logo'),
+                            style: MerchantButtonStyle.secondary(
+                              minimumSize: const Size(110, 40),
+                              borderColor: MerchantColors.primaryTeal,
+                            ),
+                          ),
+                        OutlinedButton.icon(
+                          onPressed: _isUploadingLogo
+                              ? null
+                              : () => _pickAndUploadImage(true),
+                          icon: _isUploadingLogo
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.upload, size: 18),
+                          label: Text(
+                            _isUploadingLogo
+                                ? context.tr('uploading')
+                                : context.tr('upload'),
+                          ),
+                          style: MerchantButtonStyle.primary(
+                            minimumSize: const Size(100, 40),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -1937,8 +2040,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                 if (dialogContext.mounted) {
                   setDialogState(() {
                     products = productList.cast<Map<String, dynamic>>();
-                    // Select all by default
+                    // Select all unimported products by default
                     selectedIds = products
+                        .where((p) => p['already_imported'] != true)
                         .map(
                           (p) =>
                               (p['shopify_id'] ?? p['wix_id'] ?? p['id'] ?? '')
@@ -2239,6 +2343,27 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                                                       : Colors.grey),
                                           ),
                                         ),
+                                        if (product['already_imported'] == true) ...[
+                                          const SizedBox(width: 8),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.blue.withOpacity(0.15),
+                                              borderRadius: BorderRadius.circular(4),
+                                            ),
+                                            child: const Text(
+                                              'Already Imported',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                                color: Colors.blue,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ],
                                     ),
                                     onTap: () {
@@ -2714,7 +2839,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                 final authUrl = await _api.initiateShopifyAuth(domain);
                 if (authUrl != null) {
                   // Open popup and track it for auto-refresh
-                  final popup = html.window.open(authUrl, 'shopify_oauth');
+                  final popup = _openOAuthPopup(authUrl, 'shopify_oauth');
                   _pollForPopupClose(popup, 'Shopify');
                 }
               } catch (e) {
@@ -2738,14 +2863,25 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     );
   }
 
-  /// Poll for OAuth popup close and auto-refresh connection status
+  /// Open OAuth URL in a centered popup window
+  html.WindowBase? _openOAuthPopup(String url, String name) {
+    const width = 700;
+    const height = 800;
+    final screenW = html.window.screen?.width ?? 1280;
+    final screenH = html.window.screen?.height ?? 800;
+    final left = (screenW - width) ~/ 2;
+    final top = (screenH - height) ~/ 2;
+    final features = 'width=$width,height=$height,top=$top,left=$left,scrollbars=yes,status=yes,resizable=yes';
+    return html.window.open(url, name, features);
+  }
+
+  /// Poll for OAuth completion by actively checking status and monitoring popup window
   void _pollForPopupClose(html.WindowBase? popup, String platform) {
     if (popup == null) {
       debugPrint('[$platform] Popup was null, cannot poll');
       return;
     }
 
-    // Show a waiting indicator
     if (mounted) {
       setState(() {
         if (platform == 'Shopify') {
@@ -2756,105 +2892,118 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       });
     }
 
-    // Poll every 1 second to check if popup is closed
+    int attempts = 0;
+    const maxAttempts = 60; // 2 minutes max (every 2s)
+
     Future.doWhile(() async {
-      await Future.delayed(const Duration(seconds: 1));
+      await Future.delayed(const Duration(seconds: 2));
+      attempts++;
 
-      // Check if popup is closed
+      // 1. Actively poll backend status
       try {
-        final isClosed = popup.closed ?? true;
-        if (isClosed) {
-          // Popup closed, refresh connection status
-          if (mounted) {
-            await _loadIntegrationStatus();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('$platform connection check complete!'),
-                backgroundColor: MerchantColors.primaryTeal,
-              ),
-            );
-          }
-          return false; // Stop polling
-        }
-        return true; // Continue polling
-      } catch (e) {
-        debugPrint('[$platform] Error checking popup status: $e');
-        // If we can't check, assume it's still open and continue for a bit
-        return true;
-      }
-    }).timeout(
-      const Duration(minutes: 5),
-      onTimeout: () {
-        debugPrint('[$platform] Popup polling timed out');
-        if (mounted) {
-          setState(() {
-            _loadingShopifyStatus = false;
-            _loadingWixStatus = false;
-          });
-        }
-      },
-    );
-  }
-
-  void _connectWix(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Connect Wix Store'),
-        content: const Text(
-          'You will be redirected to Wix to authorize access to your store. '
-          'After authorizing, you can import your products.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
+        if (platform == 'Wix') {
+          final status = await _api.getWixStatus();
+          if (status['connected'] == true) {
+            if (mounted) {
+              setState(() {
+                _wixConnected = true;
+                _loadingWixStatus = false;
+              });
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Opening Wix authorization...'),
+                  content: Text('Wix connected successfully!'),
                   backgroundColor: MerchantColors.primaryTeal,
                 ),
               );
+            }
+            try {
+              popup.close();
+            } catch (_) {}
+            return false;
+          }
+        } else if (platform == 'Shopify') {
+          final status = await _api.getShopifyStatus();
+          if (status['connected'] == true) {
+            if (mounted) {
+              setState(() {
+                _shopifyConnected = true;
+                _shopifyShopDomain = status['shop_domain'] as String?;
+                _loadingShopifyStatus = false;
+              });
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Shopify connected successfully!'),
+                  backgroundColor: MerchantColors.primaryTeal,
+                ),
+              );
+            }
+            try {
+              popup.close();
+            } catch (_) {}
+            return false;
+          }
+        }
+      } catch (e) {
+        debugPrint('[$platform] Status check during poll: $e');
+      }
 
-              try {
-                final authUrl = await _api.initiateWixAuth();
-                if (authUrl != null) {
-                  // Open popup and track it for auto-refresh
-                  final popup = html.window.open(authUrl, 'wix_oauth');
-                  _pollForPopupClose(popup, 'Wix');
-                } else {
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Failed to initiate Wix authorization'),
-                        backgroundColor: MerchantColors.error,
-                      ),
-                    );
-                  }
-                }
-              } catch (e) {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Error: $e'),
-                      backgroundColor: MerchantColors.error,
-                    ),
-                  );
-                }
-              }
-            },
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF0C6EFC),
-            ),
-            child: const Text('Connect'),
-          ),
-        ],
+      // 2. Check if popup was closed manually
+      try {
+        final isClosed = popup.closed ?? false;
+        if (isClosed) {
+          if (mounted) {
+            await _loadIntegrationStatus();
+          }
+          return false;
+        }
+      } catch (e) {
+        debugPrint('[$platform] Error checking popup status: $e');
+      }
+
+      final shouldContinue = attempts < maxAttempts;
+      if (!shouldContinue && mounted) {
+        setState(() {
+          _loadingShopifyStatus = false;
+          _loadingWixStatus = false;
+        });
+      }
+      return shouldContinue;
+    });
+  }
+
+  void _connectWix(BuildContext context) async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Opening Wix connection...'),
+        backgroundColor: MerchantColors.primaryTeal,
       ),
     );
+
+    try {
+      final authUrl = await _api.initiateWixAuth();
+      if (authUrl != null) {
+        final popup = _openOAuthPopup(authUrl, 'wix_oauth');
+        _pollForPopupClose(popup, 'Wix');
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Failed to initiate Wix authorization'),
+              backgroundColor: MerchantColors.error,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: MerchantColors.error,
+          ),
+        );
+      }
+    }
   }
 
   void _showDeleteAccountDialog() {

@@ -40,6 +40,19 @@ class MerchantIntegrationApi {
     return response['auth_url'] as String?;
   }
 
+  Future<Map<String, dynamic>> connectWixStore({
+    String? siteId,
+    String? siteUrl,
+  }) async {
+    return _client.postJson(
+      '${_client.merchantPath}/wix/connect',
+      body: {
+        if (siteId != null && siteId.isNotEmpty) 'site_id': siteId,
+        if (siteUrl != null && siteUrl.isNotEmpty) 'site_url': siteUrl,
+      },
+    );
+  }
+
   Future<Map<String, dynamic>> importFromWix({
     bool preview = true,
     String type = 'products',

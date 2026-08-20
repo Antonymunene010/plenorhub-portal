@@ -290,7 +290,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                 Text(
                   () {
                     const symbols = {
-                      'CNY': '¥', 'JPY': '¥', 'GBP': '£', 'EUR': '€',
+                      'CNY': '¥', 'JPY': '¥', 'GBP': '£', 'AUD': 'A\$', 'EUR': '€',
                       'HKD': 'HK\$', 'TWD': 'NT\$', 'SGD': 'S\$', 'MYR': 'RM ',
                     };
                     final sym = symbols[merchantCurrency] ?? '$merchantCurrency ';

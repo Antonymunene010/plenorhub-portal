@@ -99,6 +99,7 @@ class _AdminPayoutsScreenState extends State<AdminPayoutsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
 
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
@@ -160,52 +161,105 @@ class _AdminPayoutsScreenState extends State<AdminPayoutsScreen> {
               ),
               const SizedBox(height: 24),
               
-              // Stats cards
-              Row(
-                children: [
-                  Expanded(
-                    child: _StatsCard(
-                      title: context.tr('pending'),
-                      count: pendingCount,
-                      icon: Icons.schedule_rounded,
-                      color: const Color(0xFFF59E0B),
-                      isSelected: _statusFilter == 'pending',
-                      onTap: () {
-                        setState(() => _statusFilter = _statusFilter == 'pending' ? null : 'pending');
-                        _loadData();
-                      },
+              isMobile
+                  ? Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _StatsCard(
+                                title: context.tr('pending'),
+                                count: pendingCount,
+                                icon: Icons.schedule_rounded,
+                                color: const Color(0xFFF59E0B),
+                                isSelected: _statusFilter == 'pending',
+                                onTap: () {
+                                  setState(() => _statusFilter = _statusFilter == 'pending' ? null : 'pending');
+                                  _loadData();
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _StatsCard(
+                                title: context.tr('approved'),
+                                count: approvedCount,
+                                icon: Icons.check_circle_rounded,
+                                color: const Color(0xFF10B981),
+                                isSelected: _statusFilter == 'approved',
+                                onTap: () {
+                                  setState(() => _statusFilter = _statusFilter == 'approved' ? null : 'completed');
+                                  _loadData();
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _StatsCard(
+                                title: context.tr('rejected'),
+                                count: rejectedCount,
+                                icon: Icons.cancel_rounded,
+                                color: const Color(0xFFEF4444),
+                                isSelected: _statusFilter == 'rejected',
+                                onTap: () {
+                                  setState(() => _statusFilter = _statusFilter == 'rejected' ? null : 'rejected');
+                                  _loadData();
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(
+                          child: _StatsCard(
+                            title: context.tr('pending'),
+                            count: pendingCount,
+                            icon: Icons.schedule_rounded,
+                            color: const Color(0xFFF59E0B),
+                            isSelected: _statusFilter == 'pending',
+                            onTap: () {
+                              setState(() => _statusFilter = _statusFilter == 'pending' ? null : 'pending');
+                              _loadData();
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _StatsCard(
+                            title: context.tr('approved'),
+                            count: approvedCount,
+                            icon: Icons.check_circle_rounded,
+                            color: const Color(0xFF10B981),
+                            isSelected: _statusFilter == 'approved',
+                            onTap: () {
+                              setState(() => _statusFilter = _statusFilter == 'approved' ? null : 'completed');
+                              _loadData();
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _StatsCard(
+                            title: context.tr('rejected'),
+                            count: rejectedCount,
+                            icon: Icons.cancel_rounded,
+                            color: const Color(0xFFEF4444),
+                            isSelected: _statusFilter == 'rejected',
+                            onTap: () {
+                              setState(() => _statusFilter = _statusFilter == 'rejected' ? null : 'rejected');
+                              _loadData();
+                            },
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _StatsCard(
-                      title: context.tr('approved'),
-                      count: approvedCount,
-                      icon: Icons.check_circle_rounded,
-                      color: const Color(0xFF10B981),
-                      isSelected: _statusFilter == 'approved',
-                      onTap: () {
-                        setState(() => _statusFilter = _statusFilter == 'approved' ? null : 'completed');
-                        _loadData();
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _StatsCard(
-                      title: context.tr('rejected'),
-                      count: rejectedCount,
-                      icon: Icons.cancel_rounded,
-                      color: const Color(0xFFEF4444),
-                      isSelected: _statusFilter == 'rejected',
-                      onTap: () {
-                        setState(() => _statusFilter = _statusFilter == 'rejected' ? null : 'rejected');
-                        _loadData();
-                      },
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
         ),
@@ -502,12 +556,13 @@ class _StatsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(isMobile ? 12 : 20),
         decoration: BoxDecoration(
           color: isSelected ? color.withValues(alpha: 0.15) : Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(16),
@@ -516,14 +571,14 @@ class _StatsCard extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
+              padding: EdgeInsets.all(isMobile ? 8 : 10),
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: color, size: 22),
+              child: Icon(icon, color: color, size: isMobile ? 18 : 22),
             ),
-            const SizedBox(width: 14),
+            SizedBox(width: isMobile ? 10 : 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -532,11 +587,16 @@ class _StatsCard extends StatelessWidget {
                     final isDark = Theme.of(ctx).brightness == Brightness.dark;
                     return Text(
                       title,
-                      style: TextStyle(color: isDark ? Colors.white.withValues(alpha: 0.7) : AdminColors.lightTextSecondary, fontSize: 13),
+                      style: TextStyle(color: isDark ? Colors.white.withValues(alpha: 0.7) : AdminColors.lightTextSecondary, fontSize: isMobile ? 11 : 13),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     );
                   }),
                   const SizedBox(height: 4),
-                  Text(count.toString(), style: TextStyle(color: color, fontSize: 28, fontWeight: FontWeight.w700)),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(count.toString(), style: TextStyle(color: color, fontSize: isMobile ? 22 : 28, fontWeight: FontWeight.w700)),
+                  ),
                 ],
               ),
             ),

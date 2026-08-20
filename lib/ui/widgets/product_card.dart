@@ -45,6 +45,7 @@ class ProductCard extends StatelessWidget {
       case 'CNY': case 'JPY': return '¥';
       case 'EUR': return '€';
       case 'GBP': return '£';
+      case 'AUD': return 'A\$';
       case 'MYR': return 'RM ';
       case 'SGD': return 'S\$';
       case 'KRW': return '₩';
@@ -54,11 +55,18 @@ class ProductCard extends StatelessWidget {
     }
   }
 
+  List<String> get _channelKeys {
+    final raw = product['channel_keys'];
+    if (raw is! List) return const [];
+    return raw.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final status = product['status'] as String? ?? 'active';
     final statusColor = status == 'active' ? MerchantColors.success : Colors.grey;
     final statusKey = status == 'active' ? 'in_stock' : 'out_of_stock';
+    final channelKeys = _channelKeys;
 
     return GestureDetector(
       onTap: isSelectionMode ? () => onSelectChanged?.call(!isSelected) : null,
@@ -181,7 +189,7 @@ class ProductCard extends StatelessWidget {
                           fontSize: 11,
                           color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary,
                         ),
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
@@ -209,52 +217,125 @@ class ProductCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 4),
+                    if (channelKeys.isEmpty)
+                      Text(
+                        'Hidden from all apps',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: MerchantColors.warning,
+                        ),
+                      )
+                    else
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 2,
+                        children: [
+                          ...channelKeys.take(3).map((key) {
+                            final label = switch (key) {
+                              'bigk' => 'BigK',
+                              'kincore' => 'Kincore',
+                              'shuyi' => 'Shuyi',
+                              'numforlife' => 'NumForLife',
+                              _ => key,
+                            };
+                            return Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: MerchantColors.primaryTeal.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                label,
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w600,
+                                  color: MerchantColors.primaryTeal,
+                                ),
+                              ),
+                            );
+                          }),
+                          if (channelKeys.length > 3)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                '+${channelKeys.length - 3}',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     const Spacer(),
                     if (!isSelectionMode)
                       Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Icon(Icons.inventory, size: 14, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${context.tr('stock')}: ${product['inventory'] ?? 0}',
-                            style: TextStyle(fontSize: 12, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
-                          ),
-                          const Spacer(),
-                          if (onExport != null) ...[
-                            IconButton(
-                              icon: Icon(Icons.cloud_upload, size: 18, color: MerchantColors.primaryTeal),
-                              onPressed: onExport,
-                              tooltip: 'Export to Shopify/Wix',
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(),
+                          Flexible(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.inventory_2_outlined, size: 12, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                                const SizedBox(width: 3),
+                                Flexible(
+                                  child: Text(
+                                    '${context.tr('stock')}: ${product['inventory'] ?? 0}',
+                                    style: TextStyle(fontSize: 10, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 8),
-                          ],
-                          IconButton(
-                            icon: const Icon(Icons.edit, size: 18),
-                            onPressed: onEdit,
-                            tooltip: context.tr('edit'),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
                           ),
-                          const SizedBox(width: 8),
-                          IconButton(
-                            icon: const Icon(Icons.delete, size: 18, color: MerchantColors.error),
-                            onPressed: onDelete,
-                            tooltip: context.tr('delete'),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (onExport != null)
+                                InkWell(
+                                  onTap: onExport,
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(2),
+                                    child: Icon(Icons.cloud_upload_outlined, size: 16, color: MerchantColors.primaryTeal),
+                                  ),
+                                ),
+                              InkWell(
+                                onTap: onEdit,
+                                borderRadius: BorderRadius.circular(4),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(2),
+                                  child: Icon(Icons.edit_outlined, size: 16, color: isDark ? Colors.white70 : Colors.black54),
+                                ),
+                              ),
+                              InkWell(
+                                onTap: onDelete,
+                                borderRadius: BorderRadius.circular(4),
+                                child: const Padding(
+                                  padding: EdgeInsets.all(2),
+                                  child: Icon(Icons.delete_outline, size: 16, color: MerchantColors.error),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       )
                     else
                       Row(
                         children: [
-                          Icon(Icons.inventory, size: 14, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
-                          const SizedBox(width: 4),
+                          Icon(Icons.inventory_2_outlined, size: 12, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                          const SizedBox(width: 3),
                           Text(
                             '${context.tr('stock')}: ${product['inventory'] ?? 0}',
-                            style: TextStyle(fontSize: 12, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                            style: TextStyle(fontSize: 10, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
                           ),
                         ],
                       ),

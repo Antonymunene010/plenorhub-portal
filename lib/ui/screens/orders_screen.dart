@@ -356,6 +356,7 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
       'CNY' || 'RMB' => '¥',
       'EUR' => '€',
       'GBP' => '£',
+      'AUD' => 'A\$',
       'MYR' => 'RM',
       'JPY' => '¥',
       'KRW' => '₩',
@@ -474,6 +475,7 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
     final trackingNumber = order['tracking_number']?.toString();
     final carrier = order['carrier']?.toString();
     final labelUrl = order['label_url']?.toString();
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
     
     return Container(
       padding: const EdgeInsets.all(16),
@@ -488,48 +490,111 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Customer & Shipping Info
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
+          isMobile
+              ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(context.tr('customer_info'), 
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: isDark ? Colors.white : MerchantColors.lightTextPrimary)),
-                    const SizedBox(height: 8),
-                    _infoRow(Icons.person, context.tr('name'), _extractCustomerName(order), isDark),
-                    _infoRow(Icons.phone, context.tr('phone'), _extractCustomerPhone(order), isDark),
-                    _infoRow(Icons.location_on, context.tr('address'), _extractAddress(order), isDark),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.tr('customer_info'),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        _infoRow(Icons.person, context.tr('name'), _extractCustomerName(order), isDark),
+                        _infoRow(Icons.phone, context.tr('phone'), _extractCustomerPhone(order), isDark),
+                        _infoRow(Icons.location_on, context.tr('address'), _extractAddress(order), isDark),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.tr('order_items'),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        if (items.isNotEmpty)
+                          ...items.map((item) {
+                            final unitPrice = (item['unit_price'] is num) ? (item['unit_price'] as num).toDouble() : double.tryParse(item['unit_price']?.toString() ?? '0') ?? 0;
+                            final qty = _safeInt(item['quantity']) ?? 1;
+                            return _infoRow(
+                              Icons.shopping_cart,
+                              '${item['name']?.toString() ?? 'Item'} x$qty',
+                              '${_getCurrencySymbol(order)}${(unitPrice * qty).toStringAsFixed(2)}',
+                              isDark,
+                            );
+                          })
+                        else
+                          _infoRow(Icons.shopping_cart, order['product']?.toString() ?? 'Product', _getFormattedTotal(order), isDark),
+                      ],
+                    ),
                   ],
-                ),
-              ),
-              const SizedBox(width: 24),
-              Expanded(
-                child: Column(
+                )
+              : Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(context.tr('order_items'), 
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: isDark ? Colors.white : MerchantColors.lightTextPrimary)),
-                    const SizedBox(height: 8),
-                    if (items.isNotEmpty)
-                      ...items.map((item) {
-                        final unitPrice = (item['unit_price'] is num) ? (item['unit_price'] as num).toDouble() : double.tryParse(item['unit_price']?.toString() ?? '0') ?? 0;
-                        final qty = _safeInt(item['quantity']) ?? 1;
-                        return _infoRow(
-                          Icons.shopping_cart,
-                          '${item['name']?.toString() ?? 'Item'} x$qty',
-                          '${_getCurrencySymbol(order)}${(unitPrice * qty).toStringAsFixed(2)}',
-                          isDark,
-                        );
-                      })
-                    else
-                      _infoRow(Icons.shopping_cart, order['product']?.toString() ?? 'Product', _getFormattedTotal(order), isDark),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.tr('customer_info'),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          _infoRow(Icons.person, context.tr('name'), _extractCustomerName(order), isDark),
+                          _infoRow(Icons.phone, context.tr('phone'), _extractCustomerPhone(order), isDark),
+                          _infoRow(Icons.location_on, context.tr('address'), _extractAddress(order), isDark),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 24),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.tr('order_items'),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          if (items.isNotEmpty)
+                            ...items.map((item) {
+                              final unitPrice = (item['unit_price'] is num) ? (item['unit_price'] as num).toDouble() : double.tryParse(item['unit_price']?.toString() ?? '0') ?? 0;
+                              final qty = _safeInt(item['quantity']) ?? 1;
+                              return _infoRow(
+                                Icons.shopping_cart,
+                                '${item['name']?.toString() ?? 'Item'} x$qty',
+                                '${_getCurrencySymbol(order)}${(unitPrice * qty).toStringAsFixed(2)}',
+                                isDark,
+                              );
+                            })
+                          else
+                            _infoRow(Icons.shopping_cart, order['product']?.toString() ?? 'Product', _getFormattedTotal(order), isDark),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
-              ),
-            ],
-          ),
           
           // Shipping/Tracking Info Section
           if (trackingNumber != null || carrier != null || labelUrl != null) ...[

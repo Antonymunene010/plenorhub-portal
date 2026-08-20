@@ -50,6 +50,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isWide = MediaQuery.of(context).size.width > 900;
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
 
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
@@ -116,53 +117,109 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             const SizedBox(height: 24),
 
             // Stat Cards Row
-            Row(
-              children: [
-                Expanded(
-                  child: _StatCard(
-                    icon: Icons.storefront_rounded,
-                    label: 'This Week\'s Revenue',
-                    value: '\$${_formatNumber(_stats?['revenue']?['monthly'] ?? 0)}',
-                    subValue: '${_stats?['orders']?['monthly'] ?? 0} orders this week',
-                    color: const Color(0xFF10B981),
-                    isDark: isDark,
+            isMobile
+                ? Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _StatCard(
+                              icon: Icons.storefront_rounded,
+                              label: 'This Week\'s Revenue',
+                              value: '\$${_formatNumber(_stats?['revenue']?['monthly'] ?? 0)}',
+                              subValue: '${_stats?['orders']?['monthly'] ?? 0} orders this week',
+                              color: const Color(0xFF10B981),
+                              isDark: isDark,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _StatCard(
+                              icon: Icons.store,
+                              label: context.tr('total_merchants'),
+                              value: '${_stats?['merchants']?['total'] ?? 0}',
+                              subValue: '${_stats?['merchants']?['active'] ?? 0} ${context.tr('active').toLowerCase()}',
+                              color: const Color(0xFF3B82F6),
+                              isDark: isDark,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _StatCard(
+                              icon: Icons.shopping_bag_rounded,
+                              label: context.tr('total_orders'),
+                              value: '${_stats?['orders']?['total'] ?? 0}',
+                              subValue: '${_stats?['orders']?['pending'] ?? 0} ${context.tr('pending').toLowerCase()}',
+                              color: const Color(0xFFF59E0B),
+                              isDark: isDark,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _StatCard(
+                              icon: Icons.pending_actions_rounded,
+                              label: context.tr('pending_applications'),
+                              value: '${_stats?['applications']?['pending'] ?? 0}',
+                              subValue: context.tr('awaiting_review'),
+                              color: const Color(0xFFEF4444),
+                              isDark: isDark,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(
+                        child: _StatCard(
+                          icon: Icons.storefront_rounded,
+                          label: 'This Week\'s Revenue',
+                          value: '\$${_formatNumber(_stats?['revenue']?['monthly'] ?? 0)}',
+                          subValue: '${_stats?['orders']?['monthly'] ?? 0} orders this week',
+                          color: const Color(0xFF10B981),
+                          isDark: isDark,
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: _StatCard(
+                          icon: Icons.store,
+                          label: context.tr('total_merchants'),
+                          value: '${_stats?['merchants']?['total'] ?? 0}',
+                          subValue: '${_stats?['merchants']?['active'] ?? 0} ${context.tr('active').toLowerCase()}',
+                          color: const Color(0xFF3B82F6),
+                          isDark: isDark,
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: _StatCard(
+                          icon: Icons.shopping_bag_rounded,
+                          label: context.tr('total_orders'),
+                          value: '${_stats?['orders']?['total'] ?? 0}',
+                          subValue: '${_stats?['orders']?['pending'] ?? 0} ${context.tr('pending').toLowerCase()}',
+                          color: const Color(0xFFF59E0B),
+                          isDark: isDark,
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: _StatCard(
+                          icon: Icons.pending_actions_rounded,
+                          label: context.tr('pending_applications'),
+                          value: '${_stats?['applications']?['pending'] ?? 0}',
+                          subValue: context.tr('awaiting_review'),
+                          color: const Color(0xFFEF4444),
+                          isDark: isDark,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _StatCard(
-                    icon: Icons.store,
-                    label: context.tr('total_merchants'),
-                    value: '${_stats?['merchants']?['total'] ?? 0}',
-                    subValue: '${_stats?['merchants']?['active'] ?? 0} ${context.tr('active').toLowerCase()}',
-                    color: const Color(0xFF3B82F6),
-                    isDark: isDark,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _StatCard(
-                    icon: Icons.shopping_bag_rounded,
-                    label: context.tr('total_orders'),
-                    value: '${_stats?['orders']?['total'] ?? 0}',
-                    subValue: '${_stats?['orders']?['pending'] ?? 0} ${context.tr('pending').toLowerCase()}',
-                    color: const Color(0xFFF59E0B),
-                    isDark: isDark,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _StatCard(
-                    icon: Icons.pending_actions_rounded,
-                    label: context.tr('pending_applications'),
-                    value: '${_stats?['applications']?['pending'] ?? 0}',
-                    subValue: context.tr('awaiting_review'),
-                    color: const Color(0xFFEF4444),
-                    isDark: isDark,
-                  ),
-                ),
-              ],
-            ),
             const SizedBox(height: 24),
 
             // Charts + Top Merchants Row
@@ -246,8 +303,9 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 12 : 20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -271,14 +329,27 @@ class _StatCard extends StatelessWidget {
             child: Icon(icon, color: Colors.white, size: 22),
           ),
           const SizedBox(height: 14),
-          Text(
-            value,
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: TextStyle(fontSize: isMobile ? 20 : 26, fontWeight: FontWeight.w700, color: Colors.white),
+            ),
           ),
           const SizedBox(height: 4),
-          Text(label, style: TextStyle(fontSize: 13, color: Colors.white.withOpacity(0.9))),
+          Text(
+            label,
+            style: TextStyle(fontSize: isMobile ? 11 : 13, color: Colors.white.withOpacity(0.9)),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
           const SizedBox(height: 2),
-          Text(subValue, style: TextStyle(fontSize: 11, color: Colors.white.withOpacity(0.7))),
+          Text(
+            subValue,
+            style: TextStyle(fontSize: isMobile ? 9.5 : 11, color: Colors.white.withOpacity(0.7)),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ],
       ),
     );
@@ -538,49 +609,66 @@ class _QuickStatsRow extends StatelessWidget {
     final textColor = isDark ? Colors.white : AdminColors.lightTextPrimary;
     final subColor = isDark ? Colors.white54 : AdminColors.lightTextSecondary;
     final cardBg = isDark ? AdminColors.cardSurface : Colors.white;
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
 
-    return Row(
-      children: [
-        Expanded(
-          child: _MiniStat(
-            icon: Icons.inventory_2_rounded,
-            label: 'Products',
-            value: '${stats?['products']?['total'] ?? 0}',
-            sub: '${stats?['products']?['active'] ?? 0} active',
-            color: const Color(0xFF6366F1),
-            cardBg: cardBg,
-            textColor: textColor,
-            subColor: subColor,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _MiniStat(
-            icon: Icons.people_rounded,
-            label: 'Active Merchants',
-            value: '${stats?['merchants']?['active'] ?? 0}',
-            sub: 'of ${stats?['merchants']?['total'] ?? 0} total',
-            color: const Color(0xFF3B82F6),
-            cardBg: cardBg,
-            textColor: textColor,
-            subColor: subColor,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _MiniStat(
-            icon: Icons.local_shipping_rounded,
-            label: 'Pending Orders',
-            value: '${stats?['orders']?['pending'] ?? 0}',
-            sub: 'need attention',
-            color: const Color(0xFFEF4444),
-            cardBg: cardBg,
-            textColor: textColor,
-            subColor: subColor,
-          ),
-        ),
-      ],
+    final stat1 = _MiniStat(
+      icon: Icons.inventory_2_rounded,
+      label: 'Products',
+      value: '${stats?['products']?['total'] ?? 0}',
+      sub: '${stats?['products']?['active'] ?? 0} active',
+      color: const Color(0xFF6366F1),
+      cardBg: cardBg,
+      textColor: textColor,
+      subColor: subColor,
     );
+    final stat2 = _MiniStat(
+      icon: Icons.people_rounded,
+      label: 'Active Merchants',
+      value: '${stats?['merchants']?['active'] ?? 0}',
+      sub: 'of ${stats?['merchants']?['total'] ?? 0} total',
+      color: const Color(0xFF3B82F6),
+      cardBg: cardBg,
+      textColor: textColor,
+      subColor: subColor,
+    );
+    final stat3 = _MiniStat(
+      icon: Icons.local_shipping_rounded,
+      label: 'Pending Orders',
+      value: '${stats?['orders']?['pending'] ?? 0}',
+      sub: 'need attention',
+      color: const Color(0xFFEF4444),
+      cardBg: cardBg,
+      textColor: textColor,
+      subColor: subColor,
+    );
+
+    return isMobile
+        ? Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(child: stat1),
+                  const SizedBox(width: 12),
+                  Expanded(child: stat2),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: stat3),
+                ],
+              ),
+            ],
+          )
+        : Row(
+            children: [
+              Expanded(child: stat1),
+              const SizedBox(width: 16),
+              Expanded(child: stat2),
+              const SizedBox(width: 16),
+              Expanded(child: stat3),
+            ],
+          );
   }
 }
 
@@ -607,27 +695,28 @@ class _MiniStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 12 : 20),
       decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(16)),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: EdgeInsets.all(isMobile ? 8 : 10),
             decoration: BoxDecoration(
               color: color.withOpacity(0.12),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: color, size: 22),
+            child: Icon(icon, color: color, size: isMobile ? 18 : 22),
           ),
-          const SizedBox(width: 14),
+          SizedBox(width: isMobile ? 10 : 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: textColor)),
-                Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: subColor)),
-                Text(sub, style: TextStyle(fontSize: 11, color: subColor.withOpacity(0.7))),
+                Text(value, style: TextStyle(fontSize: isMobile ? 18 : 22, fontWeight: FontWeight.w700, color: textColor)),
+                Text(label, style: TextStyle(fontSize: isMobile ? 11 : 12, fontWeight: FontWeight.w500, color: subColor), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(sub, style: TextStyle(fontSize: isMobile ? 10 : 11, color: subColor.withOpacity(0.7)), maxLines: 1, overflow: TextOverflow.ellipsis),
               ],
             ),
           ),

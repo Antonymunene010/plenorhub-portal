@@ -38,11 +38,15 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
   List<Map<String, dynamic>> _allCategories = [];
   // Merchant's allowed categories (from their application)
   List<String> _merchantCategories = [];
+
+  // Distribution channels
+  List<Map<String, dynamic>> _channels = [];
   
   // Bulk selection mode
   bool _selectionMode = false;
   Set<int> _selectedProductIds = {};
   bool _isExportingBulk = false;
+  bool _isBulkChannelsUpdating = false;
   
   // Sync status for products (productId -> {shopify: bool, wix: bool})
   Map<int, Map<String, bool>> _syncStatus = {};
@@ -57,10 +61,63 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
   void initState() {
     super.initState();
     _loadMerchantCategories();
+    _loadChannels();
     _checkPickupAddresses();
     _loadProducts();
     _loadSyncStatus();
     _loadPlatformConnections();
+  }
+
+  Future<void> _loadChannels() async {
+    try {
+      final channels = await _api.fetchChannels();
+      if (mounted) {
+        setState(() => _channels = channels);
+      }
+    } catch (e) {
+      debugPrint('Failed to load channels: $e');
+    }
+  }
+
+  List<String> _defaultChannelKeys() {
+    final keys = _channels
+        .map((c) => c['channel_key']?.toString() ?? '')
+        .where((k) => k.isNotEmpty)
+        .toList();
+    if (keys.contains('bigk')) return ['bigk'];
+    // Safe default even if channel list failed to load — backend also defaults to bigk
+    return keys.isNotEmpty ? [keys.first] : <String>['bigk'];
+  }
+
+  List<String> _channelKeysFromProduct(Map<String, dynamic>? product) {
+    final raw = product?['channel_keys'];
+    if (raw is List) {
+      final keys = raw.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+      // Explicit empty means unpublished everywhere — preserve that for edits
+      if (product != null) return keys;
+    }
+    return _defaultChannelKeys();
+  }
+
+  String _channelLabel(String key) {
+    for (final channel in _channels) {
+      final k = channel['channel_key']?.toString() ?? '';
+      if (k == key) {
+        return channel['name']?.toString() ?? key;
+      }
+    }
+    switch (key) {
+      case 'bigk':
+        return 'BigK Wallet';
+      case 'kincore':
+        return 'Kincore';
+      case 'shuyi':
+        return 'Shuyi';
+      case 'numforlife':
+        return 'NumForLife';
+      default:
+        return key;
+    }
   }
   
   Future<void> _loadSyncStatus() async {
@@ -367,6 +424,9 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
 
     // Category state
     String? selectedCategory = product?['category'] as String?;
+
+    // Distribution channels (where product is displayed)
+    final selectedChannelKeys = _channelKeysFromProduct(product).toSet();
     
     // Get current category config (mutable copy for custom options)
     // categoryVariantConfig is imported from product_models.dart
@@ -436,8 +496,9 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
 
           return AlertDialog(
           title: Text(isEditing ? context.tr('edit_product') : context.tr('add_product')),
-          content: SizedBox(
-            width: 500,
+          content: Container(
+            width: MediaQuery.of(context).size.width * 0.95,
+            constraints: const BoxConstraints(maxWidth: 500),
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -864,6 +925,110 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                     onChanged: (v) => setDialogState(() => status = v!),
                   ),
                   const SizedBox(height: 16),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.03)
+                          : MerchantColors.primaryTeal.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.1)
+                            : MerchantColors.primaryTeal.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.storefront_outlined,
+                              size: 18,
+                              color: MerchantColors.primaryTeal,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Where should this product appear?',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Select every app that may list this product. Unselected apps will not show it. '
+                          'BigK Wallet is the main storefront — leave it selected unless you intentionally hide it there.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.35,
+                            color: isDark ? Colors.white60 : MerchantColors.lightTextSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        if (_channels.isEmpty)
+                          Text(
+                            'Channel list unavailable right now. This product will default to BigK Wallet only.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: MerchantColors.warning,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          )
+                        else
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: _channels.map((channel) {
+                              final key = channel['channel_key']?.toString() ?? '';
+                              final name = channel['name']?.toString() ?? key;
+                              final selected = selectedChannelKeys.contains(key);
+                              final isBigk = key == 'bigk';
+                              return FilterChip(
+                                label: Text(isBigk ? '$name (main)' : name),
+                                selected: selected,
+                                showCheckmark: true,
+                                onSelected: (value) {
+                                  setDialogState(() {
+                                    if (value) {
+                                      selectedChannelKeys.add(key);
+                                    } else {
+                                      selectedChannelKeys.remove(key);
+                                    }
+                                  });
+                                },
+                              );
+                            }).toList(),
+                          ),
+                        if (selectedChannelKeys.isEmpty) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: MerchantColors.warning.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              'No channels selected — this product will not appear in any ecosystem app until you choose at least one.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: isDark ? Colors.amber.shade200 : const Color(0xFF8A5A00),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   // Shipping Details Section
                   Container(
                     width: double.infinity,
@@ -928,6 +1093,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                   decoration: InputDecoration(
                                     hintText: 'Weight',
                                     isDense: true,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                                   ),
                                   keyboardType: TextInputType.numberWithOptions(decimal: true),
                                 ),
@@ -938,7 +1104,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                   value: weightUnit,
                                   decoration: InputDecoration(
                                     isDense: true,
-                                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                                   ),
                                   items: [
                                     DropdownMenuItem(value: 'kg', child: Text('kg')),
@@ -968,6 +1134,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                   decoration: InputDecoration(
                                     hintText: 'L',
                                     isDense: true,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                                   ),
                                   keyboardType: TextInputType.numberWithOptions(decimal: true),
                                 ),
@@ -982,6 +1149,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                   decoration: InputDecoration(
                                     hintText: 'W',
                                     isDense: true,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                                   ),
                                   keyboardType: TextInputType.numberWithOptions(decimal: true),
                                 ),
@@ -996,19 +1164,20 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                   decoration: InputDecoration(
                                     hintText: 'H',
                                     isDense: true,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                                   ),
                                   keyboardType: TextInputType.numberWithOptions(decimal: true),
                                 ),
                               ),
                               const SizedBox(width: 8),
                               SizedBox(
-                                width: 55,
+                                width: 80,
                                 child: DropdownButtonFormField<String>(
                                   value: dimensionUnit,
                                   isExpanded: true,
                                   decoration: InputDecoration(
                                     isDense: true,
-                                    contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                                   ),
                                   items: [
                                     DropdownMenuItem(value: 'cm', child: Text('cm', style: TextStyle(fontSize: 13))),
@@ -1556,6 +1725,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                   if (isPhysical && widthController.text.isNotEmpty) 'width': double.tryParse(widthController.text),
                   if (isPhysical && heightController.text.isNotEmpty) 'height': double.tryParse(heightController.text),
                   if (isPhysical) 'dimension_unit': dimensionUnit,
+                  'channel_keys': selectedChannelKeys.toList(),
                 };
 
                 try {
@@ -1586,6 +1756,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                         width: isPhysical ? double.tryParse(widthController.text) : null,
                         height: isPhysical ? double.tryParse(heightController.text) : null,
                         dimensionUnit: isPhysical ? dimensionUnit : null,
+                        channelKeys: selectedChannelKeys.toList(),
                       );
                       createdFirstUrl = created['image_url']?.toString();
                     } else {
@@ -1731,7 +1902,13 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
   }
 
   Future<void> _showExportDialog(Map<String, dynamic> product) async {
-    String selectedPlatform = 'shopify';
+    final metadata = (product['metadata'] is Map) ? product['metadata'] as Map : {};
+    final bool isShopifyExported = metadata['shopify_id'] != null;
+    final bool isWixExported = metadata['wix_id'] != null;
+
+    String selectedPlatform = isShopifyExported && !isWixExported && _wixConnected
+        ? 'wix'
+        : (_shopifyConnected ? 'shopify' : (_wixConnected ? 'wix' : 'shopify'));
     bool isExporting = false;
     
     await showDialog(
@@ -1794,6 +1971,20 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                       : Colors.grey,
                                 ),
                               ),
+                              if (isShopifyExported) ...[
+                                const SizedBox(height: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.green.withOpacity(0.15),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: const Text(
+                                    'Exported',
+                                    style: TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -1836,6 +2027,20 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                       : Colors.grey,
                                 ),
                               ),
+                              if (isWixExported) ...[
+                                const SizedBox(height: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.green.withOpacity(0.15),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: const Text(
+                                    'Exported',
+                                    style: TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -1862,8 +2067,10 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                     : () async {
                         setDialogState(() => isExporting = true);
                         try {
+                          final productIdValue = product['id'];
+                          final productIdInt = productIdValue is int ? productIdValue : int.parse(productIdValue.toString());
                           final result = await _api.exportProduct(
-                            product['id'] as int,
+                            productIdInt,
                             platform: selectedPlatform,
                           );
                           Navigator.pop(dialogContext);
@@ -1891,6 +2098,165 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                   backgroundColor: MerchantColors.primaryTeal,
                   foregroundColor: Colors.white,
                 ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _showBulkChannelsDialog() async {
+    if (_selectedProductIds.isEmpty) return;
+    if (_channels.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Channels are not available right now. Try again in a moment.'),
+            backgroundColor: MerchantColors.warning,
+          ),
+        );
+      }
+      return;
+    }
+
+    final selected = _defaultChannelKeys().toSet();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    await showDialog(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          return AlertDialog(
+            title: const Text('Set display channels'),
+            content: Container(
+              width: MediaQuery.of(dialogContext).size.width * 0.95,
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Apply to ${_selectedProductIds.length} selected product(s).',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'This replaces each product’s current channel selection. '
+                    'Apps not selected will stop showing those products.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.35,
+                      color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: _channels.map((channel) {
+                      final key = channel['channel_key']?.toString() ?? '';
+                      final name = channel['name']?.toString() ?? key;
+                      final isSelected = selected.contains(key);
+                      return FilterChip(
+                        label: Text(key == 'bigk' ? '$name (main)' : name),
+                        selected: isSelected,
+                        showCheckmark: true,
+                        onSelected: (value) {
+                          setDialogState(() {
+                            if (value) {
+                              selected.add(key);
+                            } else {
+                              selected.remove(key);
+                            }
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  if (selected.isEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      'Warning: empty selection unpublishes these products from every app.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: MerchantColors.warning,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  final confirmEmpty = selected.isEmpty
+                      ? await showDialog<bool>(
+                          context: dialogContext,
+                          builder: (ctx) => AlertDialog(
+                            title: const Text('Unpublish from all apps?'),
+                            content: Text(
+                              'None of the selected products will appear in BigK, Kincore, or other apps until channels are set again.',
+                            ),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Go back')),
+                              ElevatedButton(
+                                onPressed: () => Navigator.pop(ctx, true),
+                                style: ElevatedButton.styleFrom(backgroundColor: MerchantColors.error),
+                                child: const Text('Unpublish all'),
+                              ),
+                            ],
+                          ),
+                        )
+                      : true;
+                  if (confirmEmpty != true) return;
+
+                  setState(() => _isBulkChannelsUpdating = true);
+                  try {
+                    await _api.bulkSetProductChannels(
+                      productIds: _selectedProductIds.toList(),
+                      channelKeys: selected.toList(),
+                      mode: 'set',
+                    );
+                    if (dialogContext.mounted) Navigator.pop(dialogContext);
+                    if (mounted) {
+                      final labels = selected.isEmpty
+                          ? 'no channels (hidden everywhere)'
+                          : selected.map(_channelLabel).join(', ');
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Updated ${_selectedProductIds.length} products → $labels'),
+                          backgroundColor: MerchantColors.success,
+                        ),
+                      );
+                      setState(() {
+                        _selectionMode = false;
+                        _selectedProductIds.clear();
+                      });
+                      _loadProducts();
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Failed to update channels: $e'),
+                          backgroundColor: MerchantColors.error,
+                        ),
+                      );
+                    }
+                  } finally {
+                    if (mounted) setState(() => _isBulkChannelsUpdating = false);
+                  }
+                },
+                child: const Text('Apply'),
               ),
             ],
           );
@@ -2107,6 +2473,80 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
+
+    final headerTitle = Text(
+      _selectionMode 
+          ? '${_selectedProductIds.length} selected'
+          : context.tr('products'),
+      style: TextStyle(
+        fontSize: 24,
+        fontWeight: FontWeight.bold,
+        color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+      ),
+    );
+
+    final actionsWrapList = [
+      if (_selectionMode) ...[
+        if (_selectedProductIds.isNotEmpty && _channels.isNotEmpty)
+          OutlinedButton.icon(
+            onPressed: _isBulkChannelsUpdating ? null : () => _showBulkChannelsDialog(),
+            icon: _isBulkChannelsUpdating
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.storefront_outlined, size: 18),
+            label: Text(_isBulkChannelsUpdating ? 'Updating...' : 'Set Channels'),
+          ),
+        if (_selectedProductIds.isNotEmpty && (_shopifyConnected || _wixConnected))
+          ElevatedButton.icon(
+            onPressed: _isExportingBulk ? null : () => _showBulkExportDialog(),
+            icon: _isExportingBulk 
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Icon(Icons.cloud_upload, size: 18),
+            label: Text(_isExportingBulk ? 'Exporting...' : 'Export Selected'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: MerchantColors.primaryTeal,
+            ),
+          ),
+        TextButton.icon(
+          onPressed: () {
+            setState(() {
+              if (_selectedProductIds.length == _products.length) {
+                _selectedProductIds.clear();
+              } else {
+                _selectedProductIds = _products.map((p) => p['id'] as int).toSet();
+              }
+            });
+          },
+          icon: Icon(
+            _selectedProductIds.length == _products.length 
+                ? Icons.deselect 
+                : Icons.select_all,
+            size: 18,
+          ),
+          label: Text(_selectedProductIds.length == _products.length ? 'Deselect All' : 'Select All'),
+        ),
+        OutlinedButton(
+          onPressed: () => setState(() {
+            _selectionMode = false;
+            _selectedProductIds.clear();
+          }),
+          child: const Text('Cancel'),
+        ),
+      ] else ...[
+        // Toggle selection mode button
+        if (_products.isNotEmpty)
+          OutlinedButton.icon(
+            onPressed: () => setState(() => _selectionMode = true),
+            icon: const Icon(Icons.checklist, size: 18),
+            label: Text((_shopifyConnected || _wixConnected) ? 'Bulk actions' : 'Select'),
+          ),
+        ElevatedButton.icon(
+          onPressed: _storeSetupComplete ? () => _showProductDialog() : _showStoreSetupRequiredDialog,
+          icon: const Icon(Icons.add),
+          label: Text(context.tr('add_product')),
+        ),
+      ],
+    ];
 
     return Padding(
       padding: const EdgeInsets.all(24),
@@ -2114,79 +2554,33 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _selectionMode 
-                      ? '${_selectedProductIds.length} selected'
-                      : context.tr('products'),
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
-                  ),
-                ),
-              ),
-              // Selection mode controls
-              if (_selectionMode) ...[
-                if (_selectedProductIds.isNotEmpty && (_shopifyConnected || _wixConnected))
-                  ElevatedButton.icon(
-                    onPressed: _isExportingBulk ? null : () => _showBulkExportDialog(),
-                    icon: _isExportingBulk 
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.cloud_upload, size: 18),
-                    label: Text(_isExportingBulk ? 'Exporting...' : 'Export Selected'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: MerchantColors.primaryTeal,
+          isMobile
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    headerTitle,
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: actionsWrapList,
                     ),
-                  ),
-                const SizedBox(width: 8),
-                TextButton.icon(
-                  onPressed: () {
-                    setState(() {
-                      if (_selectedProductIds.length == _products.length) {
-                        _selectedProductIds.clear();
-                      } else {
-                        _selectedProductIds = _products.map((p) => p['id'] as int).toSet();
-                      }
-                    });
-                  },
-                  icon: Icon(
-                    _selectedProductIds.length == _products.length 
-                        ? Icons.deselect 
-                        : Icons.select_all,
-                    size: 18,
-                  ),
-                  label: Text(_selectedProductIds.length == _products.length ? 'Deselect All' : 'Select All'),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  onPressed: () => setState(() {
-                    _selectionMode = false;
-                    _selectedProductIds.clear();
-                  }),
-                  child: const Text('Cancel'),
-                ),
-              ] else ...[
-                // Toggle selection mode button
-                if (_products.isNotEmpty && (_shopifyConnected || _wixConnected))
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: OutlinedButton.icon(
-                      onPressed: () => setState(() => _selectionMode = true),
-                      icon: const Icon(Icons.checklist, size: 18),
-                      label: const Text('Bulk Export'),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: headerTitle),
+                    Row(
+                      children: actionsWrapList.map((widget) {
+                        return Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: widget,
+                        );
+                      }).toList(),
                     ),
-                  ),
-                ElevatedButton.icon(
-                  onPressed: _storeSetupComplete ? () => _showProductDialog() : _showStoreSetupRequiredDialog,
-                  icon: const Icon(Icons.add),
-                  label: Text(context.tr('add_product')),
+                  ],
                 ),
-              ],
-            ],
-          ),
           const SizedBox(height: 24),
 
           // Filters
@@ -2253,16 +2647,18 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                             ),
                           )
                         : GridView.builder(
-                            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                            padding: const EdgeInsets.only(bottom: 80),
+                            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                               maxCrossAxisExtent: 320,
-                              childAspectRatio: 0.85,
+                              childAspectRatio: isMobile ? 0.68 : 0.85,
                               crossAxisSpacing: 16,
                               mainAxisSpacing: 16,
                             ),
                             itemCount: _products.length,
                             itemBuilder: (context, index) {
                               final product = _products[index];
-                              final productId = product['id'] as int;
+                              final rawId = product['id'];
+                              final productId = rawId is int ? rawId : int.parse(rawId.toString());
                               final syncStatus = _syncStatus[productId] ?? {};
                               
                               return ProductCard(

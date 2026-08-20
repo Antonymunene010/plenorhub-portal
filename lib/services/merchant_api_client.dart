@@ -267,13 +267,19 @@ class MerchantApiClient {
     try {
       final decoded = jsonDecode(response.body);
       if (decoded is Map<String, dynamic>) {
+        final errorField = decoded['error'];
+        final errorStr = (errorField is String) ? errorField : null;
         return decoded['message'] as String? ??
+            errorStr ??
             decoded['error_description'] as String? ??
             'Request failed: ${response.statusCode}';
       }
       if (decoded is Map) {
         final mapped = Map<String, dynamic>.from(decoded);
+        final errorField = mapped['error'];
+        final errorStr = (errorField is String) ? errorField : null;
         return mapped['message'] as String? ??
+            errorStr ??
             mapped['error_description'] as String? ??
             'Request failed: ${response.statusCode}';
       }
