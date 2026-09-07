@@ -163,7 +163,9 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                             )
                             .toList(),
                         child: Container(
-                          padding: const EdgeInsets.all(8),
+                          height: 38,
+                          width: 38,
+                          alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade100,
                             borderRadius: BorderRadius.circular(8),
@@ -205,7 +207,9 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                           ),
                         ],
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          height: 38,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade100,
                             borderRadius: BorderRadius.circular(8),
