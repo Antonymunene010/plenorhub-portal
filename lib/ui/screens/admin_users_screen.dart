@@ -54,6 +54,142 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     }
   }
 
+  void _showAddUserDialog() {
+    final nameController = TextEditingController();
+    final emailController = TextEditingController();
+    final passwordController = TextEditingController();
+    String selectedRole = 'plenorhub_admin';
+    bool isSaving = false;
+    bool obscurePassword = true;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.person_add_outlined, color: MerchantColors.primaryTeal),
+              SizedBox(width: 8),
+              Text('Add Platform Administrator'),
+            ],
+          ),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Full Name',
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Email Address',
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: selectedRole,
+                  decoration: const InputDecoration(
+                    labelText: 'Admin Role',
+                    prefixIcon: Icon(Icons.admin_panel_settings_outlined),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
+                    DropdownMenuItem(value: 'plenorhub_admin', child: Text('PlenorHub Admin')),
+                    DropdownMenuItem(value: 'merchant_admin', child: Text('Merchant Admin')),
+                    DropdownMenuItem(value: 'finance_admin', child: Text('Finance Admin')),
+                    DropdownMenuItem(value: 'auditor', child: Text('Auditor')),
+                    DropdownMenuItem(value: 'product_owner', child: Text('Product Owner')),
+                  ],
+                  onChanged: (val) {
+                    if (val != null) setDialogState(() => selectedRole = val);
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: passwordController,
+                  obscureText: obscurePassword,
+                  decoration: InputDecoration(
+                    labelText: 'Initial Password',
+                    prefixIcon: const Icon(Icons.lock_outline),
+                    suffixIcon: IconButton(
+                      icon: Icon(obscurePassword ? Icons.visibility_off : Icons.visibility),
+                      onPressed: () => setDialogState(() => obscurePassword = !obscurePassword),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      final name = nameController.text.trim();
+                      final email = emailController.text.trim();
+                      final password = passwordController.text.trim();
+
+                      if (name.isEmpty || email.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Name and email are required'), backgroundColor: MerchantColors.error),
+                        );
+                        return;
+                      }
+                      if (password.length < 8) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Password must be at least 8 characters'), backgroundColor: MerchantColors.error),
+                        );
+                        return;
+                      }
+
+                      setDialogState(() => isSaving = true);
+                      try {
+                        await _api.createPlatformUser({
+                          'display_name': name,
+                          'email': email,
+                          'role': selectedRole,
+                          'password': password,
+                        });
+                        if (mounted) {
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Admin user created successfully'), backgroundColor: MerchantColors.success),
+                          );
+                        }
+                        _loadUsers();
+                      } catch (e) {
+                        setDialogState(() => isSaving = false);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Failed to create admin: $e'), backgroundColor: MerchantColors.error),
+                          );
+                        }
+                      }
+                    },
+              child: isSaving
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Text('Add Administrator'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _showEditUserDialog(Map<String, dynamic> user) {
     final nameController = TextEditingController(text: user['display_name'] ?? '');
     final emailController = TextEditingController(text: user['email'] ?? '');
@@ -85,7 +221,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: status,
+                initialValue: status,
                 decoration: const InputDecoration(
                   labelText: 'Status',
                   prefixIcon: Icon(Icons.toggle_on_outlined),
@@ -159,7 +295,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               Text('User: ${user['display_name'] ?? user['email'] ?? user['id']}'),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                value: selectedRole,
+                initialValue: selectedRole,
                 decoration: const InputDecoration(
                   labelText: 'Role',
                   prefixIcon: Icon(Icons.admin_panel_settings),
@@ -311,7 +447,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Platform Users',
+                      'Admin Users',
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
@@ -319,12 +455,21 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                       ),
                     ),
                     const Text(
-                      'Manage user accounts, assign admin permissions, and override passwords.',
+                      'Manage platform administrators, assign roles, and override passwords.',
                       style: TextStyle(fontSize: 13, color: Colors.grey),
                     ),
                   ],
                 ),
               ),
+              FilledButton.icon(
+                onPressed: _showAddUserDialog,
+                icon: const Icon(Icons.person_add_outlined, size: 18),
+                label: const Text('Add Admin'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: MerchantColors.primaryTeal,
+                ),
+              ),
+              const SizedBox(width: 8),
               IconButton(
                 onPressed: _loadUsers,
                 icon: const Icon(Icons.refresh),

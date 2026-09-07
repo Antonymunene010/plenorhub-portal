@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
+import '../config/app_mode.dart';
 
 /// Merchant authentication session (using same auth as admin but for merchants)
 class MerchantSession {
@@ -205,6 +206,12 @@ class MerchantAuthService {
     _isRefreshing = true;
     try {
       debugPrint('[MerchantAuth] Refreshing access token...');
+      final isAdmin = AppModeConfig.isAdmin ||
+          _currentSession?.role == 'plenorhub_admin' ||
+          _currentSession?.role == 'super_admin' ||
+          _currentSession?.role == 'admin';
+      final clientId = isAdmin ? ApiConfig.adminKccClientId : ApiConfig.merchantKccClientId;
+
       final response = await http.post(
         Uri.parse('${ApiConfig.kccIdBaseUrl}/kccid/v1/token'),
         headers: {
@@ -214,7 +221,7 @@ class MerchantAuthService {
         body: jsonEncode({
           'grant_type': 'refresh_token',
           'refresh_token': refreshToken,
-          'client_id': ApiConfig.merchantKccClientId,
+          'client_id': clientId,
         }),
       ).timeout(const Duration(seconds: 30));
 

@@ -769,10 +769,12 @@ class AdminApi {
   Future<List<Map<String, dynamic>>> fetchPlatformUsers({
     String? search,
     String? status,
+    bool isAdmin = true,
   }) async {
     final queryParams = <String, String>{
       if (search != null && search.isNotEmpty) 'search': search,
       if (status != null && status != 'all') 'status': status,
+      if (isAdmin) 'is_admin': 'true',
     };
 
     final uri = Uri.parse('$_baseUrl/admin/users')
@@ -784,6 +786,19 @@ class AdminApi {
       return _extractListData(data);
     }
     throw Exception('Failed to load users: ${response.statusCode}');
+  }
+
+  Future<Map<String, dynamic>> createPlatformUser(Map<String, dynamic> data) async {
+    final response = await http.post(
+      Uri.parse('$_baseUrl/admin/users'),
+      headers: _headers,
+      body: jsonEncode(data),
+    );
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final body = jsonDecode(response.body);
+      return _extractMapData(body);
+    }
+    throw Exception(_extractResponseError(response, 'Failed to create user'));
   }
 
   Future<void> updatePlatformUser(String id, Map<String, dynamic> data) async {
