@@ -267,12 +267,13 @@ class _MerchantShellState extends State<MerchantShell> {
           labelKey: 'disputes',
           pageIndex: 18,
         ),
-        _NavItem(
-          icon: Icons.people_outlined,
-          selectedIcon: Icons.people,
-          labelKey: 'users',
-          pageIndex: 19,
-        ),
+        if (session?.canManageAdmins ?? false)
+          _NavItem(
+            icon: Icons.manage_accounts_outlined,
+            selectedIcon: Icons.manage_accounts,
+            labelKey: 'admin_users',
+            pageIndex: 19,
+          ),
         _NavItem(
           icon: Icons.settings_outlined,
           selectedIcon: Icons.settings,
@@ -395,6 +396,11 @@ class _MerchantShellState extends State<MerchantShell> {
       case 18:
         return const AdminDisputesScreen();
       case 19:
+        if (!(_authService.currentSession?.canManageAdmins ?? false)) {
+          return const Center(
+            child: Text('Access Denied: You do not have permission to manage admin users.'),
+          );
+        }
         return const AdminUsersScreen();
       default:
         return const SizedBox.shrink();

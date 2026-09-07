@@ -836,6 +836,26 @@ class AdminApi {
       throw Exception('Failed to assign user role: ${response.statusCode}');
     }
   }
+
+  Future<void> revokePlatformUser(String id) async {
+    final response = await http.post(
+      Uri.parse('$_baseUrl/admin/users/$id/revoke'),
+      headers: _headers,
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Failed to revoke user access: ${response.statusCode}');
+    }
+  }
+
+  Future<void> deletePlatformUser(String id) async {
+    final response = await http.delete(
+      Uri.parse('$_baseUrl/admin/users/$id'),
+      headers: _headers,
+    );
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      throw Exception('Failed to delete user: ${response.statusCode}');
+    }
+  }
 }
 
 class _AuthCheckClient extends raw_http.BaseClient {

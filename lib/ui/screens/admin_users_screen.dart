@@ -57,6 +57,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   void _showAddUserDialog() {
     final nameController = TextEditingController();
     final emailController = TextEditingController();
+    final phoneController = TextEditingController();
     final passwordController = TextEditingController();
     String selectedRole = 'plenorhub_admin';
     bool isSaving = false;
@@ -82,7 +83,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 TextField(
                   controller: nameController,
                   decoration: const InputDecoration(
-                    labelText: 'Full Name',
+                    labelText: 'Full Name *',
                     prefixIcon: Icon(Icons.person_outline),
                   ),
                 ),
@@ -91,21 +92,32 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   controller: emailController,
                   keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(
-                    labelText: 'Email Address',
+                    labelText: 'Email Address *',
                     prefixIcon: Icon(Icons.email_outlined),
                   ),
                 ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: selectedRole,
+                TextField(
+                  controller: phoneController,
+                  keyboardType: TextInputType.phone,
                   decoration: const InputDecoration(
-                    labelText: 'Admin Role',
+                    labelText: 'Phone Number (Optional)',
+                    prefixIcon: Icon(Icons.phone),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: selectedRole,
+                  decoration: const InputDecoration(
+                    labelText: 'Admin Role *',
                     prefixIcon: Icon(Icons.admin_panel_settings_outlined),
                   ),
                   items: const [
                     DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
+                    DropdownMenuItem(value: 'platform_owner', child: Text('Platform Owner')),
+                    DropdownMenuItem(value: 'platform_admin', child: Text('Platform Admin')),
                     DropdownMenuItem(value: 'plenorhub_admin', child: Text('PlenorHub Admin')),
-                    DropdownMenuItem(value: 'merchant_admin', child: Text('Merchant Admin')),
+                    DropdownMenuItem(value: 'operations_manager', child: Text('Operations Manager')),
                     DropdownMenuItem(value: 'finance_admin', child: Text('Finance Admin')),
                     DropdownMenuItem(value: 'auditor', child: Text('Auditor')),
                     DropdownMenuItem(value: 'product_owner', child: Text('Product Owner')),
@@ -119,7 +131,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   controller: passwordController,
                   obscureText: obscurePassword,
                   decoration: InputDecoration(
-                    labelText: 'Initial Password',
+                    labelText: 'Initial Password *',
                     prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
                       icon: Icon(obscurePassword ? Icons.visibility_off : Icons.visibility),
@@ -163,11 +175,12 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                           'email': email,
                           'role': selectedRole,
                           'password': password,
+                          if (phoneController.text.trim().isNotEmpty) 'phone': phoneController.text.trim(),
                         });
                         if (mounted) {
                           Navigator.pop(ctx);
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Admin user created successfully'), backgroundColor: MerchantColors.success),
+                            const SnackBar(content: Text('Platform administrator created'), backgroundColor: MerchantColors.success),
                           );
                         }
                         _loadUsers();
@@ -175,14 +188,15 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                         setDialogState(() => isSaving = false);
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Failed to create admin: $e'), backgroundColor: MerchantColors.error),
+                            SnackBar(content: Text('Failed to create: $e'), backgroundColor: MerchantColors.error),
                           );
                         }
                       }
                     },
+              style: FilledButton.styleFrom(backgroundColor: MerchantColors.primaryTeal),
               child: isSaving
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Text('Add Administrator'),
+                  : const Text('Create Admin'),
             ),
           ],
         ),
@@ -280,14 +294,25 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   }
 
   void _showAssignRoleDialog(Map<String, dynamic> user) {
-    String selectedRole = user['role'] ?? 'plenorhub_admin';
+    const validRoles = [
+      'super_admin',
+      'platform_owner',
+      'platform_admin',
+      'plenorhub_admin',
+      'operations_manager',
+      'finance_admin',
+      'product_owner',
+      'auditor',
+    ];
+    final currentRole = user['role']?.toString().toLowerCase() ?? 'plenorhub_admin';
+    String selectedRole = validRoles.contains(currentRole) ? currentRole : 'plenorhub_admin';
     bool isSaving = false;
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Assign User Role'),
+          title: const Text('Change Admin Role'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -298,15 +323,17 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 initialValue: selectedRole,
                 decoration: const InputDecoration(
                   labelText: 'Role',
-                  prefixIcon: Icon(Icons.admin_panel_settings),
+                  prefixIcon: Icon(Icons.manage_accounts_outlined),
                 ),
                 items: const [
-                  DropdownMenuItem(value: 'product_owner', child: Text('Product Owner')),
+                  DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
+                  DropdownMenuItem(value: 'platform_owner', child: Text('Platform Owner')),
+                  DropdownMenuItem(value: 'platform_admin', child: Text('Platform Admin')),
                   DropdownMenuItem(value: 'plenorhub_admin', child: Text('PlenorHub Admin')),
-                  DropdownMenuItem(value: 'merchant_admin', child: Text('Merchant Admin')),
+                  DropdownMenuItem(value: 'operations_manager', child: Text('Operations Manager')),
                   DropdownMenuItem(value: 'finance_admin', child: Text('Finance Admin')),
+                  DropdownMenuItem(value: 'product_owner', child: Text('Product Owner')),
                   DropdownMenuItem(value: 'auditor', child: Text('Auditor')),
-                  DropdownMenuItem(value: 'user', child: Text('Standard Customer')),
                 ],
                 onChanged: (val) {
                   if (val != null) setDialogState(() => selectedRole = val);
@@ -332,7 +359,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                         if (mounted) {
                           Navigator.pop(ctx);
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('User role updated successfully'), backgroundColor: MerchantColors.success),
+                            const SnackBar(content: Text('Admin role updated successfully'), backgroundColor: MerchantColors.success),
                           );
                         }
                         _loadUsers();
@@ -353,6 +380,100 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _confirmRevokeUser(Map<String, dynamic> user) async {
+    final displayName = user['display_name'] ?? user['email'] ?? 'this admin';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Revoke Access'),
+        content: Text('Are you sure you want to revoke admin access for $displayName? They will no longer be able to log in to PlenorHub Portal.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.orange),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Revoke Access'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      try {
+        final userId = (user['kcc_user_id'] ?? user['id']).toString();
+        await _api.revokePlatformUser(userId);
+        _loadUsers();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Admin access revoked successfully.'),
+              backgroundColor: MerchantColors.success,
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to revoke access: $e'),
+              backgroundColor: MerchantColors.error,
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  Future<void> _confirmDeleteUser(Map<String, dynamic> user) async {
+    final displayName = user['display_name'] ?? user['email'] ?? 'this admin';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Admin User'),
+        content: Text('Are you sure you want to delete $displayName? This action cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: MerchantColors.error),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      try {
+        final userId = (user['kcc_user_id'] ?? user['id']).toString();
+        await _api.deletePlatformUser(userId);
+        _loadUsers();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Admin user deleted successfully.'),
+              backgroundColor: MerchantColors.success,
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to delete user: $e'),
+              backgroundColor: MerchantColors.error,
+            ),
+          );
+        }
+      }
+    }
   }
 
   void _showResetPasswordDialog(Map<String, dynamic> user) {
@@ -463,7 +584,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               ),
               FilledButton.icon(
                 onPressed: _showAddUserDialog,
-                icon: const Icon(Icons.person_add_outlined, size: 18),
+                icon: const Icon(Icons.add, size: 18),
                 label: const Text('Add Admin'),
                 style: FilledButton.styleFrom(
                   backgroundColor: MerchantColors.primaryTeal,
@@ -607,21 +728,74 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
-                                      IconButton(
-                                        icon: const Icon(Icons.edit_outlined, size: 20),
-                                        onPressed: () => _showEditUserDialog(user),
-                                        tooltip: 'Edit User',
-                                      ),
-                                      IconButton(
-                                        icon: const Icon(Icons.admin_panel_settings_outlined, size: 20, color: MerchantColors.primaryTeal),
-                                        onPressed: () => _showAssignRoleDialog(user),
-                                        tooltip: 'Assign Role',
-                                      ),
-                                      IconButton(
-                                        icon: const Icon(Icons.lock_reset, size: 20, color: Colors.amber),
-                                        onPressed: () => _showResetPasswordDialog(user),
-                                        tooltip: 'Reset Password',
+                                      const SizedBox(width: 4),
+                                      PopupMenuButton<String>(
+                                        icon: const Icon(Icons.more_vert, size: 20),
+                                        itemBuilder: (context) => [
+                                          const PopupMenuItem(
+                                            value: 'role',
+                                            child: Row(
+                                              children: [
+                                                Icon(Icons.manage_accounts_outlined, size: 18, color: MerchantColors.primaryTeal),
+                                                SizedBox(width: 8),
+                                                Text('Change Admin Role'),
+                                              ],
+                                            ),
+                                          ),
+                                          const PopupMenuItem(
+                                            value: 'password',
+                                            child: Row(
+                                              children: [
+                                                Icon(Icons.lock_reset, size: 18, color: Colors.amber),
+                                                SizedBox(width: 8),
+                                                Text('Reset Password'),
+                                              ],
+                                            ),
+                                          ),
+                                          const PopupMenuItem(
+                                            value: 'edit',
+                                            child: Row(
+                                              children: [
+                                                Icon(Icons.edit_outlined, size: 18),
+                                                SizedBox(width: 8),
+                                                Text('Edit Details'),
+                                              ],
+                                            ),
+                                          ),
+                                          const PopupMenuItem(
+                                            value: 'revoke',
+                                            child: Row(
+                                              children: [
+                                                Icon(Icons.block_outlined, size: 18, color: Colors.orange),
+                                                SizedBox(width: 8),
+                                                Text('Revoke Access', style: TextStyle(color: Colors.orange)),
+                                              ],
+                                            ),
+                                          ),
+                                          const PopupMenuItem(
+                                            value: 'delete',
+                                            child: Row(
+                                              children: [
+                                                Icon(Icons.delete_outline, size: 18, color: MerchantColors.error),
+                                                SizedBox(width: 8),
+                                                Text('Delete', style: TextStyle(color: MerchantColors.error)),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                        onSelected: (value) {
+                                          if (value == 'role') {
+                                            _showAssignRoleDialog(user);
+                                          } else if (value == 'password') {
+                                            _showResetPasswordDialog(user);
+                                          } else if (value == 'edit') {
+                                            _showEditUserDialog(user);
+                                          } else if (value == 'revoke') {
+                                            _confirmRevokeUser(user);
+                                          } else if (value == 'delete') {
+                                            _confirmDeleteUser(user);
+                                          }
+                                        },
                                       ),
                                     ],
                                   ),

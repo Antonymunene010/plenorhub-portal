@@ -44,7 +44,24 @@ class MerchantSession {
   bool get isSuperAdmin => role == 'super_admin';
   
   /// Check if this is any kind of platform-level admin (not merchant specific)
-  bool get isPlatformAdmin => isPlenorHubAdmin || isSuperAdmin;
+  bool get isPlatformAdmin =>
+      isPlenorHubAdmin ||
+      isSuperAdmin ||
+      role == 'platform_owner' ||
+      role == 'platform_admin' ||
+      role == 'operations_manager' ||
+      role == 'finance_admin' ||
+      role == 'auditor' ||
+      role == 'product_owner';
+
+  /// Whether user has permission to view and manage platform admin users
+  bool get canManageAdmins {
+    final r = role.toLowerCase();
+    return r == 'super_admin' ||
+        r == 'platform_owner' ||
+        r == 'platform_admin' ||
+        r == 'plenorhub_admin';
+  }
 
   /// Whether this identity is shared across multiple KCC ID apps
   bool get isSharedIdentity => passwordWarning?['is_shared_identity'] == true;
