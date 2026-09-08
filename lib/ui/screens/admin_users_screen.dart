@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../services/admin_api.dart';
 import '../../theme/merchant_theme.dart';
+import '../widgets/roles_matrix_dialog.dart';
 
 class AdminUsersScreen extends StatefulWidget {
   const AdminUsersScreen({super.key});
@@ -72,7 +73,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
             children: [
               Icon(Icons.add_circle_outline, color: MerchantColors.primaryTeal),
               SizedBox(width: 8),
-              Text('+ Add Platform Administrator'),
+              Text('Add Platform Administrator'),
             ],
           ),
           content: SizedBox(
@@ -116,7 +117,6 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   items: const [
                     DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
                     DropdownMenuItem(value: 'platform_owner', child: Text('Platform Owner')),
-                    DropdownMenuItem(value: 'platform_admin', child: Text('Platform Admin')),
                     DropdownMenuItem(value: 'plenorhub_admin', child: Text('PlenorHub Admin')),
                     DropdownMenuItem(value: 'operations_manager', child: Text('Operations Manager')),
                     DropdownMenuItem(value: 'finance_admin', child: Text('Finance Admin')),
@@ -298,7 +298,6 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     const validRoles = [
       'super_admin',
       'platform_owner',
-      'platform_admin',
       'plenorhub_admin',
       'operations_manager',
       'finance_admin',
@@ -329,7 +328,6 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 items: const [
                   DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
                   DropdownMenuItem(value: 'platform_owner', child: Text('Platform Owner')),
-                  DropdownMenuItem(value: 'platform_admin', child: Text('Platform Admin')),
                   DropdownMenuItem(value: 'plenorhub_admin', child: Text('PlenorHub Admin')),
                   DropdownMenuItem(value: 'operations_manager', child: Text('Operations Manager')),
                   DropdownMenuItem(value: 'finance_admin', child: Text('Finance Admin')),
@@ -562,42 +560,88 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Admin Users',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isNarrow = constraints.maxWidth < 650;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Admin Users',
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                              ),
+                            ),
+                            const Text(
+                              'Manage platform administrators, assign roles, and override passwords.',
+                              style: TextStyle(fontSize: 13, color: Colors.grey),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const Text(
-                      'Manage platform administrators, assign roles, and override passwords.',
-                      style: TextStyle(fontSize: 13, color: Colors.grey),
+                      if (!isNarrow) ...[
+                        OutlinedButton.icon(
+                          onPressed: () => RolesMatrixDialog.show(context),
+                          icon: const Icon(Icons.shield_outlined, size: 18),
+                          label: const Text('Roles & Permissions'),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton.icon(
+                          onPressed: _showAddUserDialog,
+                          icon: const Icon(Icons.add, size: 18),
+                          label: const Text('Add Admin'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: MerchantColors.primaryTeal,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          onPressed: _loadUsers,
+                          icon: const Icon(Icons.refresh),
+                          tooltip: 'Refresh',
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (isNarrow) ...[
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () => RolesMatrixDialog.show(context),
+                          icon: const Icon(Icons.shield_outlined, size: 18),
+                          label: const Text('Roles & Permissions'),
+                        ),
+                        FilledButton.icon(
+                          onPressed: _showAddUserDialog,
+                          icon: const Icon(Icons.add, size: 18),
+                          label: const Text('Add Admin'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: MerchantColors.primaryTeal,
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: _loadUsers,
+                          icon: const Icon(Icons.refresh),
+                          tooltip: 'Refresh',
+                        ),
+                      ],
                     ),
                   ],
-                ),
-              ),
-              FilledButton.icon(
-                onPressed: _showAddUserDialog,
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('+ Add Admin'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: MerchantColors.primaryTeal,
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton(
-                onPressed: _loadUsers,
-                icon: const Icon(Icons.refresh),
-                tooltip: 'Refresh',
-              ),
-            ],
+                ],
+              );
+            },
           ),
           const SizedBox(height: 20),
 
@@ -921,14 +965,26 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
             child: Icon(icon, color: color, size: 20),
           ),
           const SizedBox(width: 14),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-              const SizedBox(height: 4),
-              Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  value,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
           ),
         ],
       ),

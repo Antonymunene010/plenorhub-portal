@@ -856,6 +856,40 @@ class AdminApi {
       throw Exception('Failed to delete user: ${response.statusCode}');
     }
   }
+
+  // ========== Roles & Permissions Matrix ==========
+  Future<Map<String, dynamic>> fetchRolesMatrix() async {
+    final response = await http.get(
+      Uri.parse('$_baseUrl/admin/roles/matrix'),
+      headers: _headers,
+    );
+    if (response.statusCode == 200) {
+      final body = jsonDecode(response.body);
+      return body is Map<String, dynamic> ? body : <String, dynamic>{};
+    }
+    throw Exception('Failed to load role matrix: ${response.statusCode}');
+  }
+
+  Future<void> updateRolePermissions(String role, List<String> permissions) async {
+    final response = await http.put(
+      Uri.parse('$_baseUrl/admin/roles/$role/permissions'),
+      headers: _headers,
+      body: jsonEncode({'permissions': permissions}),
+    );
+    if (response.statusCode != 200) {
+      throw Exception(_extractResponseError(response, 'Failed to update role permissions'));
+    }
+  }
+
+  Future<void> resetRolePermissions(String role) async {
+    final response = await http.post(
+      Uri.parse('$_baseUrl/admin/roles/$role/reset'),
+      headers: _headers,
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Failed to reset role permissions: ${response.statusCode}');
+    }
+  }
 }
 
 class _AuthCheckClient extends raw_http.BaseClient {
