@@ -56,7 +56,7 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
 
       // Validate that the returned role matches the selected login mode
       final role = session.role;
-      final isAdminRole = role == 'plenorhub_admin' || role == 'super_admin' || role == 'admin' || role == 'merchant_admin';
+      final isAdminRole = session.isPlatformAdmin || role == 'admin' || role == 'merchant_admin';
 
       if (AppModeConfig.isAdmin || _isAdminLogin || isAdminRole) {
         widget.onLoginSuccess();
