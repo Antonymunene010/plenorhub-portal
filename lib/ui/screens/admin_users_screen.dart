@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/admin_api.dart';
+import '../../services/merchant_auth_service.dart';
 import '../../theme/merchant_theme.dart';
 import '../widgets/roles_matrix_dialog.dart';
 
@@ -550,6 +551,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final canManageAdmins = MerchantAuthService().currentSession?.canManageAdmins ?? false;
 
     final totalUsers = _users.length;
     final activeUsers = _users.where((u) => u['status'] == 'active').length;
@@ -593,15 +595,17 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                           icon: const Icon(Icons.shield_outlined, size: 18),
                           label: const Text('Roles & Permissions'),
                         ),
-                        const SizedBox(width: 8),
-                        FilledButton.icon(
-                          onPressed: _showAddUserDialog,
-                          icon: const Icon(Icons.add, size: 18),
-                          label: const Text('Add Admin'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: MerchantColors.primaryTeal,
+                        if (canManageAdmins) ...[
+                          const SizedBox(width: 8),
+                          FilledButton.icon(
+                            onPressed: _showAddUserDialog,
+                            icon: const Icon(Icons.add, size: 18),
+                            label: const Text('Add Admin'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: MerchantColors.primaryTeal,
+                            ),
                           ),
-                        ),
+                        ],
                         const SizedBox(width: 8),
                         IconButton(
                           onPressed: _loadUsers,
@@ -623,14 +627,15 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                           icon: const Icon(Icons.shield_outlined, size: 18),
                           label: const Text('Roles & Permissions'),
                         ),
-                        FilledButton.icon(
-                          onPressed: _showAddUserDialog,
-                          icon: const Icon(Icons.add, size: 18),
-                          label: const Text('Add Admin'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: MerchantColors.primaryTeal,
+                        if (canManageAdmins)
+                          FilledButton.icon(
+                            onPressed: _showAddUserDialog,
+                            icon: const Icon(Icons.add, size: 18),
+                            label: const Text('Add Admin'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: MerchantColors.primaryTeal,
+                            ),
                           ),
-                        ),
                         IconButton(
                           onPressed: _loadUsers,
                           icon: const Icon(Icons.refresh),
@@ -795,74 +800,75 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                                               ],
                                             ),
                                           ),
-                                          PopupMenuButton<String>(
-                                            icon: const Icon(Icons.more_vert, size: 20),
-                                            itemBuilder: (context) => [
-                                              const PopupMenuItem(
-                                                value: 'role',
-                                                child: Row(
-                                                  children: [
-                                                    Icon(Icons.admin_panel_settings_outlined, size: 18, color: MerchantColors.primaryTeal),
-                                                    SizedBox(width: 8),
-                                                    Text('Change Admin Role'),
-                                                  ],
+                                          if (canManageAdmins)
+                                            PopupMenuButton<String>(
+                                              icon: const Icon(Icons.more_vert, size: 20),
+                                              itemBuilder: (context) => [
+                                                const PopupMenuItem(
+                                                  value: 'role',
+                                                  child: Row(
+                                                    children: [
+                                                      Icon(Icons.admin_panel_settings_outlined, size: 18, color: MerchantColors.primaryTeal),
+                                                      SizedBox(width: 8),
+                                                      Text('Change Admin Role'),
+                                                    ],
+                                                  ),
                                                 ),
-                                              ),
-                                              const PopupMenuItem(
-                                                value: 'password',
-                                                child: Row(
-                                                  children: [
-                                                    Icon(Icons.lock_reset, size: 18, color: Colors.amber),
-                                                    SizedBox(width: 8),
-                                                    Text('Reset Password'),
-                                                  ],
+                                                const PopupMenuItem(
+                                                  value: 'password',
+                                                  child: Row(
+                                                    children: [
+                                                      Icon(Icons.lock_reset, size: 18, color: Colors.amber),
+                                                      SizedBox(width: 8),
+                                                      Text('Reset Password'),
+                                                    ],
+                                                  ),
                                                 ),
-                                              ),
-                                              const PopupMenuItem(
-                                                value: 'edit',
-                                                child: Row(
-                                                  children: [
-                                                    Icon(Icons.edit_outlined, size: 18),
-                                                    SizedBox(width: 8),
-                                                    Text('Edit Details'),
-                                                  ],
+                                                const PopupMenuItem(
+                                                  value: 'edit',
+                                                  child: Row(
+                                                    children: [
+                                                      Icon(Icons.edit_outlined, size: 18),
+                                                      SizedBox(width: 8),
+                                                      Text('Edit Details'),
+                                                    ],
+                                                  ),
                                                 ),
-                                              ),
-                                              const PopupMenuItem(
-                                                value: 'revoke',
-                                                child: Row(
-                                                  children: [
-                                                    Icon(Icons.block_outlined, size: 18, color: Colors.orange),
-                                                    SizedBox(width: 8),
-                                                    Text('Revoke Access', style: TextStyle(color: Colors.orange)),
-                                                  ],
+                                                const PopupMenuItem(
+                                                  value: 'revoke',
+                                                  child: Row(
+                                                    children: [
+                                                      Icon(Icons.block_outlined, size: 18, color: Colors.orange),
+                                                      SizedBox(width: 8),
+                                                      Text('Revoke Access', style: TextStyle(color: Colors.orange)),
+                                                    ],
+                                                  ),
                                                 ),
-                                              ),
-                                              const PopupMenuItem(
-                                                value: 'delete',
-                                                child: Row(
-                                                  children: [
-                                                    Icon(Icons.delete_outline, size: 18, color: MerchantColors.error),
-                                                    SizedBox(width: 8),
-                                                    Text('Delete', style: TextStyle(color: MerchantColors.error)),
-                                                  ],
+                                                const PopupMenuItem(
+                                                  value: 'delete',
+                                                  child: Row(
+                                                    children: [
+                                                      Icon(Icons.delete_outline, size: 18, color: MerchantColors.error),
+                                                      SizedBox(width: 8),
+                                                      Text('Delete', style: TextStyle(color: MerchantColors.error)),
+                                                    ],
+                                                  ),
                                                 ),
-                                              ),
-                                            ],
-                                            onSelected: (value) {
-                                              if (value == 'role') {
-                                                _showAssignRoleDialog(user);
-                                              } else if (value == 'password') {
-                                                _showResetPasswordDialog(user);
-                                              } else if (value == 'edit') {
-                                                _showEditUserDialog(user);
-                                              } else if (value == 'revoke') {
-                                                _confirmRevokeUser(user);
-                                              } else if (value == 'delete') {
-                                                _confirmDeleteUser(user);
-                                              }
-                                            },
-                                          ),
+                                              ],
+                                              onSelected: (value) {
+                                                if (value == 'role') {
+                                                  _showAssignRoleDialog(user);
+                                                } else if (value == 'password') {
+                                                  _showResetPasswordDialog(user);
+                                                } else if (value == 'edit') {
+                                                  _showEditUserDialog(user);
+                                                } else if (value == 'revoke') {
+                                                  _confirmRevokeUser(user);
+                                                } else if (value == 'delete') {
+                                                  _confirmDeleteUser(user);
+                                                }
+                                              },
+                                            ),
                                         ],
                                       ),
                                       const SizedBox(height: 10),

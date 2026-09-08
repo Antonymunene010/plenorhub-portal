@@ -212,75 +212,106 @@ class _MerchantShellState extends State<MerchantShell> {
     
     // Admin build — show platform-wide management nav
     if (AppModeConfig.isAdmin) {
-      return <_NavItem>[
+      final items = <_NavItem>[
         _NavItem(
           icon: Icons.dashboard_outlined,
           selectedIcon: Icons.dashboard,
           labelKey: 'dashboard',
           pageIndex: 0,
         ),
-        _NavItem(
+      ];
+
+      if (session?.canViewMerchants ?? false) {
+        items.add(_NavItem(
           icon: Icons.store_outlined,
           selectedIcon: Icons.store,
           labelKey: 'merchants',
           pageIndex: 10,
-        ),
-        _NavItem(
+        ));
+      }
+
+      if (session?.canManageApplications ?? false) {
+        items.add(_NavItem(
           icon: Icons.pending_actions_outlined,
           selectedIcon: Icons.pending_actions,
           labelKey: 'applications',
           pageIndex: 11,
-        ),
-        _NavItem(
+        ));
+      }
+
+      if (session?.canManageCategories ?? false) {
+        items.add(_NavItem(
           icon: Icons.category_outlined,
           selectedIcon: Icons.category,
           labelKey: 'categories',
           pageIndex: 14,
-        ),
-        _NavItem(
+        ));
+      }
+
+      if (session?.canViewProducts ?? false) {
+        items.add(_NavItem(
           icon: Icons.inventory_2_outlined,
           selectedIcon: Icons.inventory_2,
           labelKey: 'products',
           pageIndex: 12,
-        ),
-        _NavItem(
+        ));
+      }
+
+      if (session?.canViewOrders ?? false) {
+        items.add(_NavItem(
           icon: Icons.shopping_bag_outlined,
           selectedIcon: Icons.shopping_bag,
           labelKey: 'orders',
           pageIndex: 13,
-        ),
-        _NavItem(
+        ));
+      }
+
+      if (session?.canViewShipments ?? false) {
+        items.add(_NavItem(
           icon: Icons.local_shipping_outlined,
           selectedIcon: Icons.local_shipping,
           labelKey: 'shipments',
           pageIndex: 15,
-        ),
-        _NavItem(
+        ));
+      }
+
+      if ((session?.canApprovePayouts ?? false) || (session?.canViewFinanceAnalytics ?? false)) {
+        items.add(_NavItem(
           icon: Icons.payments_outlined,
           selectedIcon: Icons.payments,
           labelKey: 'payouts',
           pageIndex: 17,
-        ),
-        _NavItem(
+        ));
+      }
+
+      if (session?.canResolveDisputes ?? false) {
+        items.add(_NavItem(
           icon: Icons.gavel_outlined,
           selectedIcon: Icons.gavel,
           labelKey: 'disputes',
           pageIndex: 18,
-        ),
-        if (session?.canManageAdmins ?? false)
-          _NavItem(
-            icon: Icons.admin_panel_settings_outlined,
-            selectedIcon: Icons.admin_panel_settings,
-            labelKey: 'admin_users',
-            pageIndex: 19,
-          ),
-        _NavItem(
+        ));
+      }
+
+      if ((session?.canViewAdmins ?? false) || (session?.canManageAdmins ?? false)) {
+        items.add(_NavItem(
+          icon: Icons.admin_panel_settings_outlined,
+          selectedIcon: Icons.admin_panel_settings,
+          labelKey: 'admin_users',
+          pageIndex: 19,
+        ));
+      }
+
+      if (session?.canManageSettings ?? false) {
+        items.add(_NavItem(
           icon: Icons.settings_outlined,
           selectedIcon: Icons.settings,
           labelKey: 'settings',
           pageIndex: 16,
-        ),
-      ];
+        ));
+      }
+
+      return items;
     }
     
     // Regular merchant navigation
@@ -919,7 +950,7 @@ class _MerchantShellState extends State<MerchantShell> {
                                       destinations.isNotEmpty
                                           ? _resolveLabel(
                                               context,
-                                              destinations[_selectedIndex].labelKey,
+                                              destinations[(_selectedIndex >= 0 && _selectedIndex < destinations.length) ? _selectedIndex : 0].labelKey,
                                             )
                                           : 'PlenorHub',
                                       style: TextStyle(
@@ -940,7 +971,9 @@ class _MerchantShellState extends State<MerchantShell> {
                         ),
                       _buildStoreSetupBanner(isDark),
                       Expanded(
-                        child: _buildPage(destinations[_selectedIndex].pageIndex),
+                        child: _buildPage(destinations.isNotEmpty
+                            ? destinations[(_selectedIndex >= 0 && _selectedIndex < destinations.length) ? _selectedIndex : 0].pageIndex
+                            : 0),
                       ),
                     ],
                   ),
@@ -1003,7 +1036,8 @@ class _MerchantShellState extends State<MerchantShell> {
   }
 
   Widget _buildNavItem(int index, bool isDark, List<_NavItem> destinations) {
-    final isSelected = _selectedIndex == index;
+    final activeIndex = (destinations.isNotEmpty && _selectedIndex >= 0 && _selectedIndex < destinations.length) ? _selectedIndex : 0;
+    final isSelected = activeIndex == index;
     final item = destinations[index];
     
     return Padding(
@@ -1058,7 +1092,8 @@ class _MerchantShellState extends State<MerchantShell> {
   }
 
   Widget _buildCompactNavItem(int index, bool isDark, List<_NavItem> destinations) {
-    final isSelected = _selectedIndex == index;
+    final activeIndex = (destinations.isNotEmpty && _selectedIndex >= 0 && _selectedIndex < destinations.length) ? _selectedIndex : 0;
+    final isSelected = activeIndex == index;
     final item = destinations[index];
     
     return Padding(

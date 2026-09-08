@@ -41,27 +41,43 @@ class MerchantSession {
   bool get isMerchantAdmin => role == 'merchant_admin';
   bool get isMerchantStaff => role == 'merchant_staff';
   bool get isPlenorHubAdmin => role == 'plenorhub_admin';
-  bool get isSuperAdmin => role == 'super_admin';
+  bool get isSuperAdmin {
+    final r = role.toLowerCase().trim();
+    return r == 'super_admin' || r == 'platform_owner';
+  }
   
   /// Check if this is any kind of platform-level admin (not merchant specific)
   bool get isPlatformAdmin =>
       isPlenorHubAdmin ||
       isSuperAdmin ||
-      role == 'platform_owner' ||
       role == 'platform_admin' ||
       role == 'operations_manager' ||
       role == 'finance_admin' ||
       role == 'auditor' ||
       role == 'product_owner';
 
-  /// Whether user has permission to view and manage platform admin users
-  bool get canManageAdmins {
-    final r = role.toLowerCase();
-    return r == 'super_admin' ||
-        r == 'platform_owner' ||
-        r == 'platform_admin' ||
-        r == 'plenorhub_admin';
-  }
+  /// Whether user has permission to manage platform admin users
+  bool get canManageAdmins => hasPermission('admins:manage');
+
+  /// Whether user has permission to view platform admin users
+  bool get canViewAdmins => hasPermission('admins:view');
+
+  /// Granular permission getters
+  bool get canViewMerchants => hasPermission('merchants:view');
+  bool get canEditMerchants => hasPermission('merchants:edit');
+  bool get canChangeMerchantStatus => hasPermission('merchants:status');
+  bool get canManageApplications => hasPermission('applications:manage');
+  bool get canManageCategories => hasPermission('categories:manage');
+  bool get canViewProducts => hasPermission('products:view');
+  bool get canModerateProducts => hasPermission('products:moderate');
+  bool get canViewOrders => hasPermission('orders:view');
+  bool get canInterveneOrders => hasPermission('orders:intervene');
+  bool get canViewShipments => hasPermission('shipments:view');
+  bool get canApprovePayouts => hasPermission('payouts:approve');
+  bool get canViewFinanceAnalytics => hasPermission('finance:analytics');
+  bool get canResolveDisputes => hasPermission('disputes:resolve');
+  bool get canCustomizeRoles => hasPermission('roles:customize');
+  bool get canManageSettings => hasPermission('settings:manage');
 
   /// Whether this identity is shared across multiple KCC ID apps
   bool get isSharedIdentity => passwordWarning?['is_shared_identity'] == true;
@@ -78,10 +94,10 @@ class MerchantSession {
   
   /// Get primary merchant ID
   int? get merchantId => merchantIds.isNotEmpty ? merchantIds.first : null;
-  
+
   /// Check if user has a specific permission
   bool hasPermission(String permission) {
-    if (isMerchantAdmin || isPlatformAdmin) return true;
+    if (isSuperAdmin) return true;
     return permissions.contains(permission);
   }
 

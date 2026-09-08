@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:universal_html/html.dart' as html;
 
 import '../../services/admin_api.dart';
+import '../../services/merchant_auth_service.dart';
 import '../../theme/merchant_theme.dart';
 
 class AdminDisputesScreen extends StatefulWidget {
@@ -477,7 +478,8 @@ class _AdminDisputesScreenState extends State<AdminDisputesScreen> {
     final evidenceUrls = dispute['evidence_urls'] as List? ?? [];
     final messages = dispute['messages'] as List? ?? [];
 
-    final canArbitrate = status == 'escalated';
+    final canArbitrate = status == 'escalated' &&
+        (MerchantAuthService().currentSession?.canResolveDisputes ?? false);
 
     return Container(
       padding: const EdgeInsets.all(16),
