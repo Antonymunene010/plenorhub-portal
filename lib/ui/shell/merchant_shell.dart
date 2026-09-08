@@ -269,8 +269,8 @@ class _MerchantShellState extends State<MerchantShell> {
         ),
         if (session?.canManageAdmins ?? false)
           _NavItem(
-            icon: Icons.manage_accounts_outlined,
-            selectedIcon: Icons.manage_accounts,
+            icon: Icons.admin_panel_settings_outlined,
+            selectedIcon: Icons.admin_panel_settings,
             labelKey: 'admin_users',
             pageIndex: 19,
           ),
@@ -917,7 +917,8 @@ class _MerchantShellState extends State<MerchantShell> {
                                   Expanded(
                                     child: Text(
                                       destinations.isNotEmpty
-                                          ? context.tr(
+                                          ? _resolveLabel(
+                                              context,
                                               destinations[_selectedIndex].labelKey,
                                             )
                                           : 'PlenorHub',
@@ -1029,7 +1030,7 @@ class _MerchantShellState extends State<MerchantShell> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    context.tr(item.labelKey),
+                    _resolveLabel(context, item.labelKey),
                     style: TextStyle(
                       color: isSelected
                           ? MerchantColors.primaryTeal
@@ -1047,6 +1048,15 @@ class _MerchantShellState extends State<MerchantShell> {
     );
   }
 
+  String _resolveLabel(BuildContext context, String key) {
+    final text = context.tr(key);
+    if (text == key || text.isEmpty) {
+      if (key == 'admin_users') return 'Admin Users';
+      return key;
+    }
+    return text;
+  }
+
   Widget _buildCompactNavItem(int index, bool isDark, List<_NavItem> destinations) {
     final isSelected = _selectedIndex == index;
     final item = destinations[index];
@@ -1061,7 +1071,7 @@ class _MerchantShellState extends State<MerchantShell> {
               ? MerchantColors.primaryTeal
               : (isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary),
         ),
-        tooltip: context.tr(item.labelKey),
+        tooltip: _resolveLabel(context, item.labelKey),
       ),
     );
   }

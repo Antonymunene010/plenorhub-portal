@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../services/admin_api.dart';
 import '../../theme/merchant_theme.dart';
@@ -69,9 +70,9 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         builder: (ctx, setDialogState) => AlertDialog(
           title: const Row(
             children: [
-              Icon(Icons.person_add_outlined, color: MerchantColors.primaryTeal),
+              Icon(Icons.add_circle_outline, color: MerchantColors.primaryTeal),
               SizedBox(width: 8),
-              Text('Add Platform Administrator'),
+              Text('+ Add Platform Administrator'),
             ],
           ),
           content: SizedBox(
@@ -107,7 +108,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  value: selectedRole,
+                  initialValue: selectedRole,
                   decoration: const InputDecoration(
                     labelText: 'Admin Role *',
                     prefixIcon: Icon(Icons.admin_panel_settings_outlined),
@@ -585,7 +586,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               FilledButton.icon(
                 onPressed: _showAddUserDialog,
                 icon: const Icon(Icons.add, size: 18),
-                label: const Text('Add Admin'),
+                label: const Text('+ Add Admin'),
                 style: FilledButton.styleFrom(
                   backgroundColor: MerchantColors.primaryTeal,
                 ),
@@ -601,20 +602,35 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
           const SizedBox(height: 20),
 
           // Stats Overview
-          Row(
-            children: [
-              Expanded(
-                child: _buildStatCard('Total Users', totalUsers.toString(), Icons.people, Colors.blue, isDark),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _buildStatCard('Active Users', activeUsers.toString(), Icons.check_circle, Colors.green, isDark),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _buildStatCard('Suspended/Frozen', suspendedUsers.toString(), Icons.block, Colors.orange, isDark),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth < 650) {
+                return Column(
+                  children: [
+                    _buildStatCard('Total Users', totalUsers.toString(), Icons.people, Colors.blue, isDark),
+                    const SizedBox(height: 10),
+                    _buildStatCard('Active Users', activeUsers.toString(), Icons.check_circle, Colors.green, isDark),
+                    const SizedBox(height: 10),
+                    _buildStatCard('Suspended/Frozen', suspendedUsers.toString(), Icons.block, Colors.orange, isDark),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(
+                    child: _buildStatCard('Total Users', totalUsers.toString(), Icons.people, Colors.blue, isDark),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _buildStatCard('Active Users', activeUsers.toString(), Icons.check_circle, Colors.green, isDark),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _buildStatCard('Suspended/Frozen', suspendedUsers.toString(), Icons.block, Colors.orange, isDark),
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 20),
 
@@ -681,121 +697,198 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                               final displayName = user['display_name'] ?? 'No Name';
                               final email = user['email'] ?? user['phone'] ?? 'No Email';
                               final status = user['status'] ?? 'active';
+                              final userId = (user['kcc_user_id'] ?? user['id'] ?? '').toString();
 
                               return Card(
-                                margin: const EdgeInsets.only(bottom: 8),
-                                child: ListTile(
-                                  leading: CircleAvatar(
-                                    backgroundColor: MerchantColors.primaryTeal.withOpacity(0.15),
-                                    child: Text(
-                                      displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U',
-                                      style: const TextStyle(color: MerchantColors.primaryTeal, fontWeight: FontWeight.bold),
-                                    ),
-                                  ),
-                                  title: Text(displayName, style: const TextStyle(fontWeight: FontWeight.bold)),
-                                  subtitle: Text('$email • ID: ${user['kcc_user_id'] ?? user['id']}'),
-                                  trailing: Row(
-                                    mainAxisSize: MainAxisSize.min,
+                                margin: const EdgeInsets.only(bottom: 12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  side: BorderSide(color: isDark ? Colors.white12 : Colors.black12),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                        decoration: BoxDecoration(
-                                          color: MerchantColors.primaryTeal.withOpacity(0.15),
-                                          borderRadius: BorderRadius.circular(12),
-                                        ),
-                                        child: Text(
-                                          (user['role'] ?? 'USER').toString().toUpperCase().replaceAll('_', ' '),
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.bold,
-                                            color: MerchantColors.primaryTeal,
+                                      Row(
+                                        crossAxisAlignment: CrossAxisAlignment.center,
+                                        children: [
+                                          CircleAvatar(
+                                            radius: 20,
+                                            backgroundColor: MerchantColors.primaryTeal.withValues(alpha: 0.15),
+                                            child: Text(
+                                              displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U',
+                                              style: const TextStyle(
+                                                color: MerchantColors.primaryTeal,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
                                           ),
-                                        ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  displayName,
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 15,
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  email,
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          PopupMenuButton<String>(
+                                            icon: const Icon(Icons.more_vert, size: 20),
+                                            itemBuilder: (context) => [
+                                              const PopupMenuItem(
+                                                value: 'role',
+                                                child: Row(
+                                                  children: [
+                                                    Icon(Icons.admin_panel_settings_outlined, size: 18, color: MerchantColors.primaryTeal),
+                                                    SizedBox(width: 8),
+                                                    Text('Change Admin Role'),
+                                                  ],
+                                                ),
+                                              ),
+                                              const PopupMenuItem(
+                                                value: 'password',
+                                                child: Row(
+                                                  children: [
+                                                    Icon(Icons.lock_reset, size: 18, color: Colors.amber),
+                                                    SizedBox(width: 8),
+                                                    Text('Reset Password'),
+                                                  ],
+                                                ),
+                                              ),
+                                              const PopupMenuItem(
+                                                value: 'edit',
+                                                child: Row(
+                                                  children: [
+                                                    Icon(Icons.edit_outlined, size: 18),
+                                                    SizedBox(width: 8),
+                                                    Text('Edit Details'),
+                                                  ],
+                                                ),
+                                              ),
+                                              const PopupMenuItem(
+                                                value: 'revoke',
+                                                child: Row(
+                                                  children: [
+                                                    Icon(Icons.block_outlined, size: 18, color: Colors.orange),
+                                                    SizedBox(width: 8),
+                                                    Text('Revoke Access', style: TextStyle(color: Colors.orange)),
+                                                  ],
+                                                ),
+                                              ),
+                                              const PopupMenuItem(
+                                                value: 'delete',
+                                                child: Row(
+                                                  children: [
+                                                    Icon(Icons.delete_outline, size: 18, color: MerchantColors.error),
+                                                    SizedBox(width: 8),
+                                                    Text('Delete', style: TextStyle(color: MerchantColors.error)),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                            onSelected: (value) {
+                                              if (value == 'role') {
+                                                _showAssignRoleDialog(user);
+                                              } else if (value == 'password') {
+                                                _showResetPasswordDialog(user);
+                                              } else if (value == 'edit') {
+                                                _showEditUserDialog(user);
+                                              } else if (value == 'revoke') {
+                                                _confirmRevokeUser(user);
+                                              } else if (value == 'delete') {
+                                                _confirmDeleteUser(user);
+                                              }
+                                            },
+                                          ),
+                                        ],
                                       ),
-                                      const SizedBox(width: 6),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                        decoration: BoxDecoration(
-                                          color: (status == 'active' ? Colors.green : Colors.orange).withOpacity(0.15),
-                                          borderRadius: BorderRadius.circular(12),
-                                        ),
-                                        child: Text(
-                                          status.toUpperCase(),
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.bold,
-                                            color: status == 'active' ? Colors.green : Colors.orange,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      PopupMenuButton<String>(
-                                        icon: const Icon(Icons.more_vert, size: 20),
-                                        itemBuilder: (context) => [
-                                          const PopupMenuItem(
-                                            value: 'role',
-                                            child: Row(
-                                              children: [
-                                                Icon(Icons.manage_accounts_outlined, size: 18, color: MerchantColors.primaryTeal),
-                                                SizedBox(width: 8),
-                                                Text('Change Admin Role'),
-                                              ],
+                                      const SizedBox(height: 10),
+                                      const Divider(height: 1),
+                                      const SizedBox(height: 10),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 6,
+                                        crossAxisAlignment: WrapCrossAlignment.center,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                            decoration: BoxDecoration(
+                                              color: MerchantColors.primaryTeal.withValues(alpha: 0.15),
+                                              borderRadius: BorderRadius.circular(12),
+                                            ),
+                                            child: Text(
+                                              (user['role'] ?? 'USER').toString().toUpperCase().replaceAll('_', ' '),
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.bold,
+                                                color: MerchantColors.primaryTeal,
+                                              ),
                                             ),
                                           ),
-                                          const PopupMenuItem(
-                                            value: 'password',
-                                            child: Row(
-                                              children: [
-                                                Icon(Icons.lock_reset, size: 18, color: Colors.amber),
-                                                SizedBox(width: 8),
-                                                Text('Reset Password'),
-                                              ],
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                            decoration: BoxDecoration(
+                                              color: (status == 'active' ? Colors.green : Colors.orange).withValues(alpha: 0.15),
+                                              borderRadius: BorderRadius.circular(12),
+                                            ),
+                                            child: Text(
+                                              status.toUpperCase(),
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.bold,
+                                                color: status == 'active' ? Colors.green : Colors.orange,
+                                              ),
                                             ),
                                           ),
-                                          const PopupMenuItem(
-                                            value: 'edit',
-                                            child: Row(
-                                              children: [
-                                                Icon(Icons.edit_outlined, size: 18),
-                                                SizedBox(width: 8),
-                                                Text('Edit Details'),
-                                              ],
-                                            ),
-                                          ),
-                                          const PopupMenuItem(
-                                            value: 'revoke',
-                                            child: Row(
-                                              children: [
-                                                Icon(Icons.block_outlined, size: 18, color: Colors.orange),
-                                                SizedBox(width: 8),
-                                                Text('Revoke Access', style: TextStyle(color: Colors.orange)),
-                                              ],
-                                            ),
-                                          ),
-                                          const PopupMenuItem(
-                                            value: 'delete',
-                                            child: Row(
-                                              children: [
-                                                Icon(Icons.delete_outline, size: 18, color: MerchantColors.error),
-                                                SizedBox(width: 8),
-                                                Text('Delete', style: TextStyle(color: MerchantColors.error)),
-                                              ],
+                                          InkWell(
+                                            onTap: () {
+                                              if (userId.isNotEmpty) {
+                                                Clipboard.setData(ClipboardData(text: userId));
+                                                ScaffoldMessenger.of(context).showSnackBar(
+                                                  const SnackBar(content: Text('User ID copied to clipboard'), duration: Duration(seconds: 1)),
+                                                );
+                                              }
+                                            },
+                                            borderRadius: BorderRadius.circular(8),
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                              decoration: BoxDecoration(
+                                                color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
+                                                borderRadius: BorderRadius.circular(8),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Text(
+                                                    'ID: ${userId.length > 12 ? "${userId.substring(0, 12)}..." : userId}',
+                                                    style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  const Icon(Icons.copy, size: 12),
+                                                ],
+                                              ),
                                             ),
                                           ),
                                         ],
-                                        onSelected: (value) {
-                                          if (value == 'role') {
-                                            _showAssignRoleDialog(user);
-                                          } else if (value == 'password') {
-                                            _showResetPasswordDialog(user);
-                                          } else if (value == 'edit') {
-                                            _showEditUserDialog(user);
-                                          } else if (value == 'revoke') {
-                                            _confirmRevokeUser(user);
-                                          } else if (value == 'delete') {
-                                            _confirmDeleteUser(user);
-                                          }
-                                        },
                                       ),
                                     ],
                                   ),
@@ -813,7 +906,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.04) : Colors.white,
+        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
       ),
@@ -822,7 +915,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
+              color: color.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(icon, color: color, size: 20),
