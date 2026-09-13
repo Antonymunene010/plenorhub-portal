@@ -60,18 +60,10 @@ class MerchantApiClient {
       'Authorization': 'Bearer ${_authService.currentSession!.token}',
   };
 
-  Future<void> _ensureValidToken() async {
-    final session = _authService.currentSession;
-    if (session != null && session.isExpired) {
-      await _authService.refreshSession();
-    }
-  }
-
   Future<Map<String, dynamic>> getJson(
     String path, {
     Map<String, String>? queryParams,
   }) async {
-    await _ensureValidToken();
     final uri = Uri.parse(
       '${ApiConfig.baseUrl}$path',
     ).replace(queryParameters: queryParams);
@@ -91,7 +83,6 @@ class MerchantApiClient {
     Map<String, dynamic>? body,
     Duration timeout = const Duration(seconds: 30),
   }) async {
-    await _ensureValidToken();
     final uri = Uri.parse('${ApiConfig.baseUrl}$path');
     final encoded = body != null ? jsonEncode(body) : null;
     final response = await http
@@ -108,7 +99,6 @@ class MerchantApiClient {
     String path, {
     Map<String, dynamic>? body,
   }) async {
-    await _ensureValidToken();
     final uri = Uri.parse('${ApiConfig.baseUrl}$path');
     final encoded = body != null ? jsonEncode(body) : null;
     final response = await http
@@ -123,7 +113,6 @@ class MerchantApiClient {
   }
 
   Future<Map<String, dynamic>> deleteJson(String path) async {
-    await _ensureValidToken();
     final uri = Uri.parse('${ApiConfig.baseUrl}$path');
     final response = await http
         .delete(uri, headers: jsonHeaders)
@@ -143,7 +132,6 @@ class MerchantApiClient {
     List<MultipartBinary> files = const [],
     Duration timeout = const Duration(seconds: 60),
   }) async {
-    await _ensureValidToken();
     final token = _authService.currentSession?.token;
     if (token == null || token.isEmpty) {
       throw Exception('Not authenticated');
