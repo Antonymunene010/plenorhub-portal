@@ -2893,13 +2893,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     }
 
     int attempts = 0;
-    const maxAttempts = 80;
+    const maxAttempts = 60; // 60 seconds
 
     Future.doWhile(() async {
-      final delay = attempts < 20
-          ? const Duration(milliseconds: 500)
-          : const Duration(milliseconds: 1500);
-      await Future.delayed(delay);
+      await Future.delayed(const Duration(milliseconds: 1000));
       attempts++;
 
       // 1. Actively poll backend status
