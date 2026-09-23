@@ -65,6 +65,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     String selectedRole = 'plenorhub_admin';
     bool isSaving = false;
     bool obscurePassword = true;
+    final isSuper = MerchantAuthService().currentSession?.isSuperAdmin ?? false;
 
     showDialog(
       context: context,
@@ -115,14 +116,16 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                     labelText: 'Admin Role *',
                     prefixIcon: Icon(Icons.admin_panel_settings_outlined),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
-                    DropdownMenuItem(value: 'platform_owner', child: Text('Platform Owner')),
-                    DropdownMenuItem(value: 'plenorhub_admin', child: Text('PlenorHub Admin')),
-                    DropdownMenuItem(value: 'operations_manager', child: Text('Operations Manager')),
-                    DropdownMenuItem(value: 'finance_admin', child: Text('Finance Admin')),
-                    DropdownMenuItem(value: 'auditor', child: Text('Auditor')),
-                    DropdownMenuItem(value: 'product_owner', child: Text('Product Owner')),
+                  items: [
+                    if (isSuper) ...[
+                      const DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
+                      const DropdownMenuItem(value: 'platform_owner', child: Text('Platform Owner')),
+                    ],
+                    const DropdownMenuItem(value: 'plenorhub_admin', child: Text('PlenorHub Admin')),
+                    const DropdownMenuItem(value: 'operations_manager', child: Text('Operations Manager')),
+                    const DropdownMenuItem(value: 'finance_admin', child: Text('Finance Admin')),
+                    const DropdownMenuItem(value: 'auditor', child: Text('Auditor')),
+                    const DropdownMenuItem(value: 'product_owner', child: Text('Product Owner')),
                   ],
                   onChanged: (val) {
                     if (val != null) setDialogState(() => selectedRole = val);
@@ -308,6 +311,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     final currentRole = user['role']?.toString().toLowerCase() ?? 'plenorhub_admin';
     String selectedRole = validRoles.contains(currentRole) ? currentRole : 'plenorhub_admin';
     bool isSaving = false;
+    final isSuper = MerchantAuthService().currentSession?.isSuperAdmin ?? false;
 
     showDialog(
       context: context,
@@ -326,14 +330,16 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   labelText: 'Role',
                   prefixIcon: Icon(Icons.manage_accounts_outlined),
                 ),
-                items: const [
-                  DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
-                  DropdownMenuItem(value: 'platform_owner', child: Text('Platform Owner')),
-                  DropdownMenuItem(value: 'plenorhub_admin', child: Text('PlenorHub Admin')),
-                  DropdownMenuItem(value: 'operations_manager', child: Text('Operations Manager')),
-                  DropdownMenuItem(value: 'finance_admin', child: Text('Finance Admin')),
-                  DropdownMenuItem(value: 'product_owner', child: Text('Product Owner')),
-                  DropdownMenuItem(value: 'auditor', child: Text('Auditor')),
+                items: [
+                  if (isSuper) ...[
+                    const DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
+                    const DropdownMenuItem(value: 'platform_owner', child: Text('Platform Owner')),
+                  ],
+                  const DropdownMenuItem(value: 'plenorhub_admin', child: Text('PlenorHub Admin')),
+                  const DropdownMenuItem(value: 'operations_manager', child: Text('Operations Manager')),
+                  const DropdownMenuItem(value: 'finance_admin', child: Text('Finance Admin')),
+                  const DropdownMenuItem(value: 'product_owner', child: Text('Product Owner')),
+                  const DropdownMenuItem(value: 'auditor', child: Text('Auditor')),
                 ],
                 onChanged: (val) {
                   if (val != null) setDialogState(() => selectedRole = val);
