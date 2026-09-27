@@ -97,7 +97,7 @@ class MerchantSession {
 
   /// Check if user has a specific permission
   bool hasPermission(String permission) {
-    if (isSuperAdmin) return true;
+    if (isSuperAdmin || isMerchantAdmin) return true;
     return permissions.contains(permission);
   }
 

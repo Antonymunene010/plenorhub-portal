@@ -882,7 +882,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
   @override
   Widget build(BuildContext context) {
     final session = _authService.currentSession;
-    final hasPermission = session?.hasPermission('staff:manage') ?? false;
+    final hasPermission = (session?.isMerchantAdmin ?? false) || (session?.hasPermission('staff:manage') ?? false);
 
     if (!hasPermission) {
       return Scaffold(

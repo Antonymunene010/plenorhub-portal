@@ -112542,7 +112542,7 @@ if(s==null)return A.a([],t.s)
 s=J.cn(s,new A.aqF(),t.N).hq(0,new A.aqG())
 s=A.a3(s,s.$ti.i("z.E"))
 return s},
-j0(a){if(this.gI0())return!0
+j0(a){if(this.gI0()||this.f==="merchant_admin")return!0
 return J.jh(this.x,a)},
 m4(){var s=this
 return A.am(["token",s.a,"refreshToken",s.b,"idToken",s.c,"email",s.d,"name",s.e,"role",s.f,"expiresAt",s.r.aMl(),"merchantIds",s.w,"permissions",s.x,"logoUrl",s.y,"mustChangePassword",s.z,"passwordWarning",s.Q],t.N,t.z)}}
@@ -125550,15 +125550,17 @@ break
 case 5:return A.p(null,r)
 case 1:return A.o(p.at(-1),r)}})
 return A.q($async$yC,r)},
-J(a){var s,r,q=this,p=null,o="Staff Management",n=q.e.b,m=n==null?p:n.j0("staff:manage")
-if(m!==!0){m=A.CE(p,p,p,p,p,A.c(q.gcJ().a?"\u5458\u5de5\u7ba1\u7406":o,p,p,p,p,p,p,p))
-s=A.R(p,A.a9(B.qk,B.eU,p,48),B.j,p,p,new A.W(B.de,p,p,p,p,p,B.db),p,p,p,B.M,p,p,p)
+J(a){var s,r,q=this,p=null,o="Staff Management",n=q.e.b,m=n==null,l=m?p:n.f==="merchant_admin"
+if(l!==!0){m=m?p:n.j0("staff:manage")
+s=m===!0}else s=!0
+if(!s){m=A.CE(p,p,p,p,p,A.c(q.gcJ().a?"\u5458\u5de5\u7ba1\u7406":o,p,p,p,p,p,p,p))
+l=A.R(p,A.a9(B.qk,B.eU,p,48),B.j,p,p,new A.W(B.de,p,p,p,p,p,B.db),p,p,p,B.M,p,p,p)
 r=q.gcJ().a?"\u60a8\u6ca1\u6709\u6743\u9650\u7ba1\u7406\u5458\u5de5":"You don't have permission to manage staff"
-return A.h7(m,p,A.bJ(A.O(A.a([s,B.b6,A.c(r,p,p,p,p,A.v(p,p,B.b_,p,p,p,p,p,p,p,p,p,p,p,p,p,p,!0,p,p,p,p,p,p,p,p),p,p)],t.p),B.i,B.aq,B.e),p,p),p,p,p)}m=A.c(q.gcJ().a?"\u5458\u5de5\u7ba1\u7406":o,p,p,p,p,p,p,p)
-s=q.gcJ().a?"\u91cd\u8bd5":"Retry"
-m=A.CE(A.a([A.bV(p,p,p,B.c7,p,p,q.ga_b(),p,p,p,s)],t.p),p,p,p,p,m)
-s=A.c(q.gcJ().a?"\u6dfb\u52a0\u5458\u5de5":"Add Staff",p,p,p,p,p,p,p)
-return A.h7(m,p,q.azc(),p,new A.xO(B.a_L,q.gayh(),2,s,p),p)},
+return A.h7(m,p,A.bJ(A.O(A.a([l,B.b6,A.c(r,p,p,p,p,A.v(p,p,B.b_,p,p,p,p,p,p,p,p,p,p,p,p,p,p,!0,p,p,p,p,p,p,p,p),p,p)],t.p),B.i,B.aq,B.e),p,p),p,p,p)}m=A.c(q.gcJ().a?"\u5458\u5de5\u7ba1\u7406":o,p,p,p,p,p,p,p)
+l=q.gcJ().a?"\u91cd\u8bd5":"Retry"
+m=A.CE(A.a([A.bV(p,p,p,B.c7,p,p,q.ga_b(),p,p,p,l)],t.p),p,p,p,p,m)
+l=A.c(q.gcJ().a?"\u6dfb\u52a0\u5458\u5de5":"Add Staff",p,p,p,p,p,p,p)
+return A.h7(m,p,q.azc(),p,new A.xO(B.a_L,q.gayh(),2,l,p),p)},
 azc(){var s,r,q,p=this,o=null
 if(p.w)return B.bR
 s=p.x
@@ -126111,8 +126113,9 @@ if(s)n.push(new A.lK(B.ex,B.i9,"products",1))
 if(o){s=p?r:q.j0("orders:read")
 s=s===!0}else s=!0
 if(s){n.push(new A.lK(B.qu,B.e1,"orders",2))
-n.push(new A.lK(B.xd,B.qg,"disputes",5))}s=p?r:q.j0("staff:manage")
-if(s===!0)n.push(new A.lK(B.Zp,B.qn,"staff",3))
+n.push(new A.lK(B.xd,B.qg,"disputes",5))}if(o){s=p?r:q.j0("staff:manage")
+s=s===!0}else s=!0
+if(s)n.push(new A.lK(B.Zp,B.qn,"staff",3))
 if(o){p=p?r:q.j0("settings:read")
 p=p===!0}else p=!0
 if(p)n.push(new A.lK(B.Zr,B.x9,"settings",4))

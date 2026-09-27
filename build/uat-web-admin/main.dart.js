@@ -114525,7 +114525,7 @@ if(s==null)return A.a([],t.s)
 s=J.cs(s,new A.at2(),t.N).io(0,new A.at3())
 s=A.a1(s,s.$ti.i("z.E"))
 return s},
-fq(a){if(this.gI4())return!0
+fq(a){if(this.gI4()||this.f==="merchant_admin")return!0
 return J.k9(this.x,a)},
 m7(){var s=this
 return A.ak(["token",s.a,"refreshToken",s.b,"idToken",s.c,"email",s.d,"name",s.e,"role",s.f,"expiresAt",s.r.a9n(),"merchantIds",s.w,"permissions",s.x,"logoUrl",s.y,"mustChangePassword",s.z,"passwordWarning",s.Q],t.N,t.z)}}
@@ -126604,15 +126604,17 @@ break
 case 5:return A.q(null,r)
 case 1:return A.p(p.at(-1),r)}})
 return A.r($async$yK,r)},
-J(a){var s,r,q=this,p=null,o="Staff Management",n=q.e.b,m=n==null?p:n.fq("staff:manage")
-if(m!==!0){m=A.D1(p,p,p,p,p,A.d(q.gcK().a?"\u5458\u5de5\u7ba1\u7406":o,p,p,p,p,p,p,p))
-s=A.Y(p,A.af(B.qf,B.fz,p,48),B.j,p,p,new A.a_(B.fy,p,p,p,p,p,B.fr),p,p,p,p,B.N,p,p,p)
+J(a){var s,r,q=this,p=null,o="Staff Management",n=q.e.b,m=n==null,l=m?p:n.f==="merchant_admin"
+if(l!==!0){m=m?p:n.fq("staff:manage")
+s=m===!0}else s=!0
+if(!s){m=A.D1(p,p,p,p,p,A.d(q.gcK().a?"\u5458\u5de5\u7ba1\u7406":o,p,p,p,p,p,p,p))
+l=A.Y(p,A.af(B.qf,B.fz,p,48),B.j,p,p,new A.a_(B.fy,p,p,p,p,p,B.fr),p,p,p,p,B.N,p,p,p)
 r=q.gcK().a?"\u60a8\u6ca1\u6709\u6743\u9650\u7ba1\u7406\u5458\u5de5":"You don't have permission to manage staff"
-return A.hA(m,p,A.bL(A.U(A.a([s,B.by,A.d(r,p,p,p,p,A.B(p,p,B.bc,p,p,p,p,p,p,p,p,p,p,p,p,p,p,!0,p,p,p,p,p,p,p,p),p,p)],t.p),B.i,B.at,B.f),p,p),p,p,p)}m=A.d(q.gcK().a?"\u5458\u5de5\u7ba1\u7406":o,p,p,p,p,p,p,p)
-s=q.gcK().a?"\u91cd\u8bd5":"Retry"
-m=A.D1(A.a([A.bY(p,p,p,B.bT,p,p,q.ga_l(),p,p,p,s)],t.p),p,p,p,p,m)
-s=A.d(q.gcK().a?"\u6dfb\u52a0\u5458\u5de5":"Add Staff",p,p,p,p,p,p,p)
-return A.hA(m,p,q.azq(),p,new A.y8(B.a_N,q.gayv(),2,s,p),p)},
+return A.hA(m,p,A.bL(A.U(A.a([l,B.by,A.d(r,p,p,p,p,A.B(p,p,B.bc,p,p,p,p,p,p,p,p,p,p,p,p,p,p,!0,p,p,p,p,p,p,p,p),p,p)],t.p),B.i,B.at,B.f),p,p),p,p,p)}m=A.d(q.gcK().a?"\u5458\u5de5\u7ba1\u7406":o,p,p,p,p,p,p,p)
+l=q.gcK().a?"\u91cd\u8bd5":"Retry"
+m=A.D1(A.a([A.bY(p,p,p,B.bT,p,p,q.ga_l(),p,p,p,l)],t.p),p,p,p,p,m)
+l=A.d(q.gcK().a?"\u6dfb\u52a0\u5458\u5de5":"Add Staff",p,p,p,p,p,p,p)
+return A.hA(m,p,q.azq(),p,new A.y8(B.a_N,q.gayv(),2,l,p),p)},
 azq(){var s,r,q,p=this,o=null
 if(p.w)return B.bJ
 s=p.x

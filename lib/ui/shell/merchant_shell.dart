@@ -352,8 +352,8 @@ class _MerchantShellState extends State<MerchantShell> {
       ));
     }
     
-    // Staff - require staff:manage permission (only for admins)
-    if (session?.hasPermission('staff:manage') ?? false) {
+    // Staff - require staff:manage permission (or admin)
+    if (isAdmin || (session?.hasPermission('staff:manage') ?? false)) {
       items.add(_NavItem(
         icon: Icons.people_outlined,
         selectedIcon: Icons.people,
