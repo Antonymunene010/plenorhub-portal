@@ -122,6 +122,9 @@ class MerchantApi {
 
   Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> data) => _account.updateProfile(data);
 
+  Future<Map<String, dynamic>> updateUserProfile({String? name, String? email}) =>
+      _account.updateUserProfile(name: name, email: email);
+
   Future<void> changePassword({required String currentPassword, required String newPassword}) =>
       _account.changePassword(currentPassword: currentPassword, newPassword: newPassword);
 
@@ -225,10 +228,18 @@ class MerchantApi {
 
   Future<Map<String, dynamic>> updateStaff({
     required int staffId,
+    String? name,
+    String? email,
     String? role,
     List<String>? permissions,
   }) =>
-      _account.updateStaff(staffId: staffId, role: role, permissions: permissions);
+      _account.updateStaff(
+        staffId: staffId,
+        name: name,
+        email: email,
+        role: role,
+        permissions: permissions,
+      );
 
   Future<void> removeStaff(int staffId) => _account.removeStaff(staffId);
 

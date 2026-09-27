@@ -123,7 +123,7 @@ class _MerchantShellState extends State<MerchantShell> {
       final profile = await _api.fetchProfile();
       final profileName = profile['name'] as String?;
       if (profileName != null && profileName.trim().isNotEmpty) {
-        await _authService.updateSession(name: profileName.trim());
+        await _authService.updateSession(storeName: profileName.trim());
       }
       if (!mounted) return;
       setState(() {
@@ -659,9 +659,150 @@ class _MerchantShellState extends State<MerchantShell> {
     );
   }
 
+  void _showEditProfileDialog(BuildContext context) {
+    final session = MerchantAuthService().currentSession;
+    final nameController = TextEditingController(text: session?.name ?? '');
+    final emailController = TextEditingController(text: session?.email ?? '');
+    final formKey = GlobalKey<FormState>();
+    bool isSaving = false;
+    String? errorMessage;
+
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Row(
+            children: [
+              Icon(Icons.edit_outlined),
+              SizedBox(width: 8),
+              Text('Edit Personal Profile'),
+            ],
+          ),
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Update your account name and email address. This will update your login credentials.',
+                    style: TextStyle(fontSize: 13, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 16),
+                  if (errorMessage != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        errorMessage!,
+                        style: const TextStyle(color: Colors.red, fontSize: 13),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  TextFormField(
+                    controller: nameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Full Name',
+                      prefixIcon: Icon(Icons.person_outline),
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty) {
+                        return 'Name is required';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: emailController,
+                    decoration: const InputDecoration(
+                      labelText: 'Account Email',
+                      prefixIcon: Icon(Icons.email_outlined),
+                      border: OutlineInputBorder(),
+                    ),
+                    keyboardType: TextInputType.emailAddress,
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty) {
+                        return 'Email is required';
+                      }
+                      if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(val.trim())) {
+                        return 'Enter a valid email address';
+                      }
+                      return null;
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSaving ? null : () => Navigator.pop(dialogCtx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      if (!formKey.currentState!.validate()) return;
+                      setDialogState(() {
+                        isSaving = true;
+                        errorMessage = null;
+                      });
+                      try {
+                        final newName = nameController.text.trim();
+                        final newEmail = emailController.text.trim();
+                        await _api.updateUserProfile(
+                          name: newName,
+                          email: newEmail,
+                        );
+                        await _authService.updateSession(
+                          name: newName,
+                          email: newEmail,
+                        );
+                        if (!dialogCtx.mounted) return;
+                        Navigator.pop(dialogCtx);
+                        if (mounted) {
+                          setState(() {});
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Profile updated successfully'),
+                              backgroundColor: Colors.green,
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        setDialogState(() {
+                          isSaving = false;
+                          errorMessage = e.toString().replaceFirst('Exception: ', '');
+                        });
+                      }
+                    },
+              child: isSaving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Text('Save Changes'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _showProfileDialog(BuildContext context) {
     final session = MerchantAuthService().currentSession;
     final theme = Theme.of(context);
+    final isStaff = session?.isMerchantStaff == true;
 
     showDialog(
       context: context,
@@ -672,60 +813,115 @@ class _MerchantShellState extends State<MerchantShell> {
             CircleAvatar(
               radius: 20,
               backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.2),
-              child: Icon(Icons.person, color: theme.colorScheme.primary),
+              child: Icon(
+                isStaff ? Icons.badge_outlined : Icons.person,
+                color: theme.colorScheme.primary,
+              ),
             ),
             const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  session?.name ?? 'Admin Profile',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  session?.email ?? 'admin@plenorhub.com',
-                  style: const TextStyle(fontSize: 12, color: Colors.grey),
-                ),
-              ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    session?.name ?? 'Admin Profile',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    session?.email ?? 'admin@plenorhub.com',
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Divider(),
-            const SizedBox(height: 8),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.badge_outlined),
-              title: const Text('Role', style: TextStyle(fontSize: 12, color: Colors.grey)),
-              subtitle: Text(
-                session?.role ?? 'PlenorHub Admin',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!_isAdminMode) ...[
+                const SizedBox(height: 4),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.storefront_outlined, size: 16, color: Colors.grey),
+                          SizedBox(width: 6),
+                          Text(
+                            'STORE DETAILS',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.5, color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        session?.storeName ?? _profileName ?? 'Store',
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                      ),
+                      if (session?.storeEmail != null && session!.storeEmail!.isNotEmpty)
+                        Text(
+                          session.storeEmail!,
+                          style: const TextStyle(fontSize: 12, color: Colors.grey),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              const Divider(),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.badge_outlined),
+                title: const Text('Role', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                subtitle: Text(
+                  isStaff
+                      ? 'Merchant Staff'
+                      : (session?.role == 'merchant_admin' ? 'Merchant Admin' : (session?.role ?? 'PlenorHub Admin')),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
               ),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.email_outlined),
-              title: const Text('Account Email', style: TextStyle(fontSize: 12, color: Colors.grey)),
-              subtitle: Text(
-                session?.email ?? 'admin@plenorhub.com',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.email_outlined),
+                title: const Text('Account Email', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                subtitle: Text(
+                  session?.email ?? 'admin@plenorhub.com',
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                ),
               ),
-            ),
-            const ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.security),
-              title: Text('Status', style: TextStyle(fontSize: 12, color: Colors.grey)),
-              subtitle: Text(
-                'Active & Verified',
-                style: TextStyle(fontSize: 14, color: Colors.green, fontWeight: FontWeight.w600),
+              const ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.security),
+                title: Text('Status', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                subtitle: Text(
+                  'Active & Verified',
+                  style: TextStyle(fontSize: 14, color: Colors.green, fontWeight: FontWeight.w600),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         actions: [
+          if (!_isAdminMode)
+            TextButton.icon(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _showEditProfileDialog(context);
+              },
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: const Text('Edit Profile'),
+            ),
           TextButton.icon(
             onPressed: () {
               Navigator.pop(ctx);
@@ -1116,11 +1312,11 @@ class _MerchantShellState extends State<MerchantShell> {
     SettingsService settings,
     MerchantSession? session,
   ) {
-    final name = _profileName?.isNotEmpty == true
-        ? _profileName!
-        : (session?.name ?? 'Admin');
-    final email = session?.email ?? 'admin@plenorhub.com';
-    final initial = name.isNotEmpty ? name[0].toUpperCase() : 'A';
+    final storeTitle = _isAdminMode
+        ? (session?.name ?? 'Admin')
+        : (session?.storeName ?? _profileName ?? session?.name ?? 'Store');
+    final userEmail = session?.email ?? (_isAdminMode ? 'admin@plenorhub.com' : '');
+    final initial = storeTitle.isNotEmpty ? storeTitle[0].toUpperCase() : 'S';
     final textColor = isDark ? MerchantColors.darkTextPrimary : MerchantColors.lightTextPrimary;
     final secondaryColor = isDark ? MerchantColors.darkTextSecondary : MerchantColors.lightTextSecondary;
 
@@ -1158,7 +1354,7 @@ class _MerchantShellState extends State<MerchantShell> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            name,
+                            storeTitle,
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
@@ -1168,7 +1364,7 @@ class _MerchantShellState extends State<MerchantShell> {
                             overflow: TextOverflow.ellipsis,
                           ),
                           Text(
-                            email,
+                            userEmail,
                             style: TextStyle(
                               fontSize: 11,
                               color: secondaryColor,

@@ -1065,10 +1065,30 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
 
   // ============== ACCOUNT TAB ==============
   Widget _buildAccountTab(bool isDark) {
+    final session = _authService.currentSession;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         children: [
+          _buildCard(
+            isDark: isDark,
+            title: 'Personal Account',
+            icon: Icons.person_outline,
+            child: Column(
+              children: [
+                _buildSettingsTile(
+                  icon: Icons.badge_outlined,
+                  iconColor: MerchantColors.primaryTeal,
+                  title: session?.name ?? 'Account User',
+                  subtitle: session?.email ?? '',
+                  isDark: isDark,
+                  trailing: const Icon(Icons.edit_outlined, size: 20),
+                  onTap: _showEditPersonalProfileDialog,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
           _buildCard(
             isDark: isDark,
             title: context.tr('security'),
@@ -2547,6 +2567,132 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   }
 
   // ============== DIALOGS ==============
+
+  void _showEditPersonalProfileDialog() {
+    final session = _authService.currentSession;
+    final nameController = TextEditingController(text: session?.name ?? '');
+    final emailController = TextEditingController(text: session?.email ?? '');
+    final formKey = GlobalKey<FormState>();
+    bool isSaving = false;
+    String? errorMessage;
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Row(
+            children: [
+              Icon(Icons.edit_outlined),
+              SizedBox(width: 8),
+              Text('Edit Personal Profile'),
+            ],
+          ),
+          content: SizedBox(
+            width: 420,
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Update your account name and email address. This will update your login credentials.',
+                    style: TextStyle(fontSize: 13, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 16),
+                  if (errorMessage != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        errorMessage!,
+                        style: const TextStyle(color: Colors.red, fontSize: 13),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  TextFormField(
+                    controller: nameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Full Name',
+                      prefixIcon: Icon(Icons.person_outline),
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: emailController,
+                    decoration: const InputDecoration(
+                      labelText: 'Account Email',
+                      prefixIcon: Icon(Icons.email_outlined),
+                      border: OutlineInputBorder(),
+                    ),
+                    keyboardType: TextInputType.emailAddress,
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) return 'Email is required';
+                      if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(v.trim())) return 'Enter a valid email';
+                      return null;
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSaving ? null : () => Navigator.pop(dialogContext),
+              child: Text(context.tr('cancel')),
+            ),
+            FilledButton(
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      if (!formKey.currentState!.validate()) return;
+                      setDialogState(() {
+                        isSaving = true;
+                        errorMessage = null;
+                      });
+                      try {
+                        final newName = nameController.text.trim();
+                        final newEmail = emailController.text.trim();
+                        await _api.updateUserProfile(name: newName, email: newEmail);
+                        await _authService.updateSession(name: newName, email: newEmail);
+                        if (!dialogContext.mounted) return;
+                        Navigator.pop(dialogContext);
+                        if (mounted) {
+                          setState(() {});
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Profile updated successfully'),
+                              backgroundColor: Colors.green,
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        setDialogState(() {
+                          isSaving = false;
+                          errorMessage = e.toString().replaceFirst('Exception: ', '');
+                        });
+                      }
+                    },
+              child: isSaving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Text('Save Changes'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   void _showChangePasswordDialog() {
     final currentController = TextEditingController();

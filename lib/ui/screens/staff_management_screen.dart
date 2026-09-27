@@ -603,6 +603,9 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     bool showAdvanced = selectedPermissions.any((p) => _advancedPermissionKeys.contains(p));
     bool isSaving = false;
     String? editError;
+    final nameController = TextEditingController(text: staff['name'] as String? ?? '');
+    final emailController = TextEditingController(text: staff['email'] as String? ?? '');
+    final editFormKey = GlobalKey<FormState>();
 
     await showDialog(
       context: context,
@@ -664,11 +667,38 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                   Flexible(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(_s.role, style: const TextStyle(fontWeight: FontWeight.w600)),
-                          const SizedBox(height: 8),
+                      child: Form(
+                        key: editFormKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            TextFormField(
+                              controller: nameController,
+                              decoration: InputDecoration(
+                                labelText: _s.isChinese ? '员工姓名' : 'Staff Name',
+                                prefixIcon: const Icon(Icons.person_outline),
+                                border: const OutlineInputBorder(),
+                              ),
+                              validator: (v) => (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+                            ),
+                            const SizedBox(height: 12),
+                            TextFormField(
+                              controller: emailController,
+                              decoration: InputDecoration(
+                                labelText: _s.isChinese ? '电子邮箱' : 'Email Address',
+                                prefixIcon: const Icon(Icons.email_outlined),
+                                border: const OutlineInputBorder(),
+                              ),
+                              keyboardType: TextInputType.emailAddress,
+                              validator: (v) {
+                                if (v == null || v.trim().isEmpty) return 'Email is required';
+                                if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(v.trim())) return 'Invalid email';
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            Text(_s.role, style: const TextStyle(fontWeight: FontWeight.w600)),
+                            const SizedBox(height: 8),
                           _buildRoleCard(
                             title: _s.adminRole,
                             subtitle: _s.adminRoleDesc,
@@ -753,6 +783,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                       ),
                     ),
                   ),
+                ),
                   if (editError != null)
                     Container(
                       width: double.infinity,
@@ -791,6 +822,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                           onPressed: isSaving
                               ? null
                               : () async {
+                                  if (!editFormKey.currentState!.validate()) return;
                                   setDialogState(() {
                                     isSaving = true;
                                     editError = null;
@@ -798,6 +830,8 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                   try {
                                     await _api.updateStaff(
                                       staffId: staff['id'] as int,
+                                      name: nameController.text.trim(),
+                                      email: emailController.text.trim(),
                                       role: selectedRole,
                                       permissions: selectedRole == 'merchant_staff' ? selectedPermissions : [],
                                     );

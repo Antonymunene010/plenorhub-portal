@@ -21,6 +21,8 @@ class MerchantSession {
   final String? logoUrl;
   final bool mustChangePassword;
   final Map<String, dynamic>? passwordWarning;
+  final String? storeName;
+  final String? storeEmail;
 
   MerchantSession({
     required this.token,
@@ -35,6 +37,8 @@ class MerchantSession {
     this.logoUrl,
     this.mustChangePassword = false,
     this.passwordWarning,
+    this.storeName,
+    this.storeEmail,
   });
 
   bool get isExpired => DateTime.now().isAfter(expiresAt);
@@ -114,6 +118,8 @@ class MerchantSession {
     'logoUrl': logoUrl,
     'mustChangePassword': mustChangePassword,
     'passwordWarning': passwordWarning,
+    'storeName': storeName,
+    'storeEmail': storeEmail,
   };
 
   factory MerchantSession.fromJson(Map<String, dynamic> json) => MerchantSession(
@@ -129,6 +135,8 @@ class MerchantSession {
     logoUrl: json['logoUrl'] as String?,
     mustChangePassword: json['mustChangePassword'] as bool? ?? false,
     passwordWarning: json['passwordWarning'] as Map<String, dynamic>?,
+    storeName: json['storeName'] as String?,
+    storeEmail: json['storeEmail'] as String?,
   );
 }
 
@@ -341,6 +349,8 @@ class MerchantAuthService {
       final permissions = permsList?.map((e) => e.toString()).toList() ?? [];
 
       final passwordWarning = merchant['password_warning'] as Map<String, dynamic>?;
+      final storeName = merchant['store_name'] as String? ?? merchant['name'] as String?;
+      final storeEmail = merchant['store_email'] as String? ?? merchant['email'] as String?;
 
       final session = MerchantSession(
         token: tokenResult.accessToken,
@@ -355,6 +365,8 @@ class MerchantAuthService {
         logoUrl: merchant['logo_url'] as String?,
         mustChangePassword: merchant['must_change_password'] as bool? ?? false,
         passwordWarning: passwordWarning,
+        storeName: storeName,
+        storeEmail: storeEmail,
       );
 
       await _saveSession(session);
@@ -402,6 +414,9 @@ class MerchantAuthService {
           final permsList = merchant['permissions'] as List<dynamic>?;
           final permissions = permsList?.map((value) => value.toString()).toList() ?? [];
 
+          final storeName = merchant['store_name'] as String? ?? merchant['name'] as String?;
+          final storeEmail = merchant['store_email'] as String? ?? merchant['email'] as String?;
+
           final session = MerchantSession(
             token: tokenResult.accessToken,
             refreshToken: tokenResult.refreshToken,
@@ -414,6 +429,8 @@ class MerchantAuthService {
             permissions: permissions,
             logoUrl: merchant['logo_url'] as String?,
             mustChangePassword: merchant['must_change_password'] as bool? ?? false,
+            storeName: storeName,
+            storeEmail: storeEmail,
           );
 
           await _saveSession(session);
@@ -539,7 +556,14 @@ class MerchantAuthService {
   }
 
   /// Update current session with new data
-  Future<void> updateSession({String? logoUrl, String? name, bool? mustChangePassword}) async {
+  Future<void> updateSession({
+    String? logoUrl,
+    String? name,
+    String? email,
+    String? storeName,
+    String? storeEmail,
+    bool? mustChangePassword,
+  }) async {
     if (_currentSession == null) {
       debugPrint('[MerchantAuth] updateSession called but no current session!');
       return;
@@ -549,7 +573,7 @@ class MerchantAuthService {
       token: _currentSession!.token,
       refreshToken: _currentSession!.refreshToken,
       idToken: _currentSession!.idToken,
-      email: _currentSession!.email,
+      email: email ?? _currentSession!.email,
       name: name ?? _currentSession!.name,
       role: _currentSession!.role,
       expiresAt: _currentSession!.expiresAt,
@@ -557,6 +581,9 @@ class MerchantAuthService {
       permissions: _currentSession!.permissions,
       logoUrl: logoUrl ?? _currentSession!.logoUrl,
       mustChangePassword: mustChangePassword ?? _currentSession!.mustChangePassword,
+      passwordWarning: _currentSession!.passwordWarning,
+      storeName: storeName ?? _currentSession!.storeName,
+      storeEmail: storeEmail ?? _currentSession!.storeEmail,
     );
     
     await _saveSession(updatedSession);

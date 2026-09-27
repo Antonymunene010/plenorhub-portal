@@ -185,6 +185,14 @@ class MerchantAccountApi {
     return _client.extractMap(response);
   }
 
+  Future<Map<String, dynamic>> updateUserProfile({String? name, String? email}) async {
+    final response = await _client.putJson('${_client.merchantPath}/user-profile', body: {
+      if (name != null) 'name': name,
+      if (email != null) 'email': email,
+    });
+    return _client.extractMap(response);
+  }
+
   Future<Map<String, dynamic>> fetchStaff() async {
     return _client.getJson('${_client.merchantPath}/staff');
   }
@@ -206,10 +214,14 @@ class MerchantAccountApi {
 
   Future<Map<String, dynamic>> updateStaff({
     required int staffId,
+    String? name,
+    String? email,
     String? role,
     List<String>? permissions,
   }) async {
     final response = await _client.putJson('${_client.merchantPath}/staff/$staffId', body: {
+      if (name != null) 'name': name,
+      if (email != null) 'email': email,
       if (role != null) 'role': role,
       if (permissions != null) 'permissions': permissions,
     });
