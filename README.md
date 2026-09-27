@@ -13,7 +13,7 @@ This frontend integrates with two backend services:
 
 - **Framework:** Flutter Web (Dart 3.x) & HTML5 Landing
 - **Auth:** KCC ID (OAuth 2.0 PKCE)
-- **Hosting:** Firebase Hosting / Static Nginx
+- **Hosting:** Nginx (Tencent Cloud Lighthouse)
 
 ## Setup & Local Run
 
@@ -40,15 +40,10 @@ KCC_CLIENT_ID=bigk_merchant
 
 ```bash
 # Build Merchant Portal
-flutter build web --release --dart-define=APP_MODE=merchant
-cp -r build/web build/web-merchant
+flutter build web --release --dart-define=APP_MODE=merchant -o build/web-merchant
 
 # Build Admin Portal
-flutter build web --release --dart-define=APP_MODE=admin
-cp -r build/web build/web-admin
-
-# Deploy to Firebase Hosting
-firebase deploy --only hosting
+flutter build web --release --dart-define=APP_MODE=admin -o build/web-admin
 ```
 
 ## Project Structure
@@ -58,7 +53,6 @@ plenorhub-portal/
 ├── lib/                     Flutter app source code
 ├── landing/                 Static HTML5 landing page assets
 ├── web/                     Flutter web host index & scripts
-├── firebase.json            Firebase Hosting configuration
 └── pubspec.yaml             Flutter manifest and dependencies
 ```
 
