@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -66,6 +68,12 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     bool isSaving = false;
     bool obscurePassword = true;
     final isSuper = MerchantAuthService().currentSession?.isSuperAdmin ?? false;
+
+    String generateRandomPassword() {
+      const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#%*';
+      final rnd = Random.secure();
+      return List.generate(12, (_) => chars[rnd.nextInt(chars.length)]).join();
+    }
 
     showDialog(
       context: context,
@@ -137,10 +145,26 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   obscureText: obscurePassword,
                   decoration: InputDecoration(
                     labelText: 'Initial Password *',
+                    helperText: 'A welcome email with login credentials will be sent to this user.',
                     prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(obscurePassword ? Icons.visibility_off : Icons.visibility),
-                      onPressed: () => setDialogState(() => obscurePassword = !obscurePassword),
+                    suffixIcon: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Generate Random Password',
+                          icon: const Icon(Icons.auto_awesome, size: 20),
+                          onPressed: () {
+                            setDialogState(() {
+                              passwordController.text = generateRandomPassword();
+                              obscurePassword = false;
+                            });
+                          },
+                        ),
+                        IconButton(
+                          icon: Icon(obscurePassword ? Icons.visibility_off : Icons.visibility),
+                          onPressed: () => setDialogState(() => obscurePassword = !obscurePassword),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -485,6 +509,13 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   void _showResetPasswordDialog(Map<String, dynamic> user) {
     final passwordController = TextEditingController();
     bool isSaving = false;
+    bool obscurePassword = true;
+
+    String generateRandomPassword() {
+      const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#%*';
+      final rnd = Random.secure();
+      return List.generate(12, (_) => chars[rnd.nextInt(chars.length)]).join();
+    }
 
     showDialog(
       context: context,
@@ -499,10 +530,30 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               const SizedBox(height: 16),
               TextField(
                 controller: passwordController,
-                obscureText: true,
-                decoration: const InputDecoration(
+                obscureText: obscurePassword,
+                decoration: InputDecoration(
                   labelText: 'New Password',
-                  prefixIcon: Icon(Icons.lock_reset),
+                  helperText: 'An email will be sent informing the administrator of their new credentials.',
+                  prefixIcon: const Icon(Icons.lock_reset),
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Generate Random Password',
+                        icon: const Icon(Icons.auto_awesome, size: 20),
+                        onPressed: () {
+                          setDialogState(() {
+                            passwordController.text = generateRandomPassword();
+                            obscurePassword = false;
+                          });
+                        },
+                      ),
+                      IconButton(
+                        icon: Icon(obscurePassword ? Icons.visibility_off : Icons.visibility),
+                        onPressed: () => setDialogState(() => obscurePassword = !obscurePassword),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

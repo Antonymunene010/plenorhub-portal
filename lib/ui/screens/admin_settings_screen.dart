@@ -50,6 +50,9 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
     'email_staff_welcome',
     'email_staff_removed',
     'email_staff_added',
+    'email_admin_welcome',
+    'email_admin_removed',
+    'email_admin_password_reset',
     'email_dispute',
   ];
 
@@ -774,6 +777,15 @@ class _AdminEmailSettingsScreenState extends State<AdminEmailSettingsScreen> {
     if (templateName.contains('staff_welcome')) return Icons.badge_outlined;
     if (templateName.contains('staff_removed')) {
       return Icons.person_remove_outlined;
+    }
+    if (templateName.contains('admin_welcome')) {
+      return Icons.admin_panel_settings_outlined;
+    }
+    if (templateName.contains('admin_removed')) {
+      return Icons.person_remove_outlined;
+    }
+    if (templateName.contains('admin_password_reset')) {
+      return Icons.lock_reset_outlined;
     }
     return Icons.email_outlined;
   }
