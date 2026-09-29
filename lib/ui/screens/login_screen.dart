@@ -23,6 +23,8 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
   final _authService = MerchantAuthService();
   final _settings = SettingsService.instance;
   
@@ -32,7 +34,17 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    _passwordFocus.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
   void dispose() {
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -341,11 +353,12 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                                       // Email field
                                       TextFormField(
                                         controller: _emailController,
+                                        focusNode: _emailFocus,
                                         keyboardType: TextInputType.emailAddress,
                                         textInputAction: TextInputAction.next,
                                         autofillHints: const [
-                                          AutofillHints.username,
                                           AutofillHints.email,
+                                          AutofillHints.username,
                                         ],
                                         decoration: InputDecoration(
                                           labelText: context.tr('email'),
@@ -366,10 +379,12 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                                       // Password field
                                       TextFormField(
                                         controller: _passwordController,
+                                        focusNode: _passwordFocus,
                                         obscureText: _obscurePassword,
-                                        keyboardType: TextInputType.visiblePassword,
                                         textInputAction: TextInputAction.done,
-                                        autofillHints: const [AutofillHints.password],
+                                        autofillHints: _passwordFocus.hasFocus
+                                            ? const []
+                                            : const [AutofillHints.password],
                                         decoration: InputDecoration(
                                           labelText: context.tr('password'),
                                           prefixIcon: const Icon(Icons.lock_outlined),
