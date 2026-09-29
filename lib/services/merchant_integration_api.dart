@@ -106,6 +106,7 @@ class MerchantIntegrationApi {
     required List<int> productIds,
     required String platform,
     bool publish = true,
+    bool force = false,
   }) async {
     return _client.postJson(
       '${_client.merchantPath}/products/export/bulk',
@@ -113,6 +114,7 @@ class MerchantIntegrationApi {
         'product_ids': productIds,
         'platform': platform,
         'publish': publish,
+        'force': force,
       },
     );
   }

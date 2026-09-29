@@ -284,11 +284,13 @@ class MerchantApi {
     required List<int> productIds,
     required String platform,
     bool publish = true,
+    bool force = false,
   }) =>
       _integration.exportProductsBulk(
         productIds: productIds,
         platform: platform,
         publish: publish,
+        force: force,
       );
 
   Future<Map<String, dynamic>> getSyncStatus({String? platform}) => _integration.getSyncStatus(platform: platform);

@@ -1906,11 +1906,20 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
     final bool isShopifyExported = metadata['shopify_id'] != null;
     final bool isWixExported = metadata['wix_id'] != null;
 
-    String selectedPlatform = isShopifyExported && !isWixExported && _wixConnected
-        ? 'wix'
-        : (!isShopifyExported && isWixExported && _shopifyConnected
-            ? 'shopify'
-            : (_shopifyConnected ? 'shopify' : (_wixConnected ? 'wix' : 'shopify')));
+    String selectedPlatform = 'shopify';
+    if (_wixConnected && !_shopifyConnected) {
+      selectedPlatform = 'wix';
+    } else if (_shopifyConnected && !_wixConnected) {
+      selectedPlatform = 'shopify';
+    } else if (_wixConnected && _shopifyConnected) {
+      if (isWixExported && !isShopifyExported) {
+        selectedPlatform = 'wix';
+      } else if (isShopifyExported && !isWixExported) {
+        selectedPlatform = 'shopify';
+      } else {
+        selectedPlatform = 'wix';
+      }
+    }
     bool isExporting = false;
     
     await showDialog(
@@ -2423,6 +2432,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                       final result = await _api.exportProductsBulk(
                         productIds: _selectedProductIds.toList(),
                         platform: selectedPlatform,
+                        force: true,
                       );
                       
                       Navigator.pop(dialogContext);
