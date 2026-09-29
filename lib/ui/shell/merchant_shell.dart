@@ -1281,7 +1281,7 @@ class _MerchantShellState extends State<MerchantShell> {
   String _resolveLabel(BuildContext context, String key) {
     final text = context.tr(key);
     if (text == key || text.isEmpty) {
-      if (key == 'admin_users') return 'Admin Users';
+      if (key == 'admin_users') return 'Access Control';
       return key;
     }
     return text;

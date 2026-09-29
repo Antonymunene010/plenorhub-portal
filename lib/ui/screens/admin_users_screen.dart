@@ -225,7 +225,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               style: FilledButton.styleFrom(backgroundColor: MerchantColors.primaryTeal),
               child: isSaving
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Text('Create Admin'),
+                  : const Text('Create User'),
             ),
           ],
         ),
@@ -464,7 +464,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete Admin User'),
+        title: const Text('Delete User'),
         content: Text('Are you sure you want to delete $displayName? This action cannot be undone.'),
         actions: [
           TextButton(
@@ -632,7 +632,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Admin Users',
+                              'Access Control',
                               style: TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.bold,
@@ -657,7 +657,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                           FilledButton.icon(
                             onPressed: _showAddUserDialog,
                             icon: const Icon(Icons.add, size: 18),
-                            label: const Text('Add Admin'),
+                            label: const Text('Create User'),
                             style: FilledButton.styleFrom(
                               backgroundColor: MerchantColors.primaryTeal,
                             ),
@@ -688,7 +688,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                           FilledButton.icon(
                             onPressed: _showAddUserDialog,
                             icon: const Icon(Icons.add, size: 18),
-                            label: const Text('Add Admin'),
+                            label: const Text('Create User'),
                             style: FilledButton.styleFrom(
                               backgroundColor: MerchantColors.primaryTeal,
                             ),
