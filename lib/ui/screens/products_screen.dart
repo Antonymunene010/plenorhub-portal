@@ -1908,7 +1908,9 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
 
     String selectedPlatform = isShopifyExported && !isWixExported && _wixConnected
         ? 'wix'
-        : (_shopifyConnected ? 'shopify' : (_wixConnected ? 'wix' : 'shopify'));
+        : (!isShopifyExported && isWixExported && _shopifyConnected
+            ? 'shopify'
+            : (_shopifyConnected ? 'shopify' : (_wixConnected ? 'wix' : 'shopify')));
     bool isExporting = false;
     
     await showDialog(
@@ -2069,9 +2071,11 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                         try {
                           final productIdValue = product['id'];
                           final productIdInt = productIdValue is int ? productIdValue : int.parse(productIdValue.toString());
+                          final bool isCurrentPlatformExported = selectedPlatform == 'shopify' ? isShopifyExported : isWixExported;
                           final result = await _api.exportProduct(
                             productIdInt,
                             platform: selectedPlatform,
+                            force: isCurrentPlatformExported,
                           );
                           Navigator.pop(dialogContext);
                           if (mounted) {
@@ -2081,6 +2085,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                 backgroundColor: MerchantColors.success,
                               ),
                             );
+                            await _loadProducts();
                           }
                         } catch (e) {
                           setDialogState(() => isExporting = false);
@@ -2093,7 +2098,11 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                         }
                       },
                 icon: const Icon(Icons.cloud_upload),
-                label: Text('Export to ${selectedPlatform == 'shopify' ? 'Shopify' : 'Wix'}'),
+                label: Text(
+                  (selectedPlatform == 'shopify' ? isShopifyExported : isWixExported)
+                      ? 'Re-export to ${selectedPlatform == 'shopify' ? 'Shopify' : 'Wix'}'
+                      : 'Export to ${selectedPlatform == 'shopify' ? 'Shopify' : 'Wix'}',
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: MerchantColors.primaryTeal,
                   foregroundColor: Colors.white,

@@ -276,8 +276,9 @@ class MerchantApi {
     int productId, {
     required String platform,
     bool publish = true,
+    bool force = false,
   }) =>
-      _integration.exportProduct(productId, platform: platform, publish: publish);
+      _integration.exportProduct(productId, platform: platform, publish: publish, force: force);
 
   Future<Map<String, dynamic>> exportProductsBulk({
     required List<int> productIds,
