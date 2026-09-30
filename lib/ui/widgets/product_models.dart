@@ -77,6 +77,36 @@ class ImageDraft {
   final String? name;
 }
 
+List<ImageDraft> productImageDrafts(Map<String, dynamic>? product) {
+  final urls = <String>[];
+  for (final item in (product?['images'] as List?) ?? const []) {
+    final url = (item as Map?)?['url']?.toString().trim();
+    if (url != null && url.isNotEmpty && !urls.contains(url)) {
+      urls.add(url);
+    }
+  }
+  final cover = product?['image_url']?.toString().trim();
+  if (cover != null && cover.isNotEmpty) {
+    urls.remove(cover);
+    urls.insert(0, cover);
+  }
+  return urls.map((url) => ImageDraft(url: url)).toList();
+}
+
+// Cover-first ordering is shared with the catalog API and newly uploaded images.
+void selectCoverImage(List<ImageDraft> images, int index) {
+  if (index == 0) return;
+  images.insert(0, images.removeAt(index));
+}
+
+String productEditorStatus(Map<String, dynamic>? product) {
+  final status = product?['status']?.toString() ?? 'active';
+  if (status == 'inactive') return 'draft';
+  return const ['active', 'out_of_stock', 'draft', 'archived'].contains(status)
+      ? status
+      : 'draft';
+}
+
 /// Category-specific variant options - MUST match CategorySeeder.php categories
 const categoryVariantConfig = <String, Map<String, List<String>>>{
   'fashion': {

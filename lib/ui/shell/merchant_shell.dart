@@ -477,7 +477,7 @@ class _MerchantShellState extends State<MerchantShell> {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: Image.asset(
-                      'assets/images/plenorhub_logo.png',
+                      'assets/images/plenorhub_symbol.png',
                       fit: BoxFit.contain,
                     ),
                   ),
@@ -552,7 +552,7 @@ class _MerchantShellState extends State<MerchantShell> {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: Image.asset(
-                'assets/images/plenorhub_logo.png',
+                'assets/images/plenorhub_symbol.png',
                 fit: BoxFit.contain,
               ),
             ),

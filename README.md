@@ -46,6 +46,26 @@ flutter build web --release --dart-define=APP_MODE=merchant -o build/web-merchan
 flutter build web --release --dart-define=APP_MODE=admin -o build/web-admin
 ```
 
+Merchant and admin release bundles also work on their corresponding UAT hosts:
+`ApiConfig` detects `uat-*` hostnames and selects the UAT API/auth endpoints when
+no build-time URL override is supplied. Rebuild and deploy the complete bundles,
+including assets, rather than replacing the logo on the server alone.
+
+Out-of-stock saves use `out_of_stock`, clear product/variant inventory, and queue
+updates for existing Wix links. Deploy the backend with a persistent queue worker
+and shared locking cache; see `../plenorhub-backend/docs/wix-outbound-sync.md`.
+The portal save confirms the local update, not completion of the queued Wix call.
+
+### Login autofill verification
+
+The login fields share a stable username/password autofill group. Leaving the
+form cancels the autofill context; successful login commits it. Test with saved
+dummy credentials in the target browser/password manager: focus either field,
+select a saved-account suggestion, confirm the matching pair fills, switch focus,
+and toggle password visibility. The app never inserts stored passwords on focus.
+Native automatic filling versus suggestion-only filling is controlled by the
+browser/password manager, not guaranteed by Flutter's autofill hints.
+
 ## Project Structure
 
 ```text

@@ -33,13 +33,6 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
   bool _isAdminLogin = AppModeConfig.isAdmin;
   String? _error;
 
-  @override
-  void initState() {
-    super.initState();
-    _passwordFocus.addListener(() {
-      if (mounted) setState(() {});
-    });
-  }
 
   @override
   void dispose() {
@@ -268,7 +261,7 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Image.asset(
-                                'assets/images/plenorhub_logo.png',
+                                'assets/images/plenorhub_symbol.png',
                                 height: isCompact ? 48 : 64,
                               ),
                               SizedBox(width: isCompact ? 12 : 16),
@@ -311,6 +304,8 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                               ],
                             ),
                               child: AutofillGroup(
+                                // Only a successful login should offer to save credentials.
+                                onDisposeAction: AutofillContextAction.cancel,
                                 child: Form(
                                   key: _formKey,
                                   child: Column(
@@ -356,10 +351,11 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                                         focusNode: _emailFocus,
                                         keyboardType: TextInputType.emailAddress,
                                         textInputAction: TextInputAction.next,
-                                        autofillHints: const [
-                                          AutofillHints.email,
-                                          AutofillHints.username,
-                                        ],
+                                        key: const ValueKey('login-username'),
+                                        autofillHints: const [AutofillHints.username],
+                                        autocorrect: false,
+                                        enableSuggestions: false,
+                                        onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
                                         decoration: InputDecoration(
                                           labelText: context.tr('email'),
                                           prefixIcon: const Icon(Icons.email_outlined),
@@ -382,9 +378,10 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                                         focusNode: _passwordFocus,
                                         obscureText: _obscurePassword,
                                         textInputAction: TextInputAction.done,
-                                        autofillHints: _passwordFocus.hasFocus
-                                            ? const []
-                                            : const [AutofillHints.password],
+                                        key: const ValueKey('login-password'),
+                                        autofillHints: const [AutofillHints.password],
+                                        autocorrect: false,
+                                        enableSuggestions: false,
                                         decoration: InputDecoration(
                                           labelText: context.tr('password'),
                                           prefixIcon: const Icon(Icons.lock_outlined),
