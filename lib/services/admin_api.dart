@@ -769,10 +769,12 @@ class AdminApi {
   Future<List<Map<String, dynamic>>> fetchPlatformUsers({
     String? search,
     String? status,
+    bool isAdmin = true,
   }) async {
     final queryParams = <String, String>{
       if (search != null && search.isNotEmpty) 'search': search,
       if (status != null && status != 'all') 'status': status,
+      if (isAdmin) 'is_admin': 'true',
     };
 
     final uri = Uri.parse('$_baseUrl/admin/users')
@@ -784,6 +786,19 @@ class AdminApi {
       return _extractListData(data);
     }
     throw Exception('Failed to load users: ${response.statusCode}');
+  }
+
+  Future<Map<String, dynamic>> createPlatformUser(Map<String, dynamic> data) async {
+    final response = await http.post(
+      Uri.parse('$_baseUrl/admin/users'),
+      headers: _headers,
+      body: jsonEncode(data),
+    );
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final body = jsonDecode(response.body);
+      return _extractMapData(body);
+    }
+    throw Exception(_extractResponseError(response, 'Failed to create user'));
   }
 
   Future<void> updatePlatformUser(String id, Map<String, dynamic> data) async {
@@ -819,6 +834,60 @@ class AdminApi {
     );
     if (response.statusCode != 200) {
       throw Exception('Failed to assign user role: ${response.statusCode}');
+    }
+  }
+
+  Future<void> revokePlatformUser(String id) async {
+    final response = await http.post(
+      Uri.parse('$_baseUrl/admin/users/$id/revoke'),
+      headers: _headers,
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Failed to revoke user access: ${response.statusCode}');
+    }
+  }
+
+  Future<void> deletePlatformUser(String id) async {
+    final response = await http.delete(
+      Uri.parse('$_baseUrl/admin/users/$id'),
+      headers: _headers,
+    );
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      throw Exception('Failed to delete user: ${response.statusCode}');
+    }
+  }
+
+  // ========== Roles & Permissions Matrix ==========
+  Future<Map<String, dynamic>> fetchRolesMatrix() async {
+    final response = await http.get(
+      Uri.parse('$_baseUrl/admin/roles/matrix'),
+      headers: _headers,
+    );
+    if (response.statusCode == 200) {
+      final body = jsonDecode(response.body);
+      return body is Map<String, dynamic> ? body : <String, dynamic>{};
+    }
+    throw Exception('Failed to load role matrix: ${response.statusCode}');
+  }
+
+  Future<void> updateRolePermissions(String role, List<String> permissions) async {
+    final response = await http.put(
+      Uri.parse('$_baseUrl/admin/roles/$role/permissions'),
+      headers: _headers,
+      body: jsonEncode({'permissions': permissions}),
+    );
+    if (response.statusCode != 200) {
+      throw Exception(_extractResponseError(response, 'Failed to update role permissions'));
+    }
+  }
+
+  Future<void> resetRolePermissions(String role) async {
+    final response = await http.post(
+      Uri.parse('$_baseUrl/admin/roles/$role/reset'),
+      headers: _headers,
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Failed to reset role permissions: ${response.statusCode}');
     }
   }
 }

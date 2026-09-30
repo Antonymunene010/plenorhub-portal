@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
+import '../config/app_mode.dart';
 
 /// Merchant authentication session (using same auth as admin but for merchants)
 class MerchantSession {
@@ -20,6 +21,8 @@ class MerchantSession {
   final String? logoUrl;
   final bool mustChangePassword;
   final Map<String, dynamic>? passwordWarning;
+  final String? storeName;
+  final String? storeEmail;
 
   MerchantSession({
     required this.token,
@@ -34,16 +37,51 @@ class MerchantSession {
     this.logoUrl,
     this.mustChangePassword = false,
     this.passwordWarning,
+    this.storeName,
+    this.storeEmail,
   });
 
   bool get isExpired => DateTime.now().isAfter(expiresAt);
   bool get isMerchantAdmin => role == 'merchant_admin';
   bool get isMerchantStaff => role == 'merchant_staff';
   bool get isPlenorHubAdmin => role == 'plenorhub_admin';
-  bool get isSuperAdmin => role == 'super_admin';
+  bool get isSuperAdmin {
+    final r = role.toLowerCase().trim();
+    return r == 'super_admin' || r == 'platform_owner';
+  }
   
   /// Check if this is any kind of platform-level admin (not merchant specific)
-  bool get isPlatformAdmin => isPlenorHubAdmin || isSuperAdmin;
+  bool get isPlatformAdmin =>
+      isPlenorHubAdmin ||
+      isSuperAdmin ||
+      role == 'platform_admin' ||
+      role == 'operations_manager' ||
+      role == 'finance_admin' ||
+      role == 'auditor' ||
+      role == 'product_owner';
+
+  /// Whether user has permission to manage platform admin users
+  bool get canManageAdmins => hasPermission('admins:manage');
+
+  /// Whether user has permission to view platform admin users
+  bool get canViewAdmins => hasPermission('admins:view');
+
+  /// Granular permission getters
+  bool get canViewMerchants => hasPermission('merchants:view');
+  bool get canEditMerchants => hasPermission('merchants:edit');
+  bool get canChangeMerchantStatus => hasPermission('merchants:status');
+  bool get canManageApplications => hasPermission('applications:manage');
+  bool get canManageCategories => hasPermission('categories:manage');
+  bool get canViewProducts => hasPermission('products:view');
+  bool get canModerateProducts => hasPermission('products:moderate');
+  bool get canViewOrders => hasPermission('orders:view');
+  bool get canInterveneOrders => hasPermission('orders:intervene');
+  bool get canViewShipments => hasPermission('shipments:view');
+  bool get canApprovePayouts => hasPermission('payouts:approve');
+  bool get canViewFinanceAnalytics => hasPermission('finance:analytics');
+  bool get canResolveDisputes => hasPermission('disputes:resolve');
+  bool get canCustomizeRoles => hasPermission('roles:customize');
+  bool get canManageSettings => hasPermission('settings:manage');
 
   /// Whether this identity is shared across multiple KCC ID apps
   bool get isSharedIdentity => passwordWarning?['is_shared_identity'] == true;
@@ -60,10 +98,10 @@ class MerchantSession {
   
   /// Get primary merchant ID
   int? get merchantId => merchantIds.isNotEmpty ? merchantIds.first : null;
-  
+
   /// Check if user has a specific permission
   bool hasPermission(String permission) {
-    if (isMerchantAdmin || isPlatformAdmin) return true;
+    if (isSuperAdmin || isMerchantAdmin) return true;
     return permissions.contains(permission);
   }
 
@@ -80,6 +118,8 @@ class MerchantSession {
     'logoUrl': logoUrl,
     'mustChangePassword': mustChangePassword,
     'passwordWarning': passwordWarning,
+    'storeName': storeName,
+    'storeEmail': storeEmail,
   };
 
   factory MerchantSession.fromJson(Map<String, dynamic> json) => MerchantSession(
@@ -95,6 +135,8 @@ class MerchantSession {
     logoUrl: json['logoUrl'] as String?,
     mustChangePassword: json['mustChangePassword'] as bool? ?? false,
     passwordWarning: json['passwordWarning'] as Map<String, dynamic>?,
+    storeName: json['storeName'] as String?,
+    storeEmail: json['storeEmail'] as String?,
   );
 }
 
@@ -205,6 +247,12 @@ class MerchantAuthService {
     _isRefreshing = true;
     try {
       debugPrint('[MerchantAuth] Refreshing access token...');
+      final isAdmin = AppModeConfig.isAdmin ||
+          _currentSession?.role == 'plenorhub_admin' ||
+          _currentSession?.role == 'super_admin' ||
+          _currentSession?.role == 'admin';
+      final clientId = isAdmin ? ApiConfig.adminKccClientId : ApiConfig.merchantKccClientId;
+
       final response = await http.post(
         Uri.parse('${ApiConfig.kccIdBaseUrl}/kccid/v1/token'),
         headers: {
@@ -214,7 +262,7 @@ class MerchantAuthService {
         body: jsonEncode({
           'grant_type': 'refresh_token',
           'refresh_token': refreshToken,
-          'client_id': ApiConfig.merchantKccClientId,
+          'client_id': clientId,
         }),
       ).timeout(const Duration(seconds: 30));
 
@@ -301,6 +349,8 @@ class MerchantAuthService {
       final permissions = permsList?.map((e) => e.toString()).toList() ?? [];
 
       final passwordWarning = merchant['password_warning'] as Map<String, dynamic>?;
+      final storeName = merchant['store_name'] as String? ?? merchant['name'] as String?;
+      final storeEmail = merchant['store_email'] as String? ?? merchant['email'] as String?;
 
       final session = MerchantSession(
         token: tokenResult.accessToken,
@@ -315,6 +365,8 @@ class MerchantAuthService {
         logoUrl: merchant['logo_url'] as String?,
         mustChangePassword: merchant['must_change_password'] as bool? ?? false,
         passwordWarning: passwordWarning,
+        storeName: storeName,
+        storeEmail: storeEmail,
       );
 
       await _saveSession(session);
@@ -362,6 +414,9 @@ class MerchantAuthService {
           final permsList = merchant['permissions'] as List<dynamic>?;
           final permissions = permsList?.map((value) => value.toString()).toList() ?? [];
 
+          final storeName = merchant['store_name'] as String? ?? merchant['name'] as String?;
+          final storeEmail = merchant['store_email'] as String? ?? merchant['email'] as String?;
+
           final session = MerchantSession(
             token: tokenResult.accessToken,
             refreshToken: tokenResult.refreshToken,
@@ -374,6 +429,8 @@ class MerchantAuthService {
             permissions: permissions,
             logoUrl: merchant['logo_url'] as String?,
             mustChangePassword: merchant['must_change_password'] as bool? ?? false,
+            storeName: storeName,
+            storeEmail: storeEmail,
           );
 
           await _saveSession(session);
@@ -499,7 +556,14 @@ class MerchantAuthService {
   }
 
   /// Update current session with new data
-  Future<void> updateSession({String? logoUrl, String? name, bool? mustChangePassword}) async {
+  Future<void> updateSession({
+    String? logoUrl,
+    String? name,
+    String? email,
+    String? storeName,
+    String? storeEmail,
+    bool? mustChangePassword,
+  }) async {
     if (_currentSession == null) {
       debugPrint('[MerchantAuth] updateSession called but no current session!');
       return;
@@ -509,7 +573,7 @@ class MerchantAuthService {
       token: _currentSession!.token,
       refreshToken: _currentSession!.refreshToken,
       idToken: _currentSession!.idToken,
-      email: _currentSession!.email,
+      email: email ?? _currentSession!.email,
       name: name ?? _currentSession!.name,
       role: _currentSession!.role,
       expiresAt: _currentSession!.expiresAt,
@@ -517,6 +581,9 @@ class MerchantAuthService {
       permissions: _currentSession!.permissions,
       logoUrl: logoUrl ?? _currentSession!.logoUrl,
       mustChangePassword: mustChangePassword ?? _currentSession!.mustChangePassword,
+      passwordWarning: _currentSession!.passwordWarning,
+      storeName: storeName ?? _currentSession!.storeName,
+      storeEmail: storeEmail ?? _currentSession!.storeEmail,
     );
     
     await _saveSession(updatedSession);

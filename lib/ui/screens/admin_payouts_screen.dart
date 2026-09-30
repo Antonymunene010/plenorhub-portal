@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/admin_api.dart';
+import '../../services/merchant_auth_service.dart';
 import '../../services/localization_service.dart';
 import '../../theme/admin_colors.dart';
 import '../widgets/admin_buttons.dart';
@@ -404,7 +405,7 @@ class _AdminPayoutsScreenState extends State<AdminPayoutsScreen> {
               ),
               
               // Actions for pending payouts
-              if (isPending) ...[
+              if (isPending && (MerchantAuthService().currentSession?.canApprovePayouts ?? false)) ...[
                 const SizedBox(height: 24),
                 Row(
                   children: [

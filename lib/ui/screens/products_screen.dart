@@ -10,6 +10,7 @@ import '../../services/merchant_api.dart';
 import '../../theme/merchant_theme.dart';
 import '../widgets/product_card.dart';
 import '../widgets/product_models.dart';
+import '../widgets/product_image_thumbnail.dart';
 import 'pickup_addresses_screen.dart';
 
 class MerchantProductsScreen extends StatefulWidget {
@@ -379,7 +380,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
     final descriptionController = TextEditingController(text: product?['description'] as String? ?? '');
     final priceController = TextEditingController(text: (product?['fiat_price'] as num?)?.toString() ?? (product?['price'] as num?)?.toString() ?? '');
     final inventoryController = TextEditingController(text: (product?['inventory'] as int?)?.toString() ?? '0');
-    String status = product?['status'] as String? ?? 'active';
+    String status = productEditorStatus(product);
     
     // KCC discount settings
     bool acceptsKccDiscount = product?['accepts_kcc_discount'] as bool? ?? true;
@@ -397,30 +398,13 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
     String dimensionUnit = product?['dimension_unit'] as String? ?? 'cm';
     
     // Image state
-    final imageDrafts = <ImageDraft>[];
+    final imageDrafts = productImageDrafts(product);
     bool imagesDirty = false;
     bool isUploading = false;
 
     ImageDraft? createdFirstDraft;
     String? createdFirstUrl;
 
-    if (isEditing) {
-      final existingImages = (product['images'] as List?) ?? const [];
-      final urls = <String>[];
-      for (final item in existingImages) {
-        final m = (item as Map?)?.cast<String, dynamic>();
-        final url = m?['url']?.toString();
-        if (url != null && url.trim().isNotEmpty) {
-          urls.add(url);
-        }
-      }
-      final cover = product['image_url']?.toString();
-      if (cover != null && cover.trim().isNotEmpty && !urls.contains(cover)) {
-        urls.insert(0, cover);
-      }
-
-      imageDrafts.addAll(urls.map((u) => ImageDraft(url: u)));
-    }
 
     // Category state
     String? selectedCategory = product?['category'] as String?;
@@ -790,12 +774,15 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(10),
-                                      child: SizedBox(
-                                        width: 100,
-                                        height: 100, // Fixed height instead of AspectRatio
-                                        child: d.bytes != null
+                                    ProductImageThumbnail(
+                                      isCover: imageIndex == 0,
+                                      onSelectCover: isUploading ? null : () {
+                                        setDialogState(() {
+                                          selectCoverImage(imageDrafts, imageIndex);
+                                          imagesDirty = true;
+                                        });
+                                      },
+                                      image: d.bytes != null
                                             ? Image.memory(d.bytes!, fit: BoxFit.cover)
                                             : (d.url != null && d.url!.isNotEmpty)
                                                 ? Image.network(
@@ -810,14 +797,13 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                                     color: isDark ? Colors.white10 : MerchantColors.lightBorder,
                                                     child: const Icon(Icons.image_outlined, size: 32),
                                                   ),
-                                      ),
                                     ),
                                     const SizedBox(height: 4),
                                     Row(
                                       mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
                                         IconButton(
-                                          onPressed: imageIndex == 0
+                                          onPressed: isUploading || imageIndex == 0
                                               ? null
                                               : () {
                                                   setDialogState(() {
@@ -834,7 +820,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                         ),
                                         const SizedBox(width: 8),
                                         IconButton(
-                                          onPressed: imageIndex == imageDrafts.length - 1
+                                          onPressed: isUploading || imageIndex == imageDrafts.length - 1
                                               ? null
                                               : () {
                                                   setDialogState(() {
@@ -851,7 +837,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                         ),
                                         const SizedBox(width: 8),
                                         IconButton(
-                                          onPressed: () {
+                                          onPressed: isUploading ? null : () {
                                             setDialogState(() {
                                               imageDrafts.removeAt(imageIndex);
                                               imagesDirty = true;
@@ -875,7 +861,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                         Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            'First image is used as the cover.',
+                            'Click an image to make it the cover. The outlined image is your cover.',
                             style: TextStyle(
                               fontSize: 12,
                               color: isDark ? Colors.white60 : MerchantColors.lightTextSecondary,
@@ -917,10 +903,18 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
                     value: status,
-                    decoration: InputDecoration(labelText: context.tr('status')),
+                    decoration: InputDecoration(
+                      labelText: context.tr('status'),
+                      helperText: status == 'out_of_stock'
+                          ? 'Saving clears inventory for this product and all variants.'
+                          : null,
+                      helperMaxLines: 2,
+                    ),
                     items: [
                       DropdownMenuItem(value: 'active', child: Text(context.tr('in_stock'))),
-                      DropdownMenuItem(value: 'inactive', child: Text(context.tr('out_of_stock'))),
+                      DropdownMenuItem(value: 'out_of_stock', child: Text(context.tr('out_of_stock'))),
+                      const DropdownMenuItem(value: 'draft', child: Text('Draft (unpublished)')),
+                      const DropdownMenuItem(value: 'archived', child: Text('Archived')),
                     ],
                     onChanged: (v) => setDialogState(() => status = v!),
                   ),
@@ -1702,9 +1696,11 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                 setDialogState(() => isUploading = true);
                 
                 // Calculate inventory from variant stocks if variants exist
-                final computedInventory = variantDrafts.isNotEmpty
-                    ? variantDrafts.fold<int>(0, (sum, d) => sum + (int.tryParse(d.stockController.text) ?? 0))
-                    : int.tryParse(inventoryController.text) ?? 0;
+                final computedInventory = status == 'out_of_stock'
+                    ? 0
+                    : variantDrafts.isNotEmpty
+                        ? variantDrafts.fold<int>(0, (sum, d) => sum + (int.tryParse(d.stockController.text) ?? 0))
+                        : int.tryParse(inventoryController.text) ?? 0;
                 
                 final data = {
                   'name': nameController.text,
@@ -1806,7 +1802,9 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                     }
 
                     for (final d in variantDrafts) {
-                      final stock = int.tryParse(d.stockController.text) ?? 0;
+                      final stock = status == 'out_of_stock'
+                                                ? 0
+                                                : int.tryParse(d.stockController.text) ?? 0;
                       final priceAdj = double.tryParse(d.priceAdjustmentController.text) ?? 0;
                       final sku = d.skuController.text.trim();
 
@@ -1906,9 +1904,20 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
     final bool isShopifyExported = metadata['shopify_id'] != null;
     final bool isWixExported = metadata['wix_id'] != null;
 
-    String selectedPlatform = isShopifyExported && !isWixExported && _wixConnected
-        ? 'wix'
-        : (_shopifyConnected ? 'shopify' : (_wixConnected ? 'wix' : 'shopify'));
+    String selectedPlatform = 'shopify';
+    if (_wixConnected && !_shopifyConnected) {
+      selectedPlatform = 'wix';
+    } else if (_shopifyConnected && !_wixConnected) {
+      selectedPlatform = 'shopify';
+    } else if (_wixConnected && _shopifyConnected) {
+      if (isWixExported && !isShopifyExported) {
+        selectedPlatform = 'wix';
+      } else if (isShopifyExported && !isWixExported) {
+        selectedPlatform = 'shopify';
+      } else {
+        selectedPlatform = 'wix';
+      }
+    }
     bool isExporting = false;
     
     await showDialog(
@@ -2069,9 +2078,11 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                         try {
                           final productIdValue = product['id'];
                           final productIdInt = productIdValue is int ? productIdValue : int.parse(productIdValue.toString());
+                          final bool isCurrentPlatformExported = selectedPlatform == 'shopify' ? isShopifyExported : isWixExported;
                           final result = await _api.exportProduct(
                             productIdInt,
                             platform: selectedPlatform,
+                            force: isCurrentPlatformExported,
                           );
                           Navigator.pop(dialogContext);
                           if (mounted) {
@@ -2081,6 +2092,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                 backgroundColor: MerchantColors.success,
                               ),
                             );
+                            await _loadProducts();
                           }
                         } catch (e) {
                           setDialogState(() => isExporting = false);
@@ -2093,7 +2105,11 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                         }
                       },
                 icon: const Icon(Icons.cloud_upload),
-                label: Text('Export to ${selectedPlatform == 'shopify' ? 'Shopify' : 'Wix'}'),
+                label: Text(
+                  (selectedPlatform == 'shopify' ? isShopifyExported : isWixExported)
+                      ? 'Re-export to ${selectedPlatform == 'shopify' ? 'Shopify' : 'Wix'}'
+                      : 'Export to ${selectedPlatform == 'shopify' ? 'Shopify' : 'Wix'}',
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: MerchantColors.primaryTeal,
                   foregroundColor: Colors.white,
@@ -2414,6 +2430,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                       final result = await _api.exportProductsBulk(
                         productIds: _selectedProductIds.toList(),
                         platform: selectedPlatform,
+                        force: true,
                       );
                       
                       Navigator.pop(dialogContext);

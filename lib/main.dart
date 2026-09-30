@@ -187,6 +187,7 @@ class _KCoinMerchantAppState extends State<KCoinMerchantApp> {
                       ? _mustChangePassword
                           ? ChangePasswordScreen(
                               onPasswordChanged: _onPasswordChanged,
+                              onLogout: _onLogout,
                               passwordWarning: _authService.currentSession?.passwordWarning,
                             )
                           : MerchantShell(

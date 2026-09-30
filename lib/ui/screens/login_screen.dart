@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../config/app_mode.dart';
 import '../../config/api_config.dart';
@@ -22,6 +23,8 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
   final _authService = MerchantAuthService();
   final _settings = SettingsService.instance;
   
@@ -30,8 +33,11 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
   bool _isAdminLogin = AppModeConfig.isAdmin;
   String? _error;
 
+
   @override
   void dispose() {
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -56,7 +62,9 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
 
       // Validate that the returned role matches the selected login mode
       final role = session.role;
-      final isAdminRole = role == 'plenorhub_admin' || role == 'super_admin' || role == 'admin' || role == 'merchant_admin';
+      final isAdminRole = session.isPlatformAdmin || role == 'admin' || role == 'merchant_admin';
+
+      TextInput.finishAutofillContext();
 
       if (AppModeConfig.isAdmin || _isAdminLogin || isAdminRole) {
         widget.onLoginSuccess();
@@ -163,7 +171,9 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                             )
                             .toList(),
                         child: Container(
-                          padding: const EdgeInsets.all(8),
+                          height: 38,
+                          width: 38,
+                          alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade100,
                             borderRadius: BorderRadius.circular(8),
@@ -205,7 +215,9 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                           ),
                         ],
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          height: 38,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade100,
                             borderRadius: BorderRadius.circular(8),
@@ -249,7 +261,7 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Image.asset(
-                                'assets/images/plenorhub_logo.png',
+                                'assets/images/plenorhub_symbol.png',
                                 height: isCompact ? 48 : 64,
                               ),
                               SizedBox(width: isCompact ? 12 : 16),
@@ -291,110 +303,127 @@ class _MerchantLoginScreenState extends State<MerchantLoginScreen> {
                                 ),
                               ],
                             ),
-                              child: Form(
-                                key: _formKey,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    Text(
-                                      context.tr('sign_in'),
-                                      style: const TextStyle(
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 32),
-                                    
-                                    // Error message
-                                    if (_error != null) ...[
-                                      Container(
-                                        padding: const EdgeInsets.all(12),
-                                        decoration: BoxDecoration(
-                                          color: MerchantColors.error.withValues(alpha: 0.1),
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(color: MerchantColors.error.withValues(alpha: 0.3)),
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            const Icon(Icons.error_outline, color: MerchantColors.error, size: 20),
-                                            const SizedBox(width: 12),
-                                            Expanded(
-                                              child: Text(
-                                                _error!,
-                                                style: const TextStyle(color: MerchantColors.error),
-                                              ),
-                                            ),
-                                          ],
+                              child: AutofillGroup(
+                                // Only a successful login should offer to save credentials.
+                                onDisposeAction: AutofillContextAction.cancel,
+                                child: Form(
+                                  key: _formKey,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      Text(
+                                        context.tr('sign_in'),
+                                        style: const TextStyle(
+                                          fontSize: 24,
+                                          fontWeight: FontWeight.bold,
                                         ),
                                       ),
-                                      const SizedBox(height: 24),
-                                    ],
-                                    
-                                    // Email field
-                                    TextFormField(
-                                      controller: _emailController,
-                                      keyboardType: TextInputType.emailAddress,
-                                      decoration: InputDecoration(
-                                        labelText: context.tr('email'),
-                                        prefixIcon: const Icon(Icons.email_outlined),
-                                      ),
-                                      validator: (value) {
-                                        if (value == null || value.isEmpty) {
-                                          return 'Please enter your email address';
-                                        }
-                                        if (!value.contains('@')) {
-                                          return 'Please enter a valid email address';
-                                        }
-                                        return null;
-                                      },
-                                    ),
-                                    const SizedBox(height: 16),
-                                    
-                                    // Password field
-                                    TextFormField(
-                                      controller: _passwordController,
-                                      obscureText: _obscurePassword,
-                                      decoration: InputDecoration(
-                                        labelText: context.tr('password'),
-                                        prefixIcon: const Icon(Icons.lock_outlined),
-                                        suffixIcon: IconButton(
-                                          icon: Icon(
-                                            _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                                      const SizedBox(height: 32),
+                                      
+                                      // Error message
+                                      if (_error != null) ...[
+                                        Container(
+                                          padding: const EdgeInsets.all(12),
+                                          decoration: BoxDecoration(
+                                            color: MerchantColors.error.withValues(alpha: 0.1),
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(color: MerchantColors.error.withValues(alpha: 0.3)),
                                           ),
-                                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                                          child: Row(
+                                            children: [
+                                              const Icon(Icons.error_outline, color: MerchantColors.error, size: 20),
+                                              const SizedBox(width: 12),
+                                              Expanded(
+                                                child: Text(
+                                                  _error!,
+                                                  style: const TextStyle(color: MerchantColors.error),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(height: 24),
+                                      ],
+                                      
+                                      // Email field
+                                      TextFormField(
+                                        controller: _emailController,
+                                        focusNode: _emailFocus,
+                                        keyboardType: TextInputType.emailAddress,
+                                        textInputAction: TextInputAction.next,
+                                        key: const ValueKey('login-username'),
+                                        autofillHints: const [AutofillHints.username],
+                                        autocorrect: false,
+                                        enableSuggestions: false,
+                                        onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
+                                        decoration: InputDecoration(
+                                          labelText: context.tr('email'),
+                                          prefixIcon: const Icon(Icons.email_outlined),
+                                        ),
+                                        validator: (value) {
+                                          if (value == null || value.isEmpty) {
+                                            return 'Please enter your email address';
+                                          }
+                                          if (!value.contains('@')) {
+                                            return 'Please enter a valid email address';
+                                          }
+                                          return null;
+                                        },
+                                      ),
+                                      const SizedBox(height: 16),
+                                      
+                                      // Password field
+                                      TextFormField(
+                                        controller: _passwordController,
+                                        focusNode: _passwordFocus,
+                                        obscureText: _obscurePassword,
+                                        textInputAction: TextInputAction.done,
+                                        key: const ValueKey('login-password'),
+                                        autofillHints: const [AutofillHints.password],
+                                        autocorrect: false,
+                                        enableSuggestions: false,
+                                        decoration: InputDecoration(
+                                          labelText: context.tr('password'),
+                                          prefixIcon: const Icon(Icons.lock_outlined),
+                                          suffixIcon: IconButton(
+                                            icon: Icon(
+                                              _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                                            ),
+                                            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                                          ),
+                                        ),
+                                        validator: (value) {
+                                          if (value == null || value.isEmpty) {
+                                            return 'Please enter your password';
+                                          }
+                                          return null;
+                                        },
+                                        onFieldSubmitted: (_) => _handleLogin(),
+                                      ),
+                                      const SizedBox(height: 32),
+                                      
+                                      // Login button
+                                      SizedBox(
+                                        height: 50,
+                                        child: ElevatedButton(
+                                          onPressed: _isLoading ? null : _handleLogin,
+                                          child: _isLoading
+                                              ? const SizedBox(
+                                                  width: 24,
+                                                  height: 24,
+                                                  child: CircularProgressIndicator(
+                                                    strokeWidth: 2,
+                                                    color: Colors.white,
+                                                  ),
+                                                )
+                                              : Text(
+                                                  context.tr('sign_in'),
+                                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                                                ),
                                         ),
                                       ),
-                                      validator: (value) {
-                                        if (value == null || value.isEmpty) {
-                                          return 'Please enter your password';
-                                        }
-                                        return null;
-                                      },
-                                      onFieldSubmitted: (_) => _handleLogin(),
-                                    ),
-                                    const SizedBox(height: 32),
-                                    
-                                    // Login button
-                                    SizedBox(
-                                      height: 50,
-                                      child: ElevatedButton(
-                                        onPressed: _isLoading ? null : _handleLogin,
-                                        child: _isLoading
-                                            ? const SizedBox(
-                                                width: 24,
-                                                height: 24,
-                                                child: CircularProgressIndicator(
-                                                  strokeWidth: 2,
-                                                  color: Colors.white,
-                                                ),
-                                              )
-                                            : Text(
-                                                context.tr('sign_in'),
-                                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                                              ),
-                                      ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),

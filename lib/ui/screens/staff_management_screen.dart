@@ -87,6 +87,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
   final MerchantAuthService _authService = MerchantAuthService();
   
   List<Map<String, dynamic>> _staff = [];
+  // ignore: unused_field
   Map<String, String> _availablePermissions = {};
   bool _isLoading = true;
   String? _error;
@@ -139,10 +140,18 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
       });
     } catch (e) {
       setState(() {
-        _error = e.toString();
+        _error = _cleanErrorMessage(e);
         _isLoading = false;
       });
     }
+  }
+
+  String _cleanErrorMessage(dynamic e) {
+    var str = e.toString();
+    if (str.startsWith('Exception: ')) {
+      str = str.substring(11);
+    }
+    return str;
   }
 
   Future<void> _showAddStaffDialog() async {
@@ -152,6 +161,8 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     // Pre-select basic permissions
     List<String> selectedPermissions = List.from(_basicPermissionKeys);
     bool showAdvanced = false;
+    bool isSubmitting = false;
+    String? dialogError;
 
     await showDialog(
       context: context,
@@ -356,6 +367,29 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                       ),
                     ),
                   ),
+                  if (dialogError != null)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.red.withOpacity(0.3)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.error_outline, color: Colors.red, size: 18),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              dialogError!,
+                              style: const TextStyle(color: Colors.red, fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   // Actions
                   Container(
                     padding: const EdgeInsets.all(20),
@@ -367,33 +401,56 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         TextButton(
-                          onPressed: () => Navigator.pop(context),
+                          onPressed: isSubmitting ? null : () => Navigator.pop(context),
                           child: Text(_s.cancel),
                         ),
                         const SizedBox(width: 12),
                         FilledButton.icon(
-                          onPressed: () async {
-                            if (nameController.text.isEmpty) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(_s.pleaseEnterName)),
-                              );
-                              return;
-                            }
-                            if (emailController.text.isEmpty) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(_s.pleaseEnterEmail)),
-                              );
-                              return;
-                            }
-                            Navigator.pop(context);
-                            await _addStaff(
-                              name: nameController.text,
-                              email: emailController.text,
-                              role: selectedRole,
-                              permissions: selectedRole == 'merchant_staff' ? selectedPermissions : null,
-                            );
-                          },
-                          icon: const Icon(Icons.check, size: 18),
+                          onPressed: isSubmitting
+                              ? null
+                              : () async {
+                                  final name = nameController.text.trim();
+                                  final email = emailController.text.trim();
+                                  if (name.isEmpty) {
+                                    setDialogState(() => dialogError = _s.pleaseEnterName);
+                                    return;
+                                  }
+                                  if (email.isEmpty) {
+                                    setDialogState(() => dialogError = _s.pleaseEnterEmail);
+                                    return;
+                                  }
+                                  setDialogState(() {
+                                    isSubmitting = true;
+                                    dialogError = null;
+                                  });
+                                  try {
+                                    await _api.addStaff(
+                                      name: name,
+                                      email: email,
+                                      role: selectedRole,
+                                      permissions: selectedRole == 'merchant_staff' ? selectedPermissions : null,
+                                    );
+                                    if (context.mounted) {
+                                      Navigator.pop(context);
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text(_s.staffAdded), backgroundColor: Colors.green),
+                                      );
+                                    }
+                                    await _loadStaff();
+                                  } catch (e) {
+                                    setDialogState(() {
+                                      isSubmitting = false;
+                                      dialogError = _cleanErrorMessage(e);
+                                    });
+                                  }
+                                },
+                          icon: isSubmitting
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                )
+                              : const Icon(Icons.check, size: 18),
                           label: Text(_s.add),
                         ),
                       ],
@@ -540,33 +597,15 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     );
   }
 
-  Future<void> _addStaff({
-    required String name,
-    required String email,
-    required String role,
-    List<String>? permissions,
-  }) async {
-    try {
-      await _api.addStaff(name: name, email: email, role: role, permissions: permissions);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_s.staffAdded), backgroundColor: Colors.green),
-        );
-      }
-      await _loadStaff();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-        );
-      }
-    }
-  }
-
   Future<void> _showEditStaffDialog(Map<String, dynamic> staff) async {
     String selectedRole = staff['role'] as String? ?? 'merchant_staff';
     List<String> selectedPermissions = List<String>.from(staff['permissions'] as List? ?? []);
     bool showAdvanced = selectedPermissions.any((p) => _advancedPermissionKeys.contains(p));
+    bool isSaving = false;
+    String? editError;
+    final nameController = TextEditingController(text: staff['name'] as String? ?? '');
+    final emailController = TextEditingController(text: staff['email'] as String? ?? '');
+    final editFormKey = GlobalKey<FormState>();
 
     await showDialog(
       context: context,
@@ -628,11 +667,38 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                   Flexible(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(_s.role, style: const TextStyle(fontWeight: FontWeight.w600)),
-                          const SizedBox(height: 8),
+                      child: Form(
+                        key: editFormKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            TextFormField(
+                              controller: nameController,
+                              decoration: InputDecoration(
+                                labelText: _s.isChinese ? '员工姓名' : 'Staff Name',
+                                prefixIcon: const Icon(Icons.person_outline),
+                                border: const OutlineInputBorder(),
+                              ),
+                              validator: (v) => (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+                            ),
+                            const SizedBox(height: 12),
+                            TextFormField(
+                              controller: emailController,
+                              decoration: InputDecoration(
+                                labelText: _s.isChinese ? '电子邮箱' : 'Email Address',
+                                prefixIcon: const Icon(Icons.email_outlined),
+                                border: const OutlineInputBorder(),
+                              ),
+                              keyboardType: TextInputType.emailAddress,
+                              validator: (v) {
+                                if (v == null || v.trim().isEmpty) return 'Email is required';
+                                if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(v.trim())) return 'Invalid email';
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            Text(_s.role, style: const TextStyle(fontWeight: FontWeight.w600)),
+                            const SizedBox(height: 8),
                           _buildRoleCard(
                             title: _s.adminRole,
                             subtitle: _s.adminRoleDesc,
@@ -717,6 +783,30 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                       ),
                     ),
                   ),
+                ),
+                  if (editError != null)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.red.withOpacity(0.3)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.error_outline, color: Colors.red, size: 18),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              editError!,
+                              style: const TextStyle(color: Colors.red, fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   // Actions
                   Container(
                     padding: const EdgeInsets.all(16),
@@ -724,20 +814,48 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         TextButton(
-                          onPressed: () => Navigator.pop(context),
+                          onPressed: isSaving ? null : () => Navigator.pop(context),
                           child: Text(_s.cancel),
                         ),
                         const SizedBox(width: 12),
                         FilledButton(
-                          onPressed: () async {
-                            Navigator.pop(context);
-                            await _updateStaff(
-                              staffId: staff['id'] as int,
-                              role: selectedRole,
-                              permissions: selectedRole == 'merchant_staff' ? selectedPermissions : [],
-                            );
-                          },
-                          child: Text(_s.save),
+                          onPressed: isSaving
+                              ? null
+                              : () async {
+                                  if (!editFormKey.currentState!.validate()) return;
+                                  setDialogState(() {
+                                    isSaving = true;
+                                    editError = null;
+                                  });
+                                  try {
+                                    await _api.updateStaff(
+                                      staffId: staff['id'] as int,
+                                      name: nameController.text.trim(),
+                                      email: emailController.text.trim(),
+                                      role: selectedRole,
+                                      permissions: selectedRole == 'merchant_staff' ? selectedPermissions : [],
+                                    );
+                                    if (context.mounted) {
+                                      Navigator.pop(context);
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text(_s.staffUpdated), backgroundColor: Colors.green),
+                                      );
+                                    }
+                                    await _loadStaff();
+                                  } catch (e) {
+                                    setDialogState(() {
+                                      isSaving = false;
+                                      editError = _cleanErrorMessage(e);
+                                    });
+                                  }
+                                },
+                          child: isSaving
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                )
+                              : Text(_s.save),
                         ),
                       ],
                     ),
@@ -749,28 +867,6 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
         },
       ),
     );
-  }
-
-  Future<void> _updateStaff({
-    required int staffId,
-    required String role,
-    required List<String> permissions,
-  }) async {
-    try {
-      await _api.updateStaff(staffId: staffId, role: role, permissions: permissions);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_s.staffUpdated), backgroundColor: Colors.green),
-        );
-      }
-      await _loadStaff();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-        );
-      }
-    }
   }
 
   Future<void> _confirmRemoveStaff(Map<String, dynamic> staff) async {
@@ -811,7 +907,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(_cleanErrorMessage(e)), backgroundColor: Colors.red),
         );
       }
     }
@@ -820,7 +916,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
   @override
   Widget build(BuildContext context) {
     final session = _authService.currentSession;
-    final hasPermission = session?.hasPermission('staff:manage') ?? false;
+    final hasPermission = (session?.isMerchantAdmin ?? false) || (session?.hasPermission('staff:manage') ?? false);
 
     if (!hasPermission) {
       return Scaffold(

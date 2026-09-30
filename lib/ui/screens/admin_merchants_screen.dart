@@ -577,18 +577,20 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
                               },
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          AdminIconButton(
-                            icon: Icons.add,
-                            onPressed: _showAddMerchantDialog,
-                            tooltip: context.tr('add_merchant'),
-                          ),
-                          const SizedBox(width: 8),
-                          AdminIconButton(
-                            icon: Icons.mail_outline,
-                            onPressed: _showInviteMerchantDialog,
-                            tooltip: context.tr('invite'),
-                          ),
+                          if (MerchantAuthService().currentSession?.canEditMerchants ?? false) ...[
+                            const SizedBox(width: 8),
+                            AdminIconButton(
+                              icon: Icons.add,
+                              onPressed: _showAddMerchantDialog,
+                              tooltip: context.tr('add_merchant'),
+                            ),
+                            const SizedBox(width: 8),
+                            AdminIconButton(
+                              icon: Icons.mail_outline,
+                              onPressed: _showInviteMerchantDialog,
+                              tooltip: context.tr('invite'),
+                            ),
+                          ],
                         ],
                       ),
                     ],
@@ -648,18 +650,20 @@ class _AdminMerchantsScreenState extends State<AdminMerchantsScreen> {
                         },
                       ),
                       const SizedBox(width: 16),
-                      AdminPrimaryButton(
-                        onPressed: _showAddMerchantDialog,
-                        icon: Icons.add,
-                        label: context.tr('add_merchant'),
-                      ),
-                      const SizedBox(width: 12),
-                      AdminSecondaryButton(
-                        onPressed: _showInviteMerchantDialog,
-                        icon: Icons.mail_outline,
-                        label: context.tr('invite'),
-                      ),
-                      const SizedBox(width: 8),
+                      if (MerchantAuthService().currentSession?.canEditMerchants ?? false) ...[
+                        AdminPrimaryButton(
+                          onPressed: _showAddMerchantDialog,
+                          icon: Icons.add,
+                          label: context.tr('add_merchant'),
+                        ),
+                        const SizedBox(width: 12),
+                        AdminSecondaryButton(
+                          onPressed: _showInviteMerchantDialog,
+                          icon: Icons.mail_outline,
+                          label: context.tr('invite'),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       IconButton(
                         onPressed: _loadMerchants,
                         icon: const Icon(Icons.refresh),
@@ -1014,10 +1018,8 @@ class _MerchantCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final status = merchant['status'] as String? ?? 'pending';
     final session = MerchantAuthService().currentSession;
-    final canManageMerchants =
-        session?.role == 'super_admin' ||
-        session?.role == 'admin' ||
-        session?.role == 'plenorhub_admin';
+    final canEditMerchants = session?.canEditMerchants ?? false;
+    final canChangeStatus = session?.canChangeMerchantStatus ?? false;
     final isPendingInvitation = merchant['is_pending_invitation'] == true ||
         merchant['record_type'] == 'invitation';
     final isDeletedMerchant = status == 'deleted';
@@ -1172,7 +1174,7 @@ class _MerchantCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  if (canManageMerchants) ...[
+                  if (canChangeStatus) ...[
                     if (isPendingInvitation)
                       IconButton(
                         onPressed: onDelete,
@@ -1198,7 +1200,7 @@ class _MerchantCard extends StatelessWidget {
                         tooltip: context.tr('delete'),
                       ),
                   ],
-                  if (!isPendingInvitation && !isDeletedMerchant)
+                  if (canEditMerchants && onEdit != null && !isPendingInvitation && !isDeletedMerchant)
                     IconButton(
                       onPressed: onEdit,
                       icon: const Icon(Icons.edit_outlined, size: 20),
@@ -1284,10 +1286,8 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
     final coverImageUrl = m['banner_url'] ?? m['logo_url'];
     final status = (m['status'] as String?) ?? 'pending';
     final session = MerchantAuthService().currentSession;
-    final canManageMerchants =
-        session?.role == 'super_admin' ||
-        session?.role == 'admin' ||
-        session?.role == 'plenorhub_admin';
+    final canEditMerchants = session?.canEditMerchants ?? false;
+    final canChangeStatus = session?.canChangeMerchantStatus ?? false;
     final isPendingInvitation = m['is_pending_invitation'] == true ||
         m['record_type'] == 'invitation';
     final isDeletedMerchant = status == 'deleted';
@@ -1582,7 +1582,7 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
                 builder: (context) {
                   final bool isMobile = MediaQuery.of(context).size.width < 600;
                   final List<Widget> buttons = [];
-                  if (canManageMerchants) {
+                  if (canChangeStatus) {
                     if (isPendingInvitation) {
                       buttons.add(
                         OutlinedButton.icon(
@@ -1645,7 +1645,7 @@ class _MerchantDetailDialogState extends State<_MerchantDetailDialog> {
                       ),
                     );
                   }
-                  if (!isPendingInvitation && !isDeletedMerchant) {
+                  if (canEditMerchants && widget.onEdit != null && !isPendingInvitation && !isDeletedMerchant) {
                     buttons.add(
                       OutlinedButton.icon(
                         onPressed: widget.onEdit,
