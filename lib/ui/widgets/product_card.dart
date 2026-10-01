@@ -63,9 +63,11 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final status = product['status'] as String? ?? 'active';
-    final statusColor = status == 'active' ? MerchantColors.success : Colors.grey;
-    final statusKey = status == 'active' ? 'in_stock' : 'out_of_stock';
+    final inventory = (product['inventory'] as num?)?.toInt() ?? 0;
+    final rawStatus = product['status'] as String? ?? 'active';
+    final isOutOfStock = inventory <= 0 || rawStatus == 'out_of_stock';
+    final statusColor = !isOutOfStock && rawStatus == 'active' ? MerchantColors.success : Colors.grey;
+    final statusKey = !isOutOfStock && rawStatus == 'active' ? 'in_stock' : 'out_of_stock';
     final channelKeys = _channelKeys;
 
     return GestureDetector(
@@ -283,12 +285,24 @@ class ProductCard extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.inventory_2_outlined, size: 12, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                                Icon(
+                                  Icons.inventory_2_outlined,
+                                  size: 12,
+                                  color: inventory <= 0
+                                      ? MerchantColors.error
+                                      : (isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                                ),
                                 const SizedBox(width: 3),
                                 Flexible(
                                   child: Text(
-                                    '${context.tr('stock')}: ${product['inventory'] ?? 0}',
-                                    style: TextStyle(fontSize: 10, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                                    '${context.tr('stock')}: $inventory',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: inventory <= 0
+                                          ? MerchantColors.error
+                                          : (isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                                      fontWeight: inventory <= 0 ? FontWeight.w600 : FontWeight.normal,
+                                    ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -331,11 +345,23 @@ class ProductCard extends StatelessWidget {
                     else
                       Row(
                         children: [
-                          Icon(Icons.inventory_2_outlined, size: 12, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                          Icon(
+                            Icons.inventory_2_outlined,
+                            size: 12,
+                            color: inventory <= 0
+                                ? MerchantColors.error
+                                : (isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                          ),
                           const SizedBox(width: 3),
                           Text(
-                            '${context.tr('stock')}: ${product['inventory'] ?? 0}',
-                            style: TextStyle(fontSize: 10, color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                            '${context.tr('stock')}: $inventory',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: inventory <= 0
+                                  ? MerchantColors.error
+                                  : (isDark ? Colors.white54 : MerchantColors.lightTextSecondary),
+                              fontWeight: inventory <= 0 ? FontWeight.w600 : FontWeight.normal,
+                            ),
                           ),
                         ],
                       ),
