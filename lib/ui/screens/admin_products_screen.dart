@@ -221,9 +221,11 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
         final usdPrice = double.tryParse(product['usd_price']?.toString() ?? '0') ?? 0;
         final merchantCurrency = product['price_currency']?.toString() ?? 'USD';
         final rawPrice = double.tryParse(product['fiat_price']?.toString() ?? product['price']?.toString() ?? '0') ?? 0;
-        final stock = product['inventory'] ?? product['stock'] ?? 0;
-        final status = product['status'] ?? 'active';
-        final statusColor = status == 'active' ? Colors.green : Colors.grey;
+        final stock = int.tryParse(product['inventory']?.toString() ?? product['stock']?.toString() ?? '0') ?? 0;
+        final rawStatus = (product['status']?.toString() ?? 'active').toLowerCase();
+        final isOutOfStock = stock <= 0 || rawStatus == 'out_of_stock';
+        final statusColor = !isOutOfStock && rawStatus == 'active' ? Colors.green : Colors.grey;
+        final displayStatus = isOutOfStock ? 'OUT OF STOCK' : rawStatus.toUpperCase();
 
         return Container(
           margin: const EdgeInsets.only(bottom: 8),
@@ -274,7 +276,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
-                    status.toUpperCase(),
+                    displayStatus,
                     style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: statusColor),
                   ),
                 ),
