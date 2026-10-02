@@ -423,13 +423,13 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       bytes = rescaled;
     }
 
-    final maxSize = isLogo ? 2 * 1024 * 1024 : 5 * 1024 * 1024;
+    final maxSize = isLogo ? 10 * 1024 * 1024 : 25 * 1024 * 1024;
     if (bytes.length > maxSize) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Image must be smaller than ${isLogo ? "2MB" : "5MB"}',
+              'Image must be smaller than ${isLogo ? "10MB" : "25MB"}',
             ),
             backgroundColor: MerchantColors.error,
           ),
