@@ -675,14 +675,14 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                     onTap: isUploading
                                         ? null
                                         : () async {
-                                            const maxSize = 5 * 1024 * 1024;
+                                            const maxSize = 25 * 1024 * 1024;
 
                                             Future<void> addOne(Uint8List bytes, String name) async {
                                               if (bytes.length > maxSize) {
                                                 if (dialogContext.mounted) {
                                                   ScaffoldMessenger.of(dialogContext).showSnackBar(
                                                     SnackBar(
-                                                      content: Text('Image too large. Maximum size is 5MB.'),
+                                                      content: Text('Image too large. Maximum size is 25MB.'),
                                                       backgroundColor: MerchantColors.warning,
                                                     ),
                                                   );
