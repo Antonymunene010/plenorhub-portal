@@ -402,6 +402,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
     final imageDrafts = productImageDrafts(product);
     bool imagesDirty = false;
     bool isUploading = false;
+    double overallUploadProgress = 0.0;
 
 
     // Category state
@@ -776,6 +777,8 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                   children: [
                                     ProductImageThumbnail(
                                       isCover: imageIndex == 0,
+                                      isUploading: d.isUploading,
+                                      uploadProgress: d.uploadProgress,
                                       onSelectCover: isUploading ? null : () {
                                         setDialogState(() {
                                           selectCoverImage(imageDrafts, imageIndex);
@@ -1672,6 +1675,53 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                         ], // Close ExpansionTile children array
                       ), // Close ExpansionTile
                     ), // Close Theme
+                  if (isUploading) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Uploading...',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
+                                ),
+                              ),
+                              Text(
+                                '${(overallUploadProgress * 100).clamp(0, 100).toInt()}%',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: MerchantColors.primaryTeal,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: overallUploadProgress > 0 ? overallUploadProgress.clamp(0.0, 1.0) : null,
+                              minHeight: 6,
+                              backgroundColor: isDark ? Colors.white12 : Colors.grey.shade300,
+                              valueColor: const AlwaysStoppedAnimation<Color>(MerchantColors.primaryTeal),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ], // Close main Column children (all form fields)
               ), // Close Column
             ), // Close SingleChildScrollView
@@ -1693,7 +1743,18 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                   return;
                 }
                 
-                setDialogState(() => isUploading = true);
+                setDialogState(() {
+                  isUploading = true;
+                  overallUploadProgress = 0.0;
+                });
+
+                void updateOverallProgress() {
+                  final pending = imageDrafts.where((img) => img.bytes != null).toList();
+                  if (pending.isNotEmpty) {
+                    final total = pending.map((img) => img.uploadProgress).fold(0.0, (a, b) => a + b);
+                    overallUploadProgress = total / pending.length;
+                  }
+                }
                 
                 // Calculate inventory from variant stocks if variants exist
                 final computedInventory = status == 'out_of_stock'
@@ -1735,7 +1796,26 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                           return d.url!.trim();
                         }
                         if (d.bytes != null && d.name != null) {
-                          final res = await _api.uploadProductImage(productId, d.bytes!.toList(), d.name!);
+                          setDialogState(() {
+                            d.isUploading = true;
+                            d.uploadProgress = 0.0;
+                          });
+                          final res = await _api.uploadProductImage(
+                            productId,
+                            d.bytes!.toList(),
+                            d.name!,
+                            onProgress: (p) {
+                              setDialogState(() {
+                                d.uploadProgress = p;
+                                updateOverallProgress();
+                              });
+                            },
+                          );
+                          setDialogState(() {
+                            d.isUploading = false;
+                            d.uploadProgress = 1.0;
+                            updateOverallProgress();
+                          });
                           final url = res['image_url']?.toString();
                           return (url != null && url.trim().isNotEmpty) ? url.trim() : null;
                         }
@@ -1761,7 +1841,26 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                     if (imageDrafts.isNotEmpty) {
                       final uploadTasks = imageDrafts.map((d) async {
                         if (d.bytes != null && d.name != null) {
-                          final res = await _api.uploadProductImage(productId, d.bytes!.toList(), d.name!);
+                          setDialogState(() {
+                            d.isUploading = true;
+                            d.uploadProgress = 0.0;
+                          });
+                          final res = await _api.uploadProductImage(
+                            productId,
+                            d.bytes!.toList(),
+                            d.name!,
+                            onProgress: (p) {
+                              setDialogState(() {
+                                d.uploadProgress = p;
+                                updateOverallProgress();
+                              });
+                            },
+                          );
+                          setDialogState(() {
+                            d.isUploading = false;
+                            d.uploadProgress = 1.0;
+                            updateOverallProgress();
+                          });
                           final url = res['image_url']?.toString();
                           return (url != null && url.trim().isNotEmpty) ? url.trim() : null;
                         }
@@ -1823,7 +1922,12 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                     );
                   }
                 } catch (e) {
-                  setDialogState(() => isUploading = false);
+                  setDialogState(() {
+                    isUploading = false;
+                    for (final d in imageDrafts) {
+                      d.isUploading = false;
+                    }
+                  });
                   if (dialogContext.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text('${context.tr('error')}: $e'), backgroundColor: MerchantColors.error),
@@ -1832,10 +1936,20 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                 }
               },
               child: isUploading
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${(overallUploadProgress * 100).clamp(0, 100).toInt()}%',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                      ],
                     )
                   : Text(context.tr('save')),
             ),

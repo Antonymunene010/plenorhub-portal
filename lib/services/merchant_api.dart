@@ -108,8 +108,13 @@ class MerchantApi {
   Future<void> deleteProductVariant(String productId, String variantId) =>
       _catalog.deleteProductVariant(productId, variantId);
 
-  Future<Map<String, dynamic>> uploadProductImage(String productId, List<int> imageBytes, String filename) =>
-      _catalog.uploadProductImage(productId, imageBytes, filename);
+  Future<Map<String, dynamic>> uploadProductImage(
+    String productId,
+    List<int> imageBytes,
+    String filename, {
+    void Function(double progress)? onProgress,
+  }) =>
+      _catalog.uploadProductImage(productId, imageBytes, filename, onProgress: onProgress);
 
   Future<List<Map<String, dynamic>>> fetchOrders({String? status}) => _catalog.fetchOrders(status: status);
 
