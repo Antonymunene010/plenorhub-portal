@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:universal_html/html.dart' as html;
 
+import '../../services/image_compress_service.dart';
 import '../../services/localization_service.dart';
 import '../../services/merchant_api.dart';
 import '../../theme/merchant_theme.dart';
@@ -402,9 +403,6 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
     bool imagesDirty = false;
     bool isUploading = false;
 
-    ImageDraft? createdFirstDraft;
-    String? createdFirstUrl;
-
 
     // Category state
     String? selectedCategory = product?['category'] as String?;
@@ -690,8 +688,10 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                                 return;
                                               }
 
+                                              final compressed = await compressImageBytes(bytes, maxDimension: 1200, quality: 0.82);
+
                                               setDialogState(() {
-                                                imageDrafts.add(ImageDraft(bytes: bytes, name: name));
+                                                imageDrafts.add(ImageDraft(bytes: compressed, name: name));
                                                 imagesDirty = true;
                                               });
                                             }
@@ -1728,83 +1728,68 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                   String productId;
                   if (isEditing) {
                     productId = product['id'].toString();
-                    await _api.updateProduct(productId, data);
-                  } else {
-                    Map<String, dynamic> created;
 
-                    final firstPending = imageDrafts.isNotEmpty ? imageDrafts.first : null;
-                    if (firstPending != null && firstPending.bytes != null && firstPending.name != null) {
-                      createdFirstDraft = firstPending;
-                      created = await _api.createProductWithImage(
-                        name: nameController.text,
-                        price: double.tryParse(priceController.text) ?? 0,
-                        inventory: computedInventory,
-                        description: descriptionController.text,
-                        category: selectedCategory,
-                        status: status,
-                        imageBytes: firstPending.bytes!.toList(),
-                        imageName: firstPending.name,
-                        // Shipping fields
-                        isPhysical: isPhysical,
-                        weight: isPhysical ? double.tryParse(weightController.text) : null,
-                        weightUnit: isPhysical ? weightUnit : null,
-                        length: isPhysical ? double.tryParse(lengthController.text) : null,
-                        width: isPhysical ? double.tryParse(widthController.text) : null,
-                        height: isPhysical ? double.tryParse(heightController.text) : null,
-                        dimensionUnit: isPhysical ? dimensionUnit : null,
-                        channelKeys: selectedChannelKeys.toList(),
-                      );
-                      createdFirstUrl = created['image_url']?.toString();
-                    } else {
-                      created = await _api.createProduct(data);
+                    if (imagesDirty) {
+                      final uploadTasks = imageDrafts.map((d) async {
+                        if (d.url != null && d.url!.trim().isNotEmpty && d.bytes == null) {
+                          return d.url!.trim();
+                        }
+                        if (d.bytes != null && d.name != null) {
+                          final res = await _api.uploadProductImage(productId, d.bytes!.toList(), d.name!);
+                          final url = res['image_url']?.toString();
+                          return (url != null && url.trim().isNotEmpty) ? url.trim() : null;
+                        }
+                        return null;
+                      });
+                      final results = await Future.wait(uploadTasks);
+                      final finalUrls = results.whereType<String>().toList();
+                      data['images'] = finalUrls;
+                      if (finalUrls.isNotEmpty) {
+                        data['image_url'] = finalUrls.first;
+                      }
                     }
 
+                    await _api.updateProduct(productId, data);
+                  } else {
+                    final created = await _api.createProduct(data);
                     final idValue = created['id'];
                     if (idValue == null) {
                       throw Exception('Product created but no id returned');
                     }
                     productId = idValue.toString();
-                  }
 
-                  if (imagesDirty || (!isEditing && imageDrafts.isNotEmpty)) {
-                    final finalUrls = <String>[];
-
-                    for (final d in imageDrafts) {
-                      if (createdFirstDraft != null && identical(d, createdFirstDraft) && createdFirstUrl != null && createdFirstUrl!.trim().isNotEmpty) {
-                        finalUrls.add(createdFirstUrl!.trim());
-                        continue;
-                      }
-
-                      if (d.url != null && d.url!.trim().isNotEmpty && d.bytes == null) {
-                        finalUrls.add(d.url!.trim());
-                        continue;
-                      }
-
-                      if (d.bytes != null && d.name != null) {
-                        final res = await _api.uploadProductImage(productId, d.bytes!.toList(), d.name!);
-                        final url = res['image_url']?.toString();
-                        if (url != null && url.trim().isNotEmpty) {
-                          finalUrls.add(url.trim());
+                    if (imageDrafts.isNotEmpty) {
+                      final uploadTasks = imageDrafts.map((d) async {
+                        if (d.bytes != null && d.name != null) {
+                          final res = await _api.uploadProductImage(productId, d.bytes!.toList(), d.name!);
+                          final url = res['image_url']?.toString();
+                          return (url != null && url.trim().isNotEmpty) ? url.trim() : null;
                         }
+                        if (d.url != null && d.url!.trim().isNotEmpty) {
+                          return d.url!.trim();
+                        }
+                        return null;
+                      });
+                      final results = await Future.wait(uploadTasks);
+                      final finalUrls = results.whereType<String>().toList();
+                      if (finalUrls.isNotEmpty) {
+                        await _api.setProductImages(
+                          productId,
+                          finalUrls,
+                          coverUrl: finalUrls.first,
+                        );
                       }
                     }
-
-                    await _api.setProductImages(
-                      productId,
-                      finalUrls,
-                      coverUrl: finalUrls.isNotEmpty ? finalUrls.first : null,
-                    );
                   }
 
                   if (removedVariantIds.isNotEmpty || variantDrafts.isNotEmpty) {
-                    for (final variantId in removedVariantIds) {
-                      await _api.deleteProductVariant(productId, variantId);
-                    }
+                    final deleteTasks = removedVariantIds.map((variantId) => _api.deleteProductVariant(productId, variantId));
+                    await Future.wait(deleteTasks);
 
-                    for (final d in variantDrafts) {
+                    final variantTasks = variantDrafts.map((d) async {
                       final stock = status == 'out_of_stock'
-                                                ? 0
-                                                : int.tryParse(d.stockController.text) ?? 0;
+                          ? 0
+                          : int.tryParse(d.stockController.text) ?? 0;
                       final priceAdj = double.tryParse(d.priceAdjustmentController.text) ?? 0;
                       final sku = d.skuController.text.trim();
 
@@ -1823,7 +1808,8 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                       } else {
                         await _api.updateProductVariant(productId, d.id!, payload);
                       }
-                    }
+                    });
+                    await Future.wait(variantTasks);
                   }
                   
                   if (dialogContext.mounted) {
