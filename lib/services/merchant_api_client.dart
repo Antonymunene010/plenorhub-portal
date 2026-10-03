@@ -164,7 +164,10 @@ class MerchantApiClient {
         fields.forEach((k, v) => formData.append(k, v));
       }
       for (final file in files) {
-        final blob = html.Blob([file.bytes], inferContentType(file.filename));
+        final Uint8List u8 = file.bytes is Uint8List
+            ? (file.bytes as Uint8List)
+            : Uint8List.fromList(file.bytes);
+        final blob = html.Blob([u8], inferContentType(file.filename));
         formData.appendBlob(file.fieldName, blob, file.filename);
       }
 
@@ -297,7 +300,7 @@ class MerchantApiClient {
       'png' => 'image/png',
       'gif' => 'image/gif',
       'webp' => 'image/webp',
-      _ => 'application/octet-stream',
+      _ => 'image/jpeg',
     };
   }
 
