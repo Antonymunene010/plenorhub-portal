@@ -8,6 +8,7 @@ class ProductImageThumbnail extends StatelessWidget {
     required this.image,
     required this.isCover,
     required this.onSelectCover,
+    this.onEdit,
     this.isUploading = false,
     this.uploadProgress = 0.0,
   });
@@ -15,6 +16,7 @@ class ProductImageThumbnail extends StatelessWidget {
   final Widget image;
   final bool isCover;
   final VoidCallback? onSelectCover;
+  final VoidCallback? onEdit;
   final bool isUploading;
   final double uploadProgress;
 
@@ -75,6 +77,30 @@ class ProductImageThumbnail extends StatelessWidget {
                             color: Colors.white,
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (onEdit != null && !isUploading)
+                    Positioned(
+                      right: 4,
+                      top: 4,
+                      child: Tooltip(
+                        message: 'Crop / Rescale',
+                        child: Material(
+                          color: Colors.black.withValues(alpha: 0.65),
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: onEdit,
+                            child: const Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Icon(
+                                Icons.crop,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                            ),
                           ),
                         ),
                       ),

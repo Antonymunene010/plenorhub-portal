@@ -10,17 +10,23 @@ import '../../theme/merchant_theme.dart';
 class LogoRescaleDialog extends StatefulWidget {
   final Uint8List? initialImageBytes;
   final String? initialImageUrl;
+  final String? title;
+  final String? subtitle;
 
   const LogoRescaleDialog({
     super.key,
     this.initialImageBytes,
     this.initialImageUrl,
+    this.title,
+    this.subtitle,
   });
 
   static Future<Uint8List?> show(
     BuildContext context, {
     Uint8List? imageBytes,
     String? imageUrl,
+    String? title,
+    String? subtitle,
   }) {
     return showDialog<Uint8List>(
       context: context,
@@ -28,6 +34,8 @@ class LogoRescaleDialog extends StatefulWidget {
       builder: (ctx) => LogoRescaleDialog(
         initialImageBytes: imageBytes,
         initialImageUrl: imageUrl,
+        title: title,
+        subtitle: subtitle,
       ),
     );
   }
@@ -252,7 +260,7 @@ class _LogoRescaleDialogState extends State<LogoRescaleDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Rescale Store Logo',
+                  widget.title ?? 'Rescale Store Logo',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -260,7 +268,7 @@ class _LogoRescaleDialogState extends State<LogoRescaleDialog> {
                   ),
                 ),
                 Text(
-                  'Adjust scale & position to eliminate extra white or empty margin',
+                  widget.subtitle ?? 'Adjust scale & position to eliminate extra white or empty margin',
                   style: TextStyle(
                     fontSize: 12,
                     color: isDark ? Colors.white60 : MerchantColors.lightTextSecondary,
