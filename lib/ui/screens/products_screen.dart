@@ -12,6 +12,7 @@ import '../../theme/merchant_theme.dart';
 import '../widgets/product_card.dart';
 import '../widgets/product_models.dart';
 import '../widgets/product_image_thumbnail.dart';
+import '../widgets/logo_rescale_dialog.dart';
 import 'pickup_addresses_screen.dart';
 
 class MerchantProductsScreen extends StatefulWidget {
@@ -789,6 +790,25 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                           imagesDirty = true;
                                         });
                                       },
+                                      onEdit: isUploading ? null : () async {
+                                        final rescaled = await LogoRescaleDialog.show(
+                                          context,
+                                          imageBytes: d.bytes,
+                                          imageUrl: d.bytes == null ? d.url : null,
+                                          title: imageIndex == 0 ? 'Rescale / Crop Cover Photo' : 'Rescale / Crop Product Image',
+                                          subtitle: 'Adjust scale, pan, and framing for this product photo.',
+                                        );
+                                        if (rescaled != null) {
+                                          setDialogState(() {
+                                            imageDrafts[imageIndex] = ImageDraft(
+                                              bytes: rescaled,
+                                              name: d.name ?? (imageIndex == 0 ? 'product_cover.png' : 'product_image_${imageIndex + 1}.png'),
+                                              url: null,
+                                            );
+                                            imagesDirty = true;
+                                          });
+                                        }
+                                      },
                                       image: d.bytes != null
                                             ? Image.memory(d.bytes!, fit: BoxFit.cover)
                                             : (d.url != null && d.url!.isNotEmpty)
@@ -865,15 +885,50 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            'Click an image to make it the cover. The outlined image is your cover.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: isDark ? Colors.white60 : MerchantColors.lightTextSecondary,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Click an image to make it the cover. Use the crop icon to resize or adjust framing.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isDark ? Colors.white60 : MerchantColors.lightTextSecondary,
+                                ),
+                              ),
                             ),
-                          ),
+                            if (imageDrafts.isNotEmpty) ...[
+                              const SizedBox(width: 8),
+                              OutlinedButton.icon(
+                                onPressed: isUploading ? null : () async {
+                                  final coverDraft = imageDrafts[0];
+                                  final rescaled = await LogoRescaleDialog.show(
+                                    context,
+                                    imageBytes: coverDraft.bytes,
+                                    imageUrl: coverDraft.bytes == null ? coverDraft.url : null,
+                                    title: 'Rescale / Crop Cover Photo',
+                                    subtitle: 'Adjust scale and fit for the product cover photo.',
+                                  );
+                                  if (rescaled != null) {
+                                    setDialogState(() {
+                                      imageDrafts[0] = ImageDraft(
+                                        bytes: rescaled,
+                                        name: coverDraft.name ?? 'product_cover.png',
+                                        url: null,
+                                      );
+                                      imagesDirty = true;
+                                    });
+                                  }
+                                },
+                                icon: const Icon(Icons.crop, size: 16),
+                                label: const Text('Edit Cover Photo', style: TextStyle(fontSize: 12)),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ],
                     ),
