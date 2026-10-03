@@ -164,10 +164,16 @@ class MerchantCatalogApi {
     await _client.deleteJson('${_client.merchantPath}/products/$productId/variants/$variantId');
   }
 
-  Future<Map<String, dynamic>> uploadProductImage(String productId, List<int> imageBytes, String filename) async {
+  Future<Map<String, dynamic>> uploadProductImage(
+    String productId,
+    List<int> imageBytes,
+    String filename, {
+    void Function(double progress)? onProgress,
+  }) async {
     final response = await _client.sendMultipart(
       '${_client.merchantPath}/products/$productId/image',
       files: [MultipartBinary(fieldName: 'image', bytes: imageBytes, filename: filename)],
+      onProgress: onProgress,
     );
     return _client.extractMap(response);
   }

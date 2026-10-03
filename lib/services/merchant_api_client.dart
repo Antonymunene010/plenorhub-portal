@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
+import 'package:universal_html/html.dart' as html;
 
 import '../config/api_config.dart';
 import 'merchant_auth_service.dart';
@@ -142,11 +144,75 @@ class MerchantApiClient {
     Map<String, String>? fields,
     List<MultipartBinary> files = const [],
     Duration timeout = const Duration(seconds: 60),
+    void Function(double progress)? onProgress,
   }) async {
     await _ensureValidToken();
     final token = _authService.currentSession?.token;
     if (token == null || token.isEmpty) {
       throw Exception('Not authenticated');
+    }
+
+    if (kIsWeb) {
+      final completer = Completer<Map<String, dynamic>>();
+      final xhr = html.HttpRequest();
+      xhr.open(method, '${ApiConfig.baseUrl}$path');
+      xhr.setRequestHeader('Authorization', 'Bearer $token');
+      xhr.setRequestHeader('Accept', 'application/json');
+
+      final formData = html.FormData();
+      if (fields != null) {
+        fields.forEach((k, v) => formData.append(k, v));
+      }
+      for (final file in files) {
+        final blob = html.Blob([file.bytes], inferContentType(file.filename));
+        formData.appendBlob(file.fieldName, blob, file.filename);
+      }
+
+      if (onProgress != null) {
+        xhr.upload.onProgress.listen((e) {
+          if (e.lengthComputable && e.total != null && e.total! > 0) {
+            final ratio = e.loaded! / e.total!;
+            onProgress(ratio.clamp(0.0, 1.0));
+          }
+        });
+      }
+
+      xhr.onLoad.listen((_) {
+        final status = xhr.status ?? 0;
+        final text = xhr.responseText ?? '';
+        if (status >= 200 && status < 300) {
+          if (text.isEmpty) {
+            completer.complete({});
+            return;
+          }
+          try {
+            final decoded = jsonDecode(text);
+            if (decoded is Map<String, dynamic>) {
+              completer.complete(decoded);
+            } else if (decoded is Map) {
+              completer.complete(Map<String, dynamic>.from(decoded));
+            } else {
+              completer.complete({'data': decoded});
+            }
+          } catch (e) {
+            completer.completeError(Exception('Invalid response from server'));
+          }
+        } else {
+          try {
+            final decoded = jsonDecode(text);
+            final msg = (decoded is Map) ? (decoded['message'] ?? decoded['error']) : null;
+            completer.completeError(Exception(msg?.toString() ?? 'Upload failed ($status)'));
+          } catch (_) {
+            completer.completeError(Exception('Upload failed ($status)'));
+          }
+        }
+      });
+
+      xhr.onError.listen((_) => completer.completeError(Exception('Network error during upload')));
+      xhr.onTimeout.listen((_) => completer.completeError(Exception('Upload request timed out')));
+      xhr.timeout = timeout.inMilliseconds;
+      xhr.send(formData);
+      return completer.future;
     }
 
     final request = http.MultipartRequest(
@@ -171,8 +237,11 @@ class MerchantApiClient {
       );
     }
 
+    onProgress?.call(0.1);
     final streamed = await request.send().timeout(timeout);
+    onProgress?.call(0.9);
     final response = await http.Response.fromStream(streamed);
+    onProgress?.call(1.0);
     return _handleJsonResponse(response);
   }
 

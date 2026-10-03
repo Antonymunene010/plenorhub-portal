@@ -70,11 +70,19 @@ class VariantDraft {
 }
 
 class ImageDraft {
-  ImageDraft({this.url, this.bytes, this.name});
+  ImageDraft({
+    this.url,
+    this.bytes,
+    this.name,
+    this.isUploading = false,
+    this.uploadProgress = 0.0,
+  });
 
   final String? url;
   final Uint8List? bytes;
   final String? name;
+  bool isUploading;
+  double uploadProgress;
 }
 
 List<ImageDraft> productImageDrafts(Map<String, dynamic>? product) {
