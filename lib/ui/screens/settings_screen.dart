@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:universal_html/html.dart' as html;
 
+import '../../services/image_compress_service.dart';
 import '../../services/localization_service.dart';
 import '../../services/merchant_api.dart';
 import '../../services/merchant_auth_service.dart';
@@ -447,12 +448,18 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     });
 
     try {
+      final compressedBytes = await compressImageBytes(
+        bytes,
+        maxDimension: isLogo ? 800 : 1600,
+        quality: 0.85,
+      );
+
       if (isLogo) {
-        final logoUrl = await _api.uploadLogo(bytes.toList(), file.name);
+        final logoUrl = await _api.uploadLogo(compressedBytes.toList(), file.name);
         await _authService.updateSession(logoUrl: logoUrl);
         setState(() => _currentLogoUrl = logoUrl);
       } else {
-        final bannerUrl = await _api.uploadBanner(bytes.toList(), file.name);
+        final bannerUrl = await _api.uploadBanner(compressedBytes.toList(), file.name);
         setState(() => _currentBannerUrl = bannerUrl);
       }
       if (mounted) {
