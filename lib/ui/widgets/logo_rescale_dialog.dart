@@ -144,8 +144,11 @@ class _LogoRescaleDialogState extends State<LogoRescaleDialog> {
   Future<Uint8List> _exportPng() async {
     if (_uiImage == null) throw Exception('No image loaded');
 
-    const outputWidth = 400;
-    const outputHeight = 400;
+    final srcW = _uiImage!.width;
+    final srcH = _uiImage!.height;
+    final maxDim = srcW > srcH ? srcW : srcH;
+    final outputWidth = maxDim.clamp(800, 2048);
+    final outputHeight = outputWidth;
 
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(

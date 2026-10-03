@@ -690,14 +690,13 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                                 return;
                                               }
 
-                                              final compressed = await compressImageBytes(bytes, maxDimension: 1200, quality: 0.82);
                                               final lowerName = name.toLowerCase();
                                               final safeName = (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg') || lowerName.endsWith('.png') || lowerName.endsWith('.webp') || lowerName.endsWith('.gif'))
                                                   ? name
-                                                  : '$name.jpg';
+                                                  : '$name.png';
 
                                               setDialogState(() {
-                                                imageDrafts.add(ImageDraft(bytes: compressed, name: safeName));
+                                                imageDrafts.add(ImageDraft(bytes: bytes, name: safeName));
                                                 imagesDirty = true;
                                               });
                                             }
