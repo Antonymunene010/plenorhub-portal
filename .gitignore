@@ -26,6 +26,9 @@
 .pub-cache/
 .pub/
 /coverage/
+build/native_assets/
+build/test_cache/
+build/unit_test_assets/
 
 # Environment secrets
 .env
