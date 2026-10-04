@@ -180,6 +180,19 @@ class ProductCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    if (product['sku'] != null && (product['sku'] as String).isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        'SKU: ${product['sku']}',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w500,
+                          color: isDark ? Colors.white38 : Colors.grey[600],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                     // Description
                     if (product['description'] != null && (product['description'] as String).isNotEmpty) ...[
                       const SizedBox(height: 2),

@@ -380,6 +380,8 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
     
     final nameController = TextEditingController(text: product?['name'] as String? ?? '');
     final descriptionController = TextEditingController(text: product?['description'] as String? ?? '');
+    final skuController = TextEditingController(text: product?['sku'] as String? ?? '');
+    final bool hasExistingSku = (product?['sku'] as String? ?? '').trim().isNotEmpty;
     final priceController = TextEditingController(text: (product?['fiat_price'] as num?)?.toString() ?? (product?['price'] as num?)?.toString() ?? '');
     final inventoryController = TextEditingController(text: (product?['inventory'] as int?)?.toString() ?? '0');
     String status = productEditorStatus(product);
@@ -496,6 +498,20 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                     controller: descriptionController,
                     decoration: InputDecoration(labelText: context.tr('description')),
                     maxLines: 3,
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: skuController,
+                    enabled: !hasExistingSku,
+                    decoration: InputDecoration(
+                      labelText: 'SKU (optional)',
+                      hintText: isEditing && hasExistingSku
+                          ? skuController.text
+                          : 'Leave empty to auto-generate',
+                      helperText: isEditing && hasExistingSku
+                          ? 'SKU cannot be changed once assigned'
+                          : null,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   Row(
@@ -1718,8 +1734,15 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                     const SizedBox(height: 12),
                                     TextField(
                                       controller: d.skuController,
-                                      decoration: const InputDecoration(
+                                      enabled: d.id == null || d.skuController.text.trim().isEmpty,
+                                      decoration: InputDecoration(
                                         labelText: 'SKU (optional)',
+                                        hintText: d.id != null && d.skuController.text.trim().isNotEmpty
+                                            ? null
+                                            : 'Auto-generated if empty',
+                                        helperText: d.id != null && d.skuController.text.trim().isNotEmpty
+                                            ? 'SKU cannot be changed'
+                                            : null,
                                         isDense: true,
                                       ),
                                     ),
@@ -1822,9 +1845,11 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                         ? variantDrafts.fold<int>(0, (sum, d) => sum + (int.tryParse(d.stockController.text) ?? 0))
                         : int.tryParse(inventoryController.text) ?? 0;
                 
+                final skuText = skuController.text.trim();
                 final data = {
                   'name': nameController.text,
                   'description': descriptionController.text,
+                  if (skuText.isNotEmpty) 'sku': skuText,
                   'price': double.tryParse(priceController.text) ?? 0,
                   'fiat_price': double.tryParse(priceController.text) ?? 0,
                   'accepts_kcc_discount': acceptsKccDiscount,

@@ -173,7 +173,7 @@ class MerchantApiClient {
 
       if (onProgress != null) {
         xhr.upload.onProgress.listen((e) {
-          if (e.lengthComputable && e.total != null && e.total! > 0) {
+          if (e.lengthComputable == true && e.total != null && e.total! > 0) {
             final ratio = e.loaded! / e.total!;
             onProgress(ratio.clamp(0.0, 1.0));
           }
@@ -300,7 +300,7 @@ class MerchantApiClient {
       'png' => 'image/png',
       'gif' => 'image/gif',
       'webp' => 'image/webp',
-      _ => 'image/jpeg',
+      _ => 'application/octet-stream',
     };
   }
 
