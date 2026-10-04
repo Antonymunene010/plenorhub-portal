@@ -226,7 +226,69 @@ class MerchantAuthService {
 
     _currentSession = session;
     sessionNotifier.value = session;
+
+    try {
+      final synced = await _syncProfile(session).timeout(const Duration(seconds: 3));
+      if (synced != null) {
+        return synced;
+      }
+    } catch (_) {}
+
     return session;
+  }
+
+  Future<MerchantSession?> _syncProfile(MerchantSession session) async {
+    try {
+      final meResponse = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/kmall/me'),
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer ${session.token}',
+        },
+      ).timeout(const Duration(seconds: 3));
+
+      if (meResponse.statusCode >= 200 && meResponse.statusCode < 300) {
+        final meData = jsonDecode(meResponse.body) as Map<String, dynamic>;
+        final dataNode = meData['data'] as Map<String, dynamic>?;
+        final merchant = (dataNode?['merchant'] as Map<String, dynamic>?) ??
+            dataNode ??
+            {};
+
+        final merchantIdsList = merchant['merchant_ids'] as List<dynamic>?;
+        final merchantIds = merchantIdsList
+                ?.map((e) => e is int ? e : int.tryParse(e.toString()) ?? 0)
+                .where((e) => e > 0)
+                .toList() ??
+            [];
+
+        if (merchantIds.isNotEmpty) {
+          final updated = MerchantSession(
+            token: session.token,
+            refreshToken: session.refreshToken,
+            idToken: session.idToken,
+            email: merchant['email'] as String? ?? session.email,
+            name: merchant['name'] as String? ?? merchant['contact_person'] as String? ?? session.name,
+            role: merchant['role'] as String? ?? session.role,
+            expiresAt: session.expiresAt,
+            merchantIds: merchantIds,
+            permissions: (merchant['permissions'] as List<dynamic>?)
+                    ?.map((e) => e.toString())
+                    .toList() ??
+                session.permissions,
+            logoUrl: merchant['logo_url'] as String? ?? session.logoUrl,
+            mustChangePassword: merchant['must_change_password'] as bool? ??
+                session.mustChangePassword,
+            storeName: merchant['store_name'] as String? ?? merchant['name'] as String? ?? session.storeName,
+            storeEmail: merchant['store_email'] as String? ?? merchant['email'] as String? ?? session.storeEmail,
+          );
+          await _saveSession(updated);
+          _currentSession = updated;
+          sessionNotifier.value = updated;
+          return updated;
+        }
+      }
+    } catch (_) {}
+    return null;
   }
 
   /// Silently refresh the access token using the stored refresh token.
