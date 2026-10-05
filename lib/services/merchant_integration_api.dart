@@ -81,6 +81,19 @@ class MerchantIntegrationApi {
     );
   }
 
+  Future<Map<String, dynamic>> getExportSettings() async {
+    return _client.getJson('${_client.merchantPath}/export-settings');
+  }
+
+  Future<Map<String, dynamic>> updateExportSettings(
+    Map<String, dynamic> settings,
+  ) async {
+    return _client.putJson(
+      '${_client.merchantPath}/export-settings',
+      body: settings,
+    );
+  }
+
   Future<Map<String, dynamic>> getExportPreview(
     int productId, {
     required String platform,

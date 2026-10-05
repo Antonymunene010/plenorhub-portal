@@ -2120,7 +2120,6 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
           final isDark = Theme.of(context).brightness == Brightness.dark;
 
           void loadPreview([double? override]) {
-            if (selectedPlatform != 'wix') return;
             setDialogState(() {
               isLoadingPreview = true;
               previewError = null;
@@ -2144,7 +2143,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
             });
           }
 
-          if (selectedPlatform == 'wix' && !previewLoadedForPlatform && !isLoadingPreview) {
+          if (!previewLoadedForPlatform && !isLoadingPreview) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               loadPreview();
             });
@@ -2177,9 +2176,13 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                           child: GestureDetector(
                             onTap: isExporting
                                 ? null
-                                : () => setDialogState(() {
+                                : () {
+                                    setDialogState(() {
                                       selectedPlatform = 'shopify';
-                                    }),
+                                      previewLoadedForPlatform = false;
+                                    });
+                                    loadPreview();
+                                  },
                             child: Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
@@ -2299,7 +2302,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                       ],
                     ),
 
-                    if (selectedPlatform == 'wix') ...[
+                    if (selectedPlatform == 'wix' || selectedPlatform == 'shopify') ...[
                       const SizedBox(height: 16),
                       if (isLoadingPreview)
                         const Padding(
@@ -2458,7 +2461,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                     Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        const Text('Final Price on Wix:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500)),
+                                        Text('Final Price on ${selectedPlatform == 'shopify' ? 'Shopify' : 'Wix'}:', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500)),
                                         Text(
                                           '${previewData!['target_currency']} ${(previewData!['final_export_price'] as num).toDouble().toStringAsFixed(2)}',
                                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: MerchantColors.primaryTeal),
@@ -2487,7 +2490,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                       const SizedBox(height: 16),
                       const Center(child: CircularProgressIndicator()),
                       const SizedBox(height: 8),
-                      const Center(child: Text('Exporting & verifying with Wix...', style: TextStyle(fontSize: 12))),
+                      Center(child: Text('Exporting & verifying with ${selectedPlatform == 'shopify' ? 'Shopify' : 'Wix'}...', style: const TextStyle(fontSize: 12))),
                     ],
                   ],
                 ),
@@ -2832,30 +2835,29 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                         ),
                     ],
                   ),
-                  if (selectedPlatform == 'wix')
-                    Padding(
-                      padding: const EdgeInsets.only(top: 14),
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0C6EFC).withOpacity(0.08),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFF0C6EFC).withOpacity(0.2)),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(Icons.info_outline, size: 18, color: Color(0xFF0C6EFC)),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Each product price will be converted and rounded according to your Wix store currency settings.',
-                                style: TextStyle(fontSize: 12),
-                              ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 14),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: (selectedPlatform == 'shopify' ? const Color(0xFF95BF47) : const Color(0xFF0C6EFC)).withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: (selectedPlatform == 'shopify' ? const Color(0xFF95BF47) : const Color(0xFF0C6EFC)).withOpacity(0.2)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.info_outline, size: 18, color: selectedPlatform == 'shopify' ? const Color(0xFF95BF47) : const Color(0xFF0C6EFC)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Each product price will be converted and rounded according to your ${selectedPlatform == 'shopify' ? 'Shopify' : 'Wix'} store currency settings.',
+                              style: const TextStyle(fontSize: 12),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
+                  ),
                 ] else ...[
                   // Export progress
                   const Center(
