@@ -2102,152 +2102,396 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
         selectedPlatform = 'wix';
       }
     }
+
+    final productIdValue = product['id'];
+    final productIdInt = productIdValue is int ? productIdValue : int.parse(productIdValue.toString());
+
     bool isExporting = false;
-    
+    bool isLoadingPreview = false;
+    Map<String, dynamic>? previewData;
+    String? previewError;
+    final overrideController = TextEditingController();
+    bool previewLoadedForPlatform = false;
+
     await showDialog(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+
+          void loadPreview([double? override]) {
+            if (selectedPlatform != 'wix') return;
+            setDialogState(() {
+              isLoadingPreview = true;
+              previewError = null;
+            });
+            _api.getExportPreview(
+              productIdInt,
+              platform: selectedPlatform,
+              priceOverride: override,
+            ).then((res) {
+              setDialogState(() {
+                isLoadingPreview = false;
+                previewData = res['preview'] is Map ? Map<String, dynamic>.from(res['preview'] as Map) : null;
+                previewLoadedForPlatform = true;
+              });
+            }).catchError((e) {
+              setDialogState(() {
+                isLoadingPreview = false;
+                previewError = e.toString();
+                previewLoadedForPlatform = true;
+              });
+            });
+          }
+
+          if (selectedPlatform == 'wix' && !previewLoadedForPlatform && !isLoadingPreview) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              loadPreview();
+            });
+          }
+
           return AlertDialog(
-            title: Row(
+            title: const Row(
               children: [
                 Icon(Icons.cloud_upload, color: MerchantColors.primaryTeal),
-                const SizedBox(width: 12),
-                const Text('Export Product'),
+                SizedBox(width: 12),
+                Text('Export Product'),
               ],
             ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Export "${product['name']}" to an external platform:',
-                  style: const TextStyle(fontSize: 14),
-                ),
-                const SizedBox(height: 16),
-                // Platform selection
-                Row(
+            content: SizedBox(
+              width: 520,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: isExporting ? null : () => setDialogState(() => selectedPlatform = 'shopify'),
-                        child: Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: selectedPlatform == 'shopify'
-                                ? MerchantColors.primaryTeal.withOpacity(0.1)
-                                : Colors.grey.withOpacity(0.05),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: selectedPlatform == 'shopify'
-                                  ? MerchantColors.primaryTeal
-                                  : Colors.grey.withOpacity(0.3),
-                              width: selectedPlatform == 'shopify' ? 2 : 1,
-                            ),
-                          ),
-                          child: Column(
-                            children: [
-                              Icon(
-                                Icons.shopping_bag,
-                                size: 32,
+                    Text(
+                      'Export "${product['name']}" to an external platform:',
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                    const SizedBox(height: 16),
+                    // Platform selection
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: isExporting
+                                ? null
+                                : () => setDialogState(() {
+                                      selectedPlatform = 'shopify';
+                                    }),
+                            child: Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
                                 color: selectedPlatform == 'shopify'
-                                    ? MerchantColors.primaryTeal
-                                    : Colors.grey,
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Shopify',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
+                                    ? MerchantColors.primaryTeal.withOpacity(0.1)
+                                    : Colors.grey.withOpacity(0.05),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
                                   color: selectedPlatform == 'shopify'
                                       ? MerchantColors.primaryTeal
-                                      : Colors.grey,
+                                      : Colors.grey.withOpacity(0.3),
+                                  width: selectedPlatform == 'shopify' ? 2 : 1,
                                 ),
                               ),
-                              if (isShopifyExported) ...[
-                                const SizedBox(height: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: Colors.green.withOpacity(0.15),
-                                    borderRadius: BorderRadius.circular(4),
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    Icons.shopping_bag,
+                                    size: 32,
+                                    color: selectedPlatform == 'shopify'
+                                        ? MerchantColors.primaryTeal
+                                        : Colors.grey,
                                   ),
-                                  child: const Text(
-                                    'Exported',
-                                    style: TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.bold),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Shopify',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      color: selectedPlatform == 'shopify'
+                                          ? MerchantColors.primaryTeal
+                                          : Colors.grey,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ],
+                                  if (isShopifyExported) ...[
+                                    const SizedBox(height: 4),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.green.withOpacity(0.15),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: const Text(
+                                        'Exported',
+                                        style: TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: isExporting
+                                ? null
+                                : () {
+                                    setDialogState(() {
+                                      selectedPlatform = 'wix';
+                                      previewLoadedForPlatform = false;
+                                    });
+                                    loadPreview();
+                                  },
+                            child: Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: selectedPlatform == 'wix'
+                                    ? MerchantColors.primaryTeal.withOpacity(0.1)
+                                    : Colors.grey.withOpacity(0.05),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: selectedPlatform == 'wix'
+                                      ? MerchantColors.primaryTeal
+                                      : Colors.grey.withOpacity(0.3),
+                                  width: selectedPlatform == 'wix' ? 2 : 1,
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    Icons.web,
+                                    size: 32,
+                                    color: selectedPlatform == 'wix'
+                                        ? MerchantColors.primaryTeal
+                                        : Colors.grey,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Wix',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      color: selectedPlatform == 'wix'
+                                          ? MerchantColors.primaryTeal
+                                          : Colors.grey,
+                                    ),
+                                  ),
+                                  if (isWixExported) ...[
+                                    const SizedBox(height: 4),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.green.withOpacity(0.15),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: const Text(
+                                        'Exported',
+                                        style: TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: isExporting ? null : () => setDialogState(() => selectedPlatform = 'wix'),
-                        child: Container(
-                          padding: const EdgeInsets.all(16),
+
+                    if (selectedPlatform == 'wix') ...[
+                      const SizedBox(height: 16),
+                      if (isLoadingPreview)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 20),
+                          child: Center(
+                            child: Column(
+                              children: [
+                                SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
+                                SizedBox(height: 8),
+                                Text('Calculating export pricing & rounding...', style: TextStyle(fontSize: 12)),
+                              ],
+                            ),
+                          ),
+                        )
+                      else if (previewError != null)
+                        Container(
+                          padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: selectedPlatform == 'wix'
-                                ? MerchantColors.primaryTeal.withOpacity(0.1)
-                                : Colors.grey.withOpacity(0.05),
-                            borderRadius: BorderRadius.circular(12),
+                            color: MerchantColors.error.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text('Pricing preview error: $previewError', style: TextStyle(color: MerchantColors.error, fontSize: 12)),
+                        )
+                      else if (previewData != null) ...[
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: isDark ? Colors.white.withOpacity(0.04) : MerchantColors.primaryTeal.withOpacity(0.04),
+                            borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: selectedPlatform == 'wix'
-                                  ? MerchantColors.primaryTeal
-                                  : Colors.grey.withOpacity(0.3),
-                              width: selectedPlatform == 'wix' ? 2 : 1,
+                              color: isDark ? Colors.white.withOpacity(0.08) : MerchantColors.primaryTeal.withOpacity(0.15),
                             ),
                           ),
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(
-                                Icons.web,
-                                size: 32,
-                                color: selectedPlatform == 'wix'
-                                    ? MerchantColors.primaryTeal
-                                    : Colors.grey,
+                              Row(
+                                children: [
+                                  const Icon(Icons.calculate, size: 18, color: MerchantColors.primaryTeal),
+                                  const SizedBox(width: 8),
+                                  const Text(
+                                    'Price Conversion & Rounding Preview',
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                  ),
+                                  const Spacer(),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF0C6EFC).withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(
+                                      'Target: ${previewData!['target_currency']}',
+                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0C6EFC)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const Divider(height: 18),
+                              // PlenorHub Stored Price
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text('PlenorHub Original Price:', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                      Text(
+                                        '${previewData!['source_currency']} ${(previewData!['source_price'] as num).toDouble().toStringAsFixed(2)}',
+                                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                                      ),
+                                    ],
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: Colors.green.withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: const Text('Preserved in PlenorHub', style: TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.bold)),
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 8),
+                              // Exchange Rate
                               Text(
-                                'Wix',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: selectedPlatform == 'wix'
-                                      ? MerchantColors.primaryTeal
-                                      : Colors.grey,
+                                'Exchange rate: 1 ${previewData!['source_currency']} = ${(previewData!['exchange_rate'] as num).toDouble().toStringAsFixed(4)} ${previewData!['target_currency']} (${previewData!['rate_mode'].toString().toUpperCase()})',
+                                style: const TextStyle(fontSize: 11, color: Colors.grey),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Raw converted: ${previewData!['target_currency']} ${(previewData!['raw_converted_price'] as num).toDouble().toStringAsFixed(2)}',
+                                style: const TextStyle(fontSize: 11, color: Colors.grey),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Applied rule: ${previewData!['rounding_method']} (Increment: ${previewData!['rounding_increment']}) → ${previewData!['target_currency']} ${(previewData!['rounded_price'] as num).toDouble().toStringAsFixed(2)}',
+                                style: const TextStyle(fontSize: 11, color: Colors.grey),
+                              ),
+                              const SizedBox(height: 12),
+                              // Manual Override input
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      controller: overrideController,
+                                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                      decoration: InputDecoration(
+                                        labelText: 'Manual Price Override (${previewData!['target_currency']})',
+                                        hintText: 'e.g. 44.90',
+                                        isDense: true,
+                                        border: const OutlineInputBorder(),
+                                        prefixText: '${previewData!['target_currency']} ',
+                                      ),
+                                      onSubmitted: (val) {
+                                        final double? parsed = val.trim().isNotEmpty ? double.tryParse(val.trim()) : null;
+                                        loadPreview(parsed);
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  OutlinedButton(
+                                    onPressed: () {
+                                      final double? parsed = overrideController.text.trim().isNotEmpty
+                                          ? double.tryParse(overrideController.text.trim())
+                                          : null;
+                                      loadPreview(parsed);
+                                    },
+                                    child: const Text('Apply'),
+                                  ),
+                                  if (overrideController.text.trim().isNotEmpty) ...[
+                                    const SizedBox(width: 4),
+                                    IconButton(
+                                      tooltip: 'Clear override',
+                                      icon: const Icon(Icons.clear, size: 18),
+                                      onPressed: () {
+                                        overrideController.clear();
+                                        loadPreview(null);
+                                      },
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              // Final price display
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: MerchantColors.primaryTeal.withOpacity(0.12),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: MerchantColors.primaryTeal.withOpacity(0.3)),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text('Final Price on Wix:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500)),
+                                        Text(
+                                          '${previewData!['target_currency']} ${(previewData!['final_export_price'] as num).toDouble().toStringAsFixed(2)}',
+                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: MerchantColors.primaryTeal),
+                                        ),
+                                      ],
+                                    ),
+                                    if (previewData!['is_overridden'] == true)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: Colors.amber.withOpacity(0.2),
+                                          borderRadius: BorderRadius.circular(4),
+                                        ),
+                                        child: const Text('Manual Override', style: TextStyle(fontSize: 10, color: Colors.amber, fontWeight: FontWeight.bold)),
+                                      ),
+                                  ],
                                 ),
                               ),
-                              if (isWixExported) ...[
-                                const SizedBox(height: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: Colors.green.withOpacity(0.15),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: const Text(
-                                    'Exported',
-                                    style: TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.bold),
-                                  ),
-                                ),
-                              ],
                             ],
                           ),
                         ),
-                      ),
-                    ),
+                      ],
+                    ],
+
+                    if (isExporting) ...[
+                      const SizedBox(height: 16),
+                      const Center(child: CircularProgressIndicator()),
+                      const SizedBox(height: 8),
+                      const Center(child: Text('Exporting & verifying with Wix...', style: TextStyle(fontSize: 12))),
+                    ],
                   ],
                 ),
-                if (isExporting) ...[
-                  const SizedBox(height: 16),
-                  const Center(child: CircularProgressIndicator()),
-                  const SizedBox(height: 8),
-                  const Center(child: Text('Exporting...', style: TextStyle(fontSize: 12))),
-                ],
-              ],
+              ),
             ),
             actions: [
               TextButton(
@@ -2260,13 +2504,16 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                     : () async {
                         setDialogState(() => isExporting = true);
                         try {
-                          final productIdValue = product['id'];
-                          final productIdInt = productIdValue is int ? productIdValue : int.parse(productIdValue.toString());
                           final bool isCurrentPlatformExported = selectedPlatform == 'shopify' ? isShopifyExported : isWixExported;
+                          final double? overridePrice = overrideController.text.trim().isNotEmpty
+                              ? double.tryParse(overrideController.text.trim())
+                              : null;
+
                           final result = await _api.exportProduct(
                             productIdInt,
                             platform: selectedPlatform,
                             force: isCurrentPlatformExported,
+                            priceOverride: overridePrice,
                           );
                           Navigator.pop(dialogContext);
                           if (mounted) {
@@ -2585,6 +2832,30 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                         ),
                     ],
                   ),
+                  if (selectedPlatform == 'wix')
+                    Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0C6EFC).withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFF0C6EFC).withOpacity(0.2)),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.info_outline, size: 18, color: Color(0xFF0C6EFC)),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Each product price will be converted and rounded according to your Wix store currency settings.',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                 ] else ...[
                   // Export progress
                   const Center(

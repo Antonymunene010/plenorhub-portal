@@ -269,6 +269,22 @@ class MerchantApi {
 
   Future<void> disconnectWix() => _integration.disconnectWix();
 
+  Future<Map<String, dynamic>> getWixSettings() => _integration.getWixSettings();
+
+  Future<Map<String, dynamic>> updateWixSettings(Map<String, dynamic> settings) =>
+      _integration.updateWixSettings(settings);
+
+  Future<Map<String, dynamic>> getExportPreview(
+    int productId, {
+    required String platform,
+    double? priceOverride,
+  }) =>
+      _integration.getExportPreview(
+        productId,
+        platform: platform,
+        priceOverride: priceOverride,
+      );
+
   Future<Map<String, dynamic>> importSelectedProducts({
     required String platform,
     required List<String> productIds,
@@ -282,8 +298,15 @@ class MerchantApi {
     required String platform,
     bool publish = true,
     bool force = false,
+    double? priceOverride,
   }) =>
-      _integration.exportProduct(productId, platform: platform, publish: publish, force: force);
+      _integration.exportProduct(
+        productId,
+        platform: platform,
+        publish: publish,
+        force: force,
+        priceOverride: priceOverride,
+      );
 
   Future<Map<String, dynamic>> exportProductsBulk({
     required List<int> productIds,
