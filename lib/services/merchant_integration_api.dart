@@ -68,6 +68,33 @@ class MerchantIntegrationApi {
     await _client.postJson('${_client.merchantPath}/wix/disconnect');
   }
 
+  Future<Map<String, dynamic>> getWixSettings() async {
+    return _client.getJson('${_client.merchantPath}/wix/settings');
+  }
+
+  Future<Map<String, dynamic>> updateWixSettings(
+    Map<String, dynamic> settings,
+  ) async {
+    return _client.putJson(
+      '${_client.merchantPath}/wix/settings',
+      body: settings,
+    );
+  }
+
+  Future<Map<String, dynamic>> getExportPreview(
+    int productId, {
+    required String platform,
+    double? priceOverride,
+  }) async {
+    return _client.postJson(
+      '${_client.merchantPath}/products/$productId/export-preview',
+      body: {
+        'platform': platform,
+        if (priceOverride != null) 'price_override': priceOverride,
+      },
+    );
+  }
+
   Future<Map<String, dynamic>> importSelectedProducts({
     required String platform,
     required List<String> productIds,
@@ -95,10 +122,16 @@ class MerchantIntegrationApi {
     required String platform,
     bool publish = true,
     bool force = false,
+    double? priceOverride,
   }) async {
     return _client.postJson(
       '${_client.merchantPath}/products/$productId/export',
-      body: {'platform': platform, 'publish': publish, 'force': force},
+      body: {
+        'platform': platform,
+        'publish': publish,
+        'force': force,
+        if (priceOverride != null) 'price_override': priceOverride,
+      },
     );
   }
 
