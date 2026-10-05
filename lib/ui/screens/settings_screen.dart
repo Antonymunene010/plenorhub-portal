@@ -69,6 +69,8 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   bool _wixConnected = false;
   bool _loadingWixStatus = false;
   Map<String, dynamic>? _wixCurrencySettings;
+  Map<String, dynamic>? _exportPricingSettings;
+  Map<String, dynamic>? _exportPricingStores;
   StreamSubscription? _messageSubscription;
 
   @override
@@ -162,6 +164,21 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       debugPrint('[Integrations] Error loading Wix status: $e');
     }
     setState(() => _loadingWixStatus = false);
+
+    // Load unified export settings
+    try {
+      final exportRes = await _api.getExportSettings();
+      if (exportRes['settings'] is Map) {
+        setState(() {
+          _exportPricingSettings = Map<String, dynamic>.from(exportRes['settings'] as Map);
+          if (exportRes['stores'] is Map) {
+            _exportPricingStores = Map<String, dynamic>.from(exportRes['stores'] as Map);
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint('[Integrations] Error loading export settings: $e');
+    }
   }
 
   @override
@@ -1229,6 +1246,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
           ),
           const SizedBox(height: 24),
 
+          // Export Pricing & Rounding
+          _buildExportPricingCard(isDark),
+          const SizedBox(height: 24),
+
           // Shipping & Payouts
           _buildCard(
             isDark: isDark,
@@ -1739,36 +1760,46 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
             ],
           ),
           const SizedBox(height: 16),
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
             children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: _importingShopify
-                      ? null
-                      : () => _importFromShopify(),
-                  icon: _importingShopify
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.download, size: 18),
-                  label: Text(
-                    _importingShopify ? 'Importing...' : 'Import Products',
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: color,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
+              FilledButton.icon(
+                onPressed: _importingShopify
+                    ? null
+                    : () => _importFromShopify(),
+                icon: _importingShopify
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.download, size: 18),
+                label: Text(
+                  _importingShopify ? 'Importing...' : 'Import Products',
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: color,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 ),
               ),
-              const SizedBox(width: 12),
+              OutlinedButton.icon(
+                onPressed: () => _showExportPricingSettingsDialog(isDark),
+                icon: const Icon(Icons.tune, size: 18, color: MerchantColors.primaryTeal),
+                label: const Text('Pricing & Rounding Rules'),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  side: const BorderSide(color: MerchantColors.primaryTeal),
+                  foregroundColor: MerchantColors.primaryTeal,
+                ),
+              ),
               OutlinedButton(
                 onPressed: () => _disconnectShopify(),
                 style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   side: BorderSide(
                     color: MerchantColors.error.withValues(alpha: 0.5),
                   ),
@@ -2143,8 +2174,190 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     _showImportPreviewDialog('wix');
   }
 
+  Widget _buildExportPricingCard(bool isDark) {
+    final settings = _exportPricingSettings ?? _wixCurrencySettings ?? {};
+    final targetCurrency = settings['target_currency']?.toString() ?? 'MYR';
+    final roundingMethod = settings['rounding_method']?.toString() ?? 'none';
+    final roundingIncrement = settings['rounding_increment']?.toString() ?? '1.0';
+    final rateMode = settings['rate_mode']?.toString() ?? 'auto';
+
+    String roundingLabel = 'No additional rounding';
+    if (roundingMethod == 'round_up') {
+      roundingLabel = 'Round up to multiples of $targetCurrency $roundingIncrement';
+    } else if (roundingMethod == 'round_down') {
+      roundingLabel = 'Round down to multiples of $targetCurrency $roundingIncrement';
+    } else if (roundingMethod == 'nearest') {
+      roundingLabel = 'Nearest multiple of $targetCurrency $roundingIncrement';
+    }
+
+    String rateLabel = 'Automatic market rate';
+    if (rateMode == 'fixed' && settings['fixed_rate'] != null) {
+      rateLabel = 'Fixed rate (1 USD = ${settings['fixed_rate']} $targetCurrency)';
+    }
+
+    return _buildCard(
+      isDark: isDark,
+      title: 'Store Export Pricing & Rounding',
+      icon: Icons.currency_exchange,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Currency conversion and rounding rules applied when exporting products to Wix and Shopify stores.',
+            style: TextStyle(
+              fontSize: 13,
+              color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.grey.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.grey.withValues(alpha: 0.2),
+              ),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.tune, size: 18, color: MerchantColors.primaryTeal),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Rounding Rule:',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      roundingLabel,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: MerchantColors.primaryTeal,
+                      ),
+                    ),
+                  ],
+                ),
+                const Divider(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.swap_horiz, size: 18, color: Colors.blue),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Exchange Rate:',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      rateLabel,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: isDark ? Colors.white70 : Colors.black87,
+                      ),
+                    ),
+                  ],
+                ),
+                const Divider(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.storefront, size: 18, color: Colors.purple),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Connected Stores:',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        if (_wixConnected)
+                          Container(
+                            margin: const EdgeInsets.only(left: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0C6EFC).withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              'Wix (${_exportPricingStores?['wix']?['currency'] ?? targetCurrency})',
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0C6EFC)),
+                            ),
+                          ),
+                        if (_shopifyConnected)
+                          Container(
+                            margin: const EdgeInsets.only(left: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF96BF48).withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              'Shopify (${_exportPricingStores?['shopify']?['currency'] ?? 'USD'})',
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF5E8E3E)),
+                            ),
+                          ),
+                        if (!_wixConnected && !_shopifyConnected)
+                          const Text(
+                            'No stores connected',
+                            style: TextStyle(fontSize: 12, color: Colors.grey),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              onPressed: () => _showExportPricingSettingsDialog(isDark),
+              icon: const Icon(Icons.tune, size: 18, color: MerchantColors.primaryTeal),
+              label: const Text('Configure Export Pricing & Rounding'),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: MerchantColors.primaryTeal),
+                foregroundColor: MerchantColors.primaryTeal,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showWixPricingSettingsDialog(bool isDark) {
-    final current = _wixCurrencySettings ?? {};
+    _showExportPricingSettingsDialog(isDark);
+  }
+
+  void _showExportPricingSettingsDialog(bool isDark) {
+    final current = _exportPricingSettings ?? _wixCurrencySettings ?? {};
     final String targetCurrency = current['target_currency']?.toString() ?? 'MYR';
     String rateMode = current['rate_mode']?.toString() ?? 'auto';
     final fixedRateController = TextEditingController(
@@ -2155,12 +2368,12 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         ? (current['rounding_increment'] as num).toDouble()
         : (double.tryParse(current['rounding_increment']?.toString() ?? '5.0') ?? 5.0);
 
-    final dynamic exRateVal = current['exchange_rate'] ?? current['fixed_rate'];
+    final dynamic exRateVal = current['active_rate'] ?? current['exchange_rate'] ?? current['fixed_rate'];
     final double displayRate = exRateVal != null
         ? (exRateVal is num ? exRateVal.toDouble() : (double.tryParse(exRateVal.toString()) ?? 4.327))
         : 4.327;
     final String sourceCurrency = current['source_currency']?.toString() ?? 'USD';
-    final String rateDate = current['rate_timestamp']?.toString() ?? '';
+    final String rateDate = current['active_rate_date']?.toString() ?? current['rate_timestamp']?.toString() ?? '';
 
     bool isSaving = false;
 
@@ -2184,9 +2397,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
           return AlertDialog(
             title: const Row(
               children: [
-                Icon(Icons.price_change, color: MerchantColors.primaryTeal),
+                Icon(Icons.currency_exchange, color: MerchantColors.primaryTeal),
                 SizedBox(width: 10),
-                Text('Wix Export Pricing & Rounding'),
+                Text('Export Pricing & Rounding'),
               ],
             ),
             content: SizedBox(
@@ -2199,13 +2412,13 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0C6EFC).withOpacity(0.08),
+                        color: MerchantColors.primaryTeal.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFF0C6EFC).withOpacity(0.2)),
+                        border: Border.all(color: MerchantColors.primaryTeal.withValues(alpha: 0.2)),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.store, color: Color(0xFF0C6EFC), size: 20),
+                          const Icon(Icons.store, color: MerchantColors.primaryTeal, size: 20),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Column(
@@ -2216,8 +2429,13 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                                   style: TextStyle(fontSize: 11, color: Colors.grey),
                                 ),
                                 Text(
-                                  '$targetCurrency (Identified from Wix)',
+                                  '$targetCurrency (Destination Currency)',
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Applied automatically when exporting products to Wix and Shopify stores.',
+                                  style: TextStyle(fontSize: 11, color: isDark ? Colors.white70 : Colors.black54),
                                 ),
                               ],
                             ),
@@ -2293,7 +2511,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Applied after currency conversion to avoid irregular decimals.',
+                      'Applied after currency conversion to avoid irregular decimals on both stores.',
                       style: TextStyle(fontSize: 12, color: Colors.grey),
                     ),
                     const SizedBox(height: 12),
@@ -2338,10 +2556,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.white.withOpacity(0.04) : Colors.amber.withOpacity(0.1),
+                        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.amber.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: isDark ? Colors.white.withOpacity(0.08) : Colors.amber.withOpacity(0.3),
+                          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.amber.withValues(alpha: 0.3),
                         ),
                       ),
                       child: Row(
@@ -2400,9 +2618,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                             'rounding_increment': roundingIncrement,
                           };
 
-                          final res = await _api.updateWixSettings(payload);
+                          final res = await _api.updateExportSettings(payload);
                           if (res['settings'] is Map) {
                             setState(() {
+                              _exportPricingSettings = Map<String, dynamic>.from(res['settings'] as Map);
                               _wixCurrencySettings = Map<String, dynamic>.from(res['settings'] as Map);
                             });
                           }
@@ -2410,7 +2629,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                           if (mounted) {
                             ScaffoldMessenger.of(this.context).showSnackBar(
                               const SnackBar(
-                                content: Text('Wix export pricing settings saved successfully.'),
+                                content: Text('Export pricing & rounding settings saved successfully.'),
                                 backgroundColor: MerchantColors.success,
                               ),
                             );

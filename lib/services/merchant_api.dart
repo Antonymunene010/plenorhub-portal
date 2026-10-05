@@ -274,6 +274,11 @@ class MerchantApi {
   Future<Map<String, dynamic>> updateWixSettings(Map<String, dynamic> settings) =>
       _integration.updateWixSettings(settings);
 
+  Future<Map<String, dynamic>> getExportSettings() => _integration.getExportSettings();
+
+  Future<Map<String, dynamic>> updateExportSettings(Map<String, dynamic> settings) =>
+      _integration.updateExportSettings(settings);
+
   Future<Map<String, dynamic>> getExportPreview(
     int productId, {
     required String platform,
