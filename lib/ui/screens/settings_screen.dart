@@ -68,9 +68,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   bool _importingShopify = false;
   bool _wixConnected = false;
   bool _loadingWixStatus = false;
-  Map<String, dynamic>? _wixCurrencySettings;
-  Map<String, dynamic>? _exportPricingSettings;
-  Map<String, dynamic>? _exportPricingStores;
+  bool _roundingEnabled = false;
+  String _roundingMethod = 'nearest';
+  double _roundingIncrement = 1.0;
+  bool _isSavingRounding = false;
   StreamSubscription? _messageSubscription;
 
   @override
@@ -147,19 +148,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
 
       setState(() {
         _wixConnected = isConn;
-        _wixCurrencySettings = currencySettings;
       });
-
-      if (isConn && currencySettings == null) {
-        try {
-          final settingsRes = await _api.getWixSettings();
-          if (settingsRes['settings'] is Map) {
-            setState(() {
-              _wixCurrencySettings = Map<String, dynamic>.from(settingsRes['settings'] as Map);
-            });
-          }
-        } catch (_) {}
-      }
     } catch (e) {
       debugPrint('[Integrations] Error loading Wix status: $e');
     }
@@ -169,11 +158,19 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     try {
       final exportRes = await _api.getExportSettings();
       if (exportRes['settings'] is Map) {
+        final s = Map<String, dynamic>.from(exportRes['settings'] as Map);
         setState(() {
-          _exportPricingSettings = Map<String, dynamic>.from(exportRes['settings'] as Map);
-          if (exportRes['stores'] is Map) {
-            _exportPricingStores = Map<String, dynamic>.from(exportRes['stores'] as Map);
-          }
+          _roundingEnabled = s['rounding_enabled'] == true;
+          final validMethods = ['nearest', 'round_up', 'round_down'];
+          final rawMethod = s['rounding_method']?.toString();
+          _roundingMethod = (rawMethod != null && validMethods.contains(rawMethod))
+              ? rawMethod
+              : 'nearest';
+          final rawInc = (s['rounding_increment'] is num)
+              ? (s['rounding_increment'] as num).toDouble()
+              : (double.tryParse(s['rounding_increment']?.toString() ?? '1.0') ?? 1.0);
+          const validIncrements = [0.05, 0.10, 0.50, 1.0, 5.0, 10.0];
+          _roundingIncrement = validIncrements.contains(rawInc) ? rawInc : 1.0;
         });
       }
     } catch (e) {
@@ -1786,16 +1783,6 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 ),
               ),
-              OutlinedButton.icon(
-                onPressed: () => _showExportPricingSettingsDialog(isDark),
-                icon: const Icon(Icons.tune, size: 18, color: MerchantColors.primaryTeal),
-                label: const Text('Pricing & Rounding Rules'),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  side: const BorderSide(color: MerchantColors.primaryTeal),
-                  foregroundColor: MerchantColors.primaryTeal,
-                ),
-              ),
               OutlinedButton(
                 onPressed: () => _disconnectShopify(),
                 style: OutlinedButton.styleFrom(
@@ -1903,30 +1890,6 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     }
 
     if (_wixConnected) {
-      final currency = _wixCurrencySettings?['target_currency']?.toString() ?? 'MYR';
-      final rateMode = _wixCurrencySettings?['rate_mode']?.toString() ?? 'auto';
-      final dynamic exRateVal = _wixCurrencySettings?['exchange_rate'] ?? _wixCurrencySettings?['fixed_rate'];
-      final exchangeRate = exRateVal != null
-          ? (exRateVal is num ? exRateVal.toDouble() : double.tryParse(exRateVal.toString()))
-          : null;
-      final rateDate = _wixCurrencySettings?['rate_timestamp']?.toString() ?? '';
-      final sourceCurrency = _wixCurrencySettings?['source_currency']?.toString() ?? 'USD';
-      final roundingMethod = _wixCurrencySettings?['rounding_method']?.toString() ?? 'round_up';
-      final dynamic roundIncVal = _wixCurrencySettings?['rounding_increment'];
-      final roundingIncrement = roundIncVal != null
-          ? (roundIncVal is num ? roundIncVal.toDouble() : double.tryParse(roundIncVal.toString())) ?? 5.0
-          : 5.0;
-
-      String roundingLabel = 'Round up to multiples of $currency 5.00';
-      if (roundingMethod == 'none') {
-        roundingLabel = 'No additional rounding';
-      } else {
-        final methodName = roundingMethod == 'round_up'
-            ? 'Round up'
-            : (roundingMethod == 'round_down' ? 'Round down' : 'Nearest multiple');
-        roundingLabel = '$methodName to multiples of $currency ${roundingIncrement.toStringAsFixed(roundingIncrement == roundingIncrement.roundToDouble() ? 0 : 2)}';
-      }
-
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1994,71 +1957,6 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          // Connection currency and rounding summary
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? Colors.white.withOpacity(0.04)
-                  : MerchantColors.primaryTeal.withOpacity(0.05),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: isDark
-                    ? Colors.white.withOpacity(0.08)
-                    : MerchantColors.primaryTeal.withOpacity(0.15),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.currency_exchange, size: 16, color: MerchantColors.primaryTeal),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Store Currency: $currency',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                        color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: color.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        'Destination Currency',
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                if (exchangeRate != null)
-                  Text(
-                    'Exchange rate: 1 $sourceCurrency = ${exchangeRate.toStringAsFixed(4)} $currency (${rateMode == 'fixed' ? 'Fixed' : 'Auto'}${rateDate.isNotEmpty ? ', as of ${rateDate.length >= 10 ? rateDate.substring(0, 10) : rateDate}' : ''})',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
-                    ),
-                  ),
-                const SizedBox(height: 4),
-                Text(
-                  'Rounding rule: $roundingLabel',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
           const SizedBox(height: 16),
           Wrap(
             spacing: 12,
@@ -2071,16 +1969,6 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                 style: FilledButton.styleFrom(
                   backgroundColor: color,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: () => _showWixPricingSettingsDialog(isDark),
-                icon: const Icon(Icons.tune, size: 18, color: MerchantColors.primaryTeal),
-                label: const Text('Pricing & Rounding Rules'),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  side: const BorderSide(color: MerchantColors.primaryTeal),
-                  foregroundColor: MerchantColors.primaryTeal,
                 ),
               ),
               OutlinedButton(
@@ -2175,489 +2063,220 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   }
 
   Widget _buildExportPricingCard(bool isDark) {
-    final settings = _exportPricingSettings ?? _wixCurrencySettings ?? {};
-    final targetCurrency = settings['target_currency']?.toString() ?? 'MYR';
-    final roundingMethod = settings['rounding_method']?.toString() ?? 'none';
-    final roundingIncrement = settings['rounding_increment']?.toString() ?? '1.0';
-    final rateMode = settings['rate_mode']?.toString() ?? 'auto';
-
-    String roundingLabel = 'No additional rounding';
-    if (roundingMethod == 'round_up') {
-      roundingLabel = 'Round up to multiples of $targetCurrency $roundingIncrement';
-    } else if (roundingMethod == 'round_down') {
-      roundingLabel = 'Round down to multiples of $targetCurrency $roundingIncrement';
-    } else if (roundingMethod == 'nearest') {
-      roundingLabel = 'Nearest multiple of $targetCurrency $roundingIncrement';
+    if (!_shopifyConnected && !_wixConnected) {
+      return const SizedBox.shrink();
     }
 
-    String rateLabel = 'Automatic market rate';
-    if (rateMode == 'fixed' && settings['fixed_rate'] != null) {
-      rateLabel = 'Fixed rate (1 USD = ${settings['fixed_rate']} $targetCurrency)';
+    final double samplePrice = 43.88;
+    double sampleResult = samplePrice;
+    if (_roundingEnabled && _roundingIncrement > 0) {
+      final double units = samplePrice / _roundingIncrement;
+      if (_roundingMethod == 'round_up') {
+        sampleResult = ((units - 0.00000001).ceil() * _roundingIncrement);
+      } else if (_roundingMethod == 'round_down') {
+        sampleResult = ((units + 0.00000001).floor() * _roundingIncrement);
+      } else {
+        sampleResult = (units.round() * _roundingIncrement);
+      }
     }
 
     return _buildCard(
       isDark: isDark,
-      title: 'Store Export Pricing & Rounding',
-      icon: Icons.currency_exchange,
+      title: 'Export Price Rounding',
+      icon: Icons.price_change_outlined,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Currency conversion and rounding rules applied when exporting products to Wix and Shopify stores.',
-            style: TextStyle(
-              fontSize: 13,
-              color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.grey.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.grey.withValues(alpha: 0.2),
-              ),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.tune, size: 18, color: MerchantColors.primaryTeal),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Rounding Rule:',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
                     Text(
-                      roundingLabel,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: MerchantColors.primaryTeal,
-                      ),
-                    ),
-                  ],
-                ),
-                const Divider(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.swap_horiz, size: 18, color: Colors.blue),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Exchange Rate:',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      rateLabel,
+                      'Round Exported Prices',
                       style: TextStyle(
-                        fontSize: 13,
-                        color: isDark ? Colors.white70 : Colors.black87,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _roundingEnabled
+                          ? 'Adjust decimal places (.00, .50) when exporting to Wix and Shopify.'
+                          : 'Disabled: Export exact converted amounts without rounding.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
                       ),
                     ),
                   ],
                 ),
-                const Divider(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.storefront, size: 18, color: Colors.purple),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Connected Stores:',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        if (_wixConnected)
-                          Container(
-                            margin: const EdgeInsets.only(left: 6),
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF0C6EFC).withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              'Wix (${_exportPricingStores?['wix']?['currency'] ?? targetCurrency})',
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0C6EFC)),
-                            ),
-                          ),
-                        if (_shopifyConnected)
-                          Container(
-                            margin: const EdgeInsets.only(left: 6),
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF96BF48).withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              'Shopify (${_exportPricingStores?['shopify']?['currency'] ?? 'USD'})',
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF5E8E3E)),
-                            ),
-                          ),
-                        if (!_wixConnected && !_shopifyConnected)
-                          const Text(
-                            'No stores connected',
-                            style: TextStyle(fontSize: 12, color: Colors.grey),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+              Switch(
+                value: _roundingEnabled,
+                activeThumbColor: MerchantColors.primaryTeal,
+                onChanged: _isSavingRounding
+                    ? null
+                    : (val) {
+                        setState(() => _roundingEnabled = val);
+                        _saveRoundingSettings(
+                          roundingEnabled: val,
+                          roundingMethod: _roundingMethod,
+                          roundingIncrement: _roundingIncrement,
+                        );
+                      },
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.centerRight,
-            child: OutlinedButton.icon(
-              onPressed: () => _showExportPricingSettingsDialog(isDark),
-              icon: const Icon(Icons.tune, size: 18, color: MerchantColors.primaryTeal),
-              label: const Text('Configure Export Pricing & Rounding'),
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: MerchantColors.primaryTeal),
-                foregroundColor: MerchantColors.primaryTeal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          if (_roundingEnabled) ...[
+            const SizedBox(height: 16),
+            const Divider(height: 1),
+            const SizedBox(height: 16),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final isNarrow = constraints.maxWidth < 600;
+                final dropdowns = [
+                  Expanded(
+                    flex: isNarrow ? 0 : 1,
+                    child: DropdownButtonFormField<double>(
+                      value: _roundingIncrement,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Rounding Increment',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 1.0, child: Text('.00 (Nearest 1.00)')),
+                        DropdownMenuItem(value: 0.50, child: Text('.50 (Nearest 0.50)')),
+                        DropdownMenuItem(value: 0.10, child: Text('.10 (Nearest 0.10)')),
+                        DropdownMenuItem(value: 0.05, child: Text('.05 (Nearest 0.05)')),
+                        DropdownMenuItem(value: 5.0, child: Text('Multiples of 5.00')),
+                        DropdownMenuItem(value: 10.0, child: Text('Multiples of 10.00')),
+                      ],
+                      onChanged: _isSavingRounding
+                          ? null
+                          : (val) {
+                              if (val != null) {
+                                setState(() => _roundingIncrement = val);
+                                _saveRoundingSettings(
+                                  roundingEnabled: _roundingEnabled,
+                                  roundingMethod: _roundingMethod,
+                                  roundingIncrement: val,
+                                );
+                              }
+                            },
+                    ),
+                  ),
+                  SizedBox(width: isNarrow ? 0 : 12, height: isNarrow ? 12 : 0),
+                  Expanded(
+                    flex: isNarrow ? 0 : 1,
+                    child: DropdownButtonFormField<String>(
+                      value: _roundingMethod,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Rounding Method',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 'nearest', child: Text('Nearest')),
+                        DropdownMenuItem(value: 'round_up', child: Text('Round Up')),
+                        DropdownMenuItem(value: 'round_down', child: Text('Round Down')),
+                      ],
+                      onChanged: _isSavingRounding
+                          ? null
+                          : (val) {
+                              if (val != null) {
+                                setState(() => _roundingMethod = val);
+                                _saveRoundingSettings(
+                                  roundingEnabled: _roundingEnabled,
+                                  roundingMethod: val,
+                                  roundingIncrement: _roundingIncrement,
+                                );
+                              }
+                            },
+                    ),
+                  ),
+                ];
+
+                return isNarrow
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: dropdowns,
+                      )
+                    : Row(children: dropdowns);
+              },
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white.withValues(alpha: 0.04) : MerchantColors.primaryTeal.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: isDark ? Colors.white.withValues(alpha: 0.08) : MerchantColors.primaryTeal.withValues(alpha: 0.2),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.info_outline, size: 16, color: MerchantColors.primaryTeal),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Preview: 43.88 -> ${sampleResult.toStringAsFixed(2)}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                      ),
+                    ),
+                  ),
+                  if (_isSavingRounding)
+                    const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: MerchantColors.primaryTeal),
+                    ),
+                ],
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
   }
 
-  void _showWixPricingSettingsDialog(bool isDark) {
-    _showExportPricingSettingsDialog(isDark);
-  }
-
-  void _showExportPricingSettingsDialog(bool isDark) {
-    final current = _exportPricingSettings ?? _wixCurrencySettings ?? {};
-    final String targetCurrency = current['target_currency']?.toString() ?? 'MYR';
-    String rateMode = current['rate_mode']?.toString() ?? 'auto';
-    final fixedRateController = TextEditingController(
-      text: current['fixed_rate'] != null ? current['fixed_rate'].toString() : '',
-    );
-    String roundingMethod = current['rounding_method']?.toString() ?? 'round_up';
-    double roundingIncrement = (current['rounding_increment'] is num)
-        ? (current['rounding_increment'] as num).toDouble()
-        : (double.tryParse(current['rounding_increment']?.toString() ?? '5.0') ?? 5.0);
-
-    final dynamic exRateVal = current['active_rate'] ?? current['exchange_rate'] ?? current['fixed_rate'];
-    final double displayRate = exRateVal != null
-        ? (exRateVal is num ? exRateVal.toDouble() : (double.tryParse(exRateVal.toString()) ?? 4.327))
-        : 4.327;
-    final String sourceCurrency = current['source_currency']?.toString() ?? 'USD';
-    final String rateDate = current['active_rate_date']?.toString() ?? current['rate_timestamp']?.toString() ?? '';
-
-    bool isSaving = false;
-
-    showDialog(
-      context: context,
-      builder: (dialogCtx) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          final double illustrativePrice = 43.27;
-          double illustrativeResult = illustrativePrice;
-          if (roundingMethod != 'none' && roundingIncrement > 0) {
-            final double units = illustrativePrice / roundingIncrement;
-            if (roundingMethod == 'round_up') {
-              illustrativeResult = ((units - 0.00000001).ceil() * roundingIncrement);
-            } else if (roundingMethod == 'round_down') {
-              illustrativeResult = ((units + 0.00000001).floor() * roundingIncrement);
-            } else if (roundingMethod == 'nearest') {
-              illustrativeResult = (units.round() * roundingIncrement);
-            }
-          }
-
-          return AlertDialog(
-            title: const Row(
-              children: [
-                Icon(Icons.currency_exchange, color: MerchantColors.primaryTeal),
-                SizedBox(width: 10),
-                Text('Export Pricing & Rounding'),
-              ],
-            ),
-            content: SizedBox(
-              width: 500,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: MerchantColors.primaryTeal.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: MerchantColors.primaryTeal.withValues(alpha: 0.2)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.store, color: MerchantColors.primaryTeal, size: 20),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Destination Store Currency',
-                                  style: TextStyle(fontSize: 11, color: Colors.grey),
-                                ),
-                                Text(
-                                  '$targetCurrency (Destination Currency)',
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Applied automatically when exporting products to Wix and Shopify stores.',
-                                  style: TextStyle(fontSize: 11, color: isDark ? Colors.white70 : Colors.black54),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Exchange Rate Conversion',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                        color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: RadioListTile<String>(
-                            title: const Text('Automatic Rate', style: TextStyle(fontSize: 13)),
-                            subtitle: Text('1 $sourceCurrency = ${displayRate.toStringAsFixed(4)} $targetCurrency', style: const TextStyle(fontSize: 11)),
-                            value: 'auto',
-                            groupValue: rateMode,
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            onChanged: isSaving ? null : (v) => setDialogState(() => rateMode = v!),
-                          ),
-                        ),
-                        Expanded(
-                          child: RadioListTile<String>(
-                            title: const Text('Fixed Rate', style: TextStyle(fontSize: 13)),
-                            subtitle: const Text('Merchant custom', style: TextStyle(fontSize: 11)),
-                            value: 'fixed',
-                            groupValue: rateMode,
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            onChanged: isSaving ? null : (v) => setDialogState(() => rateMode = v!),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (rateMode == 'fixed') ...[
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: fixedRateController,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: InputDecoration(
-                          labelText: 'Fixed Rate (1 $sourceCurrency in $targetCurrency)',
-                          hintText: 'e.g. 4.3270',
-                          border: const OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                      ),
-                    ],
-                    if (rateDate.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4, bottom: 8),
-                        child: Text(
-                          'Exchange rate date: $rateDate',
-                          style: const TextStyle(fontSize: 11, color: Colors.grey),
-                        ),
-                      ),
-                    const Divider(height: 24),
-                    Text(
-                      'Rounding Rules',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                        color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Applied after currency conversion to avoid irregular decimals on both stores.',
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      value: roundingMethod,
-                      decoration: const InputDecoration(
-                        labelText: 'Rounding method',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                      items: const [
-                        DropdownMenuItem(value: 'none', child: Text('None (No additional rounding)')),
-                        DropdownMenuItem(value: 'round_up', child: Text('Round up')),
-                        DropdownMenuItem(value: 'round_down', child: Text('Round down')),
-                        DropdownMenuItem(value: 'nearest', child: Text('Nearest multiple')),
-                      ],
-                      onChanged: isSaving ? null : (val) {
-                        if (val != null) setDialogState(() => roundingMethod = val);
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    DropdownButtonFormField<double>(
-                      value: roundingIncrement,
-                      decoration: const InputDecoration(
-                        labelText: 'Rounding increment',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                      items: [
-                        DropdownMenuItem(value: 0.05, child: Text('Multiples of $targetCurrency 0.05 (5 sen / cents)')),
-                        DropdownMenuItem(value: 0.10, child: Text('Multiples of $targetCurrency 0.10 (10 sen / cents)')),
-                        DropdownMenuItem(value: 0.50, child: Text('Multiples of $targetCurrency 0.50 (50 sen / cents)')),
-                        DropdownMenuItem(value: 1.0, child: Text('Multiples of $targetCurrency 1.00 (1 unit)')),
-                        DropdownMenuItem(value: 5.0, child: Text('Multiples of $targetCurrency 5.00 (5 units)')),
-                        DropdownMenuItem(value: 10.0, child: Text('Multiples of $targetCurrency 10.00 (10 units)')),
-                      ],
-                      onChanged: isSaving || roundingMethod == 'none' ? null : (val) {
-                        if (val != null) setDialogState(() => roundingIncrement = val);
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.amber.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.amber.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.info_outline, size: 18, color: Colors.amber),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Live Rule Preview (Example price $targetCurrency 43.27):',
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  roundingMethod == 'none'
-                                      ? 'No rounding applied → Exported price: $targetCurrency ${illustrativePrice.toStringAsFixed(2)}'
-                                      : 'Exported price will be: $targetCurrency ${illustrativeResult.toStringAsFixed(2)}',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: MerchantColors.primaryTeal,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: isSaving ? null : () => Navigator.pop(dialogCtx),
-                child: const Text('Cancel'),
-              ),
-              FilledButton.icon(
-                onPressed: isSaving
-                    ? null
-                    : () async {
-                        setDialogState(() => isSaving = true);
-                        try {
-                          final double? fixedRate = rateMode == 'fixed' && fixedRateController.text.isNotEmpty
-                              ? double.tryParse(fixedRateController.text.trim())
-                              : null;
-
-                          final payload = {
-                            'target_currency': targetCurrency,
-                            'rate_mode': rateMode,
-                            'fixed_rate': fixedRate,
-                            'rounding_method': roundingMethod,
-                            'rounding_increment': roundingIncrement,
-                          };
-
-                          final res = await _api.updateExportSettings(payload);
-                          if (res['settings'] is Map) {
-                            setState(() {
-                              _exportPricingSettings = Map<String, dynamic>.from(res['settings'] as Map);
-                              _wixCurrencySettings = Map<String, dynamic>.from(res['settings'] as Map);
-                            });
-                          }
-                          Navigator.pop(dialogCtx);
-                          if (mounted) {
-                            ScaffoldMessenger.of(this.context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Export pricing & rounding settings saved successfully.'),
-                                backgroundColor: MerchantColors.success,
-                              ),
-                            );
-                            await _loadIntegrationStatus();
-                          }
-                        } catch (e) {
-                          setDialogState(() => isSaving = false);
-                          ScaffoldMessenger.of(dialogCtx).showSnackBar(
-                            SnackBar(
-                              content: Text('Failed to save settings: $e'),
-                              backgroundColor: MerchantColors.error,
-                            ),
-                          );
-                        }
-                      },
-                icon: isSaving
-                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Icon(Icons.check, size: 16),
-                label: const Text('Save Settings'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: MerchantColors.primaryTeal,
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
+  Future<void> _saveRoundingSettings({
+    required bool roundingEnabled,
+    required String roundingMethod,
+    required double roundingIncrement,
+  }) async {
+    setState(() => _isSavingRounding = true);
+    try {
+      final payload = {
+        'rounding_enabled': roundingEnabled,
+        'rounding_method': roundingEnabled ? roundingMethod : 'none',
+        'rounding_increment': roundingIncrement,
+        'rate_mode': 'auto',
+      };
+      await _api.updateExportSettings(payload);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to save rounding setting: $e'),
+            backgroundColor: MerchantColors.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSavingRounding = false);
+      }
+    }
   }
 
   /// Show product preview dialog with selection checkboxes
