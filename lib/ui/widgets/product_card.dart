@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../services/currency_formatter.dart';
 import '../../services/localization_service.dart';
 import '../../theme/merchant_theme.dart';
 
@@ -30,30 +31,14 @@ class ProductCard extends StatelessWidget {
   final bool syncedOnWix;
 
   static String _formatPrice(Map<String, dynamic> product) {
-    final price = (product['fiat_price'] as num?)?.toStringAsFixed(2) 
-        ?? (product['price'] as num?)?.toStringAsFixed(2) 
-        ?? '0.00';
+    final price = product['fiat_price'] ?? product['price'] ?? 0.0;
     final currency = (product['price_currency'] as String?) 
         ?? (product['fiat_currency'] as String?) 
         ?? 'USD';
-    final symbol = _currencySymbol(currency);
-    return '$symbol$price';
+    return CurrencyFormatter.format(price, currency);
   }
 
-  static String _currencySymbol(String code) {
-    switch (code.toUpperCase()) {
-      case 'CNY': case 'JPY': return '¥';
-      case 'EUR': return '€';
-      case 'GBP': return '£';
-      case 'AUD': return 'A\$';
-      case 'MYR': return 'RM ';
-      case 'SGD': return 'S\$';
-      case 'KRW': return '₩';
-      case 'INR': return '₹';
-      case 'KES': return 'KSh ';
-      default: return '\$';
-    }
-  }
+  static String currencySymbol(String code) => CurrencyFormatter.symbol(code);
 
   List<String> get _channelKeys {
     final raw = product['channel_keys'];

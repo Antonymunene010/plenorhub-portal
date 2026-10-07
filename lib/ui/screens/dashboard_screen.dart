@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../services/currency_formatter.dart';
 import '../../services/localization_service.dart';
 import '../../services/merchant_api.dart';
 import '../../services/merchant_auth_service.dart';
@@ -664,21 +665,7 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
     };
   }
 
-  String _currencySymbol() {
-    return switch (_merchantCurrency.toUpperCase()) {
-      'USD' => '\$',
-      'CNY' || 'RMB' => '¥',
-      'EUR' => '€',
-      'GBP' => '£',
-      'AUD' => 'A\$',
-      'MYR' => 'RM',
-      'JPY' => '¥',
-      'KRW' => '₩',
-      'SGD' => 'S\$',
-      'INR' => '₹',
-      _ => '$_merchantCurrency ',
-    };
-  }
+  String _currencySymbol() => CurrencyFormatter.symbol(_merchantCurrency);
 
   String _getProductSummary(Map<String, dynamic> order) {
     // Try to get from items array first
@@ -1362,6 +1349,15 @@ class _OrderCard extends StatelessWidget {
     return '';
   }
 
+  String _currencySymbol([Map<String, dynamic>? item]) {
+    final code = (item?['currency'] ??
+            order['currency'] ??
+            order['price_currency'] ??
+            order['merchant_currency'])
+        ?.toString();
+    return CurrencyFormatter.symbol(code);
+  }
+
   void _showOrderDetails(BuildContext context) {
     final shippingRaw = order['shipping'];
     final shipping = shippingRaw is Map
@@ -1438,7 +1434,7 @@ class _OrderCard extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '\$${(_td(itemMap['unit_price']) ?? 0).toStringAsFixed(2)}',
+                          '${_currencySymbol(itemMap)}${(_td(itemMap['unit_price']) ?? 0).toStringAsFixed(2)}',
                           style: const TextStyle(fontWeight: FontWeight.w500),
                         ),
                       ],
@@ -1450,7 +1446,7 @@ class _OrderCard extends StatelessWidget {
                 // Total & Date
                 _DetailRow(
                   context.tr('total_amount'),
-                  '\$${(_td(order['total']) ?? 0).toStringAsFixed(2)}',
+                  '${_currencySymbol()}${(_td(order['total']) ?? 0).toStringAsFixed(2)}',
                   bold: true,
                 ),
                 if (placedAt != null)
@@ -1550,7 +1546,7 @@ class _OrderCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    '\$${(_td(order['total']) ?? _td(order['total_amount']) ?? 0).toStringAsFixed(2)}',
+                    '${_currencySymbol()}${(_td(order['total']) ?? _td(order['total_amount']) ?? 0).toStringAsFixed(2)}',
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 4),

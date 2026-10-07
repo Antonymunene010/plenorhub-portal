@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/currency_formatter.dart';
 import '../../services/localization_service.dart';
 import '../../services/merchant_api.dart';
 import '../../theme/merchant_theme.dart';
@@ -62,21 +63,7 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
     super.dispose();
   }
 
-  String _currencySymbol() {
-    return switch (_merchantCurrency.toUpperCase()) {
-      'USD' => '\$',
-      'CNY' || 'RMB' => '¥',
-      'EUR' => '€',
-      'GBP' => '£',
-      'AUD' => 'A\$',
-      'MYR' => 'RM',
-      'JPY' => '¥',
-      'KRW' => '₩',
-      'SGD' => 'S\$',
-      'INR' => '₹',
-      _ => '$_merchantCurrency ',
-    };
-  }
+  String _currencySymbol() => CurrencyFormatter.symbol(_merchantCurrency);
 
   double _toUsd(double merchantAmount) {
     return double.parse((merchantAmount * _exchangeRateToUsd).toStringAsFixed(2));
