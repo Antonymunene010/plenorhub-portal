@@ -1722,8 +1722,8 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                                         Expanded(
                                           child: TextField(
                                             controller: d.priceAdjustmentController,
-                                            decoration: const InputDecoration(
-                                              labelText: 'Price adj (\$)',
+                                            decoration: InputDecoration(
+                                              labelText: 'Price adj ($_currencyCode)',
                                               isDense: true,
                                             ),
                                             keyboardType: TextInputType.number,

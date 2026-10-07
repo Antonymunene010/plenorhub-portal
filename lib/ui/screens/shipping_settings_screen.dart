@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../services/currency_formatter.dart';
 import '../../services/merchant_api.dart';
 import '../../theme/merchant_theme.dart';
 import 'pickup_addresses_screen.dart';
@@ -22,21 +23,7 @@ class _ShippingSettingsScreenState extends State<ShippingSettingsScreen> with Si
   List<Map<String, dynamic>> _allPlatforms = [];
   String _baseCurrency = 'USD';
 
-  String get _currencySymbol {
-    switch (_baseCurrency.toUpperCase()) {
-      case 'CNY': case 'JPY': return '¥';
-      case 'EUR': return '€';
-      case 'GBP': return '£';
-      case 'AUD': return 'A\$';
-      case 'KRW': return '₩';
-      case 'INR': return '₹';
-      case 'MYR': return 'RM';
-      case 'KES': return 'KSh';
-      case 'NGN': return '₦';
-      case 'THB': return '฿';
-      default: return '\$';
-    }
-  }
+  String get _currencySymbol => CurrencyFormatter.symbol(_baseCurrency);
 
   @override
   void initState() {

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:universal_html/html.dart' as html;
 
+import '../../services/currency_formatter.dart';
 import '../../services/image_compress_service.dart';
 import '../../services/localization_service.dart';
 import '../../services/merchant_api.dart';
@@ -2294,6 +2295,8 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     bool isImporting = false;
     String? error;
     bool loadStarted = false;
+    String storeCurrency = '';
+    String merchantCurrency = '';
 
     showDialog(
       context: context,
@@ -2319,6 +2322,8 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                     (result['products'] as List<dynamic>?) ?? [];
                 if (dialogContext.mounted) {
                   setDialogState(() {
+                    storeCurrency = (result['currency'] ?? result['source_currency'] ?? '').toString();
+                    merchantCurrency = (result['merchant_currency'] ?? '').toString();
                     products = productList.cast<Map<String, dynamic>>();
                     // Select all unimported products by default
                     selectedIds = products
@@ -2503,6 +2508,26 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                                     product['title'] ??
                                     'Unnamed Product';
                                 final price = product['price'] ?? 0;
+                                final prodCurrency = (product['currency'] ??
+                                        product['price_currency'] ??
+                                        product['source_currency'] ??
+                                        storeCurrency)
+                                    .toString();
+                                final rawConverted = product['converted_price'];
+                                final convertedPrice = rawConverted is num
+                                    ? rawConverted
+                                    : (rawConverted != null
+                                        ? double.tryParse(rawConverted.toString())
+                                        : null);
+                                final targetCurrency = (product['merchant_currency'] ??
+                                        merchantCurrency)
+                                    .toString();
+                                final formattedSourcePrice =
+                                    CurrencyFormatter.format(price, prodCurrency);
+                                final hasConversion = convertedPrice != null &&
+                                    targetCurrency.isNotEmpty &&
+                                    targetCurrency.toUpperCase() !=
+                                        prodCurrency.toUpperCase();
                                 final inventory =
                                     product['inventory'] ??
                                     product['stock'] ??
@@ -2588,7 +2613,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
-                                    subtitle: Row(
+                                    subtitle: Wrap(
+                                      crossAxisAlignment: WrapCrossAlignment.center,
+                                      spacing: 8,
+                                      runSpacing: 4,
                                       children: [
                                         Container(
                                           padding: const EdgeInsets.symmetric(
@@ -2603,7 +2631,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                                             ),
                                           ),
                                           child: Text(
-                                            '\$${(price is num ? price : double.tryParse(price.toString()) ?? 0).toStringAsFixed(2)}',
+                                            formattedSourcePrice,
                                             style: TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w600,
@@ -2611,7 +2639,17 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                                             ),
                                           ),
                                         ),
-                                        const SizedBox(width: 8),
+                                        if (hasConversion)
+                                          Text(
+                                            '≈ ${CurrencyFormatter.format(convertedPrice, targetCurrency)}',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w500,
+                                              color: isDark
+                                                  ? Colors.white60
+                                                  : Colors.black54,
+                                            ),
+                                          ),
                                         Text(
                                           'Stock: $inventory',
                                           style: TextStyle(
@@ -2624,7 +2662,6 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                                           ),
                                         ),
                                         if (product['already_imported'] == true) ...[
-                                          const SizedBox(width: 8),
                                           Container(
                                             padding: const EdgeInsets.symmetric(
                                               horizontal: 6,
