@@ -73,6 +73,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   String _roundingMethod = 'nearest';
   double _roundingIncrement = 1.0;
   bool _isSavingRounding = false;
+  bool _exportRoundingExpanded = false;
   StreamSubscription? _messageSubscription;
 
   @override
@@ -1317,7 +1318,13 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     required String title,
     required IconData icon,
     required Widget child,
+    bool? isExpanded,
+    VoidCallback? onToggleExpand,
+    Widget? trailing,
   }) {
+    final collapsible = isExpanded != null;
+    final expanded = isExpanded ?? true;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -1337,31 +1344,48 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: MerchantColors.primaryTeal.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
+          InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: collapsible ? onToggleExpand : null,
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: MerchantColors.primaryTeal.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(icon, size: 20, color: MerchantColors.primaryTeal),
                 ),
-                child: Icon(icon, size: 20, color: MerchantColors.primaryTeal),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: isDark
-                      ? Colors.white
-                      : MerchantColors.lightTextPrimary,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: isDark
+                          ? Colors.white
+                          : MerchantColors.lightTextPrimary,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                if (trailing != null) trailing,
+                if (collapsible) ...[
+                  const SizedBox(width: 8),
+                  Icon(
+                    expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                    color: isDark ? Colors.white60 : Colors.black45,
+                    size: 22,
+                  ),
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: 20),
-          child,
+          if (expanded) ...[
+            const SizedBox(height: 20),
+            child,
+          ],
         ],
       ),
     );
@@ -2085,6 +2109,27 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       isDark: isDark,
       title: 'Export Price Rounding',
       icon: Icons.price_change_outlined,
+      isExpanded: _exportRoundingExpanded,
+      onToggleExpand: () => setState(() => _exportRoundingExpanded = !_exportRoundingExpanded),
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: _roundingEnabled
+              ? MerchantColors.primaryTeal.withValues(alpha: 0.15)
+              : (isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.05)),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          _roundingEnabled ? 'Enabled' : 'Disabled',
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: _roundingEnabled
+                ? MerchantColors.primaryTeal
+                : (isDark ? Colors.white54 : Colors.black45),
+          ),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
