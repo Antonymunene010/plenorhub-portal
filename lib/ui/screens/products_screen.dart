@@ -2112,6 +2112,7 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
     String? previewError;
     final overrideController = TextEditingController();
     bool previewLoadedForPlatform = false;
+    bool isPreviewExpanded = false;
 
     await showDialog(
       context: context,
@@ -2339,147 +2340,163 @@ class _MerchantProductsScreenState extends State<MerchantProductsScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                children: [
-                                  const Icon(Icons.calculate, size: 18, color: MerchantColors.primaryTeal),
-                                  const SizedBox(width: 8),
-                                  const Text(
-                                    'Price Conversion & Rounding Preview',
-                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                                  ),
-                                  const Spacer(),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF0C6EFC).withOpacity(0.1),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      'Target: ${previewData!['target_currency']}',
-                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0C6EFC)),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const Divider(height: 18),
-                              // PlenorHub Stored Price
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                              InkWell(
+                                borderRadius: BorderRadius.circular(6),
+                                onTap: () => setDialogState(() => isPreviewExpanded = !isPreviewExpanded),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 2),
+                                  child: Row(
                                     children: [
-                                      const Text('PlenorHub Original Price:', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                                      Text(
-                                        '${previewData!['source_currency']} ${(previewData!['source_price'] as num).toDouble().toStringAsFixed(2)}',
-                                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                                      const Icon(Icons.calculate, size: 18, color: MerchantColors.primaryTeal),
+                                      const SizedBox(width: 8),
+                                      const Expanded(
+                                        child: Text(
+                                          'Price Conversion & Rounding Preview',
+                                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF0C6EFC).withValues(alpha: 0.1),
+                                          borderRadius: BorderRadius.circular(4),
+                                        ),
+                                        child: Text(
+                                          'Target: ${previewData!['target_currency']}',
+                                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0C6EFC)),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Icon(
+                                        isPreviewExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                                        size: 20,
+                                        color: isDark ? Colors.white70 : Colors.black54,
                                       ),
                                     ],
                                   ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: Colors.green.withOpacity(0.1),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: const Text('Preserved in PlenorHub', style: TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.bold)),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              // Exchange Rate
-                              Text(
-                                'Exchange rate: 1 ${previewData!['source_currency']} = ${(previewData!['exchange_rate'] as num).toDouble().toStringAsFixed(4)} ${previewData!['target_currency']} (${previewData!['rate_mode'].toString().toUpperCase()})',
-                                style: const TextStyle(fontSize: 11, color: Colors.grey),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Raw converted: ${previewData!['target_currency']} ${(previewData!['raw_converted_price'] as num).toDouble().toStringAsFixed(2)}',
-                                style: const TextStyle(fontSize: 11, color: Colors.grey),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Applied rule: ${previewData!['rounding_method']} (Increment: ${previewData!['rounding_increment']}) → ${previewData!['target_currency']} ${(previewData!['rounded_price'] as num).toDouble().toStringAsFixed(2)}',
-                                style: const TextStyle(fontSize: 11, color: Colors.grey),
-                              ),
-                              const SizedBox(height: 12),
-                              // Manual Override input
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: TextField(
-                                      controller: overrideController,
-                                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                      decoration: InputDecoration(
-                                        labelText: 'Manual Price Override (${previewData!['target_currency']})',
-                                        hintText: 'e.g. 44.90',
-                                        isDense: true,
-                                        border: const OutlineInputBorder(),
-                                        prefixText: '${previewData!['target_currency']} ',
-                                      ),
-                                      onSubmitted: (val) {
-                                        final double? parsed = val.trim().isNotEmpty ? double.tryParse(val.trim()) : null;
-                                        loadPreview(parsed);
-                                      },
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  OutlinedButton(
-                                    onPressed: () {
-                                      final double? parsed = overrideController.text.trim().isNotEmpty
-                                          ? double.tryParse(overrideController.text.trim())
-                                          : null;
-                                      loadPreview(parsed);
-                                    },
-                                    child: const Text('Apply'),
-                                  ),
-                                  if (overrideController.text.trim().isNotEmpty) ...[
-                                    const SizedBox(width: 4),
-                                    IconButton(
-                                      tooltip: 'Clear override',
-                                      icon: const Icon(Icons.clear, size: 18),
-                                      onPressed: () {
-                                        overrideController.clear();
-                                        loadPreview(null);
-                                      },
-                                    ),
-                                  ],
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              // Final price display
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: MerchantColors.primaryTeal.withOpacity(0.12),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: MerchantColors.primaryTeal.withOpacity(0.3)),
                                 ),
-                                child: Row(
+                              ),
+                              if (isPreviewExpanded) ...[
+                                const Divider(height: 18),
+                                // PlenorHub Stored Price
+                                Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text('Final Price on ${selectedPlatform == 'shopify' ? 'Shopify' : 'Wix'}:', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500)),
+                                        const Text('PlenorHub Original Price:', style: TextStyle(fontSize: 12, color: Colors.grey)),
                                         Text(
-                                          '${previewData!['target_currency']} ${(previewData!['final_export_price'] as num).toDouble().toStringAsFixed(2)}',
-                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: MerchantColors.primaryTeal),
+                                          '${previewData!['source_currency']} ${(previewData!['source_price'] as num).toDouble().toStringAsFixed(2)}',
+                                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                                         ),
                                       ],
                                     ),
-                                    if (previewData!['is_overridden'] == true)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: Colors.amber.withOpacity(0.2),
-                                          borderRadius: BorderRadius.circular(4),
-                                        ),
-                                        child: const Text('Manual Override', style: TextStyle(fontSize: 10, color: Colors.amber, fontWeight: FontWeight.bold)),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.green.withOpacity(0.1),
+                                        borderRadius: BorderRadius.circular(4),
                                       ),
+                                      child: const Text('Preserved in PlenorHub', style: TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.bold)),
+                                    ),
                                   ],
                                 ),
-                              ),
+                                const SizedBox(height: 8),
+                                // Exchange Rate
+                                Text(
+                                  'Exchange rate: 1 ${previewData!['source_currency']} = ${(previewData!['exchange_rate'] as num).toDouble().toStringAsFixed(4)} ${previewData!['target_currency']} (${previewData!['rate_mode'].toString().toUpperCase()})',
+                                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Raw converted: ${previewData!['target_currency']} ${(previewData!['raw_converted_price'] as num).toDouble().toStringAsFixed(2)}',
+                                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Applied rule: ${previewData!['rounding_method']} (Increment: ${previewData!['rounding_increment']}) → ${previewData!['target_currency']} ${(previewData!['rounded_price'] as num).toDouble().toStringAsFixed(2)}',
+                                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                                ),
+                                const SizedBox(height: 12),
+                                // Manual Override input
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextField(
+                                        controller: overrideController,
+                                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                        decoration: InputDecoration(
+                                          labelText: 'Manual Price Override (${previewData!['target_currency']})',
+                                          hintText: 'e.g. 44.90',
+                                          isDense: true,
+                                          border: const OutlineInputBorder(),
+                                          prefixText: '${previewData!['target_currency']} ',
+                                        ),
+                                        onSubmitted: (val) {
+                                          final double? parsed = val.trim().isNotEmpty ? double.tryParse(val.trim()) : null;
+                                          loadPreview(parsed);
+                                        },
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    OutlinedButton(
+                                      onPressed: () {
+                                        final double? parsed = overrideController.text.trim().isNotEmpty
+                                            ? double.tryParse(overrideController.text.trim())
+                                            : null;
+                                        loadPreview(parsed);
+                                      },
+                                      child: const Text('Apply'),
+                                    ),
+                                    if (overrideController.text.trim().isNotEmpty) ...[
+                                      const SizedBox(width: 4),
+                                      IconButton(
+                                        tooltip: 'Clear override',
+                                        icon: const Icon(Icons.clear, size: 18),
+                                        onPressed: () {
+                                          overrideController.clear();
+                                          loadPreview(null);
+                                        },
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                // Final price display
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: MerchantColors.primaryTeal.withOpacity(0.12),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: MerchantColors.primaryTeal.withOpacity(0.3)),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text('Final Price on ${selectedPlatform == 'shopify' ? 'Shopify' : 'Wix'}:', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500)),
+                                          Text(
+                                            '${previewData!['target_currency']} ${(previewData!['final_export_price'] as num).toDouble().toStringAsFixed(2)}',
+                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: MerchantColors.primaryTeal),
+                                          ),
+                                        ],
+                                      ),
+                                      if (previewData!['is_overridden'] == true)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: Colors.amber.withOpacity(0.2),
+                                            borderRadius: BorderRadius.circular(4),
+                                          ),
+                                          child: const Text('Manual Override', style: TextStyle(fontSize: 10, color: Colors.amber, fontWeight: FontWeight.bold)),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
