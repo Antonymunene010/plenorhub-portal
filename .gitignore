@@ -10,6 +10,7 @@
 .history
 .svn/
 .swiftpm/
+.firebase/
 
 # IntelliJ related
 *.iml
