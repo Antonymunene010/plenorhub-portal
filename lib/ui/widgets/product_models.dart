@@ -85,19 +85,48 @@ class ImageDraft {
   double uploadProgress;
 }
 
+String _imageBasename(String url) {
+  final uri = Uri.tryParse(url);
+  final segments = uri?.pathSegments ?? const [];
+  if (segments.isNotEmpty && segments.last.isNotEmpty) {
+    return segments.last.toLowerCase();
+  }
+  return url.toLowerCase();
+}
+
 List<ImageDraft> productImageDrafts(Map<String, dynamic>? product) {
   final urls = <String>[];
-  for (final item in (product?['images'] as List?) ?? const []) {
-    final url = (item as Map?)?['url']?.toString().trim();
-    if (url != null && url.isNotEmpty && !urls.contains(url)) {
-      urls.add(url);
-    }
-  }
+  final seenBasenames = <String>{};
+
   final cover = product?['image_url']?.toString().trim();
   if (cover != null && cover.isNotEmpty) {
-    urls.remove(cover);
-    urls.insert(0, cover);
+    urls.add(cover);
+    final base = _imageBasename(cover);
+    if (base.isNotEmpty && base != 'file.jpg') {
+      seenBasenames.add(base);
+    }
   }
+
+  for (final item in (product?['images'] as List?) ?? const []) {
+    final url = (item as Map?)?['url']?.toString().trim();
+    if (url == null || url.isEmpty) continue;
+    final base = _imageBasename(url);
+    final isGeneric = base.isEmpty || base == 'file.jpg';
+    if (isGeneric) {
+      if (!urls.contains(url)) urls.add(url);
+    } else {
+      if (seenBasenames.contains(base)) {
+        final existingIdx = urls.indexWhere((u) => _imageBasename(u) == base);
+        if (existingIdx != -1 && url.contains('res.cloudinary.com') && !urls[existingIdx].contains('res.cloudinary.com')) {
+          urls[existingIdx] = url;
+        }
+      } else {
+        seenBasenames.add(base);
+        urls.add(url);
+      }
+    }
+  }
+
   return urls.map((url) => ImageDraft(url: url)).toList();
 }
 
