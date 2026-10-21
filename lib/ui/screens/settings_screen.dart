@@ -75,6 +75,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   bool _isSavingRounding = false;
   bool _exportRoundingExpanded = false;
   StreamSubscription? _messageSubscription;
+  StreamSubscription? _focusSubscription;
 
   @override
   void initState() {
@@ -82,6 +83,16 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     _tabController = TabController(length: 3, vsync: this);
     _loadProfile();
     _loadIntegrationStatus();
+
+    try {
+      _focusSubscription = html.window.onFocus.listen((_) {
+        if (mounted && (_loadingShopifyStatus || _loadingWixStatus || !_shopifyConnected || !_wixConnected)) {
+          _loadIntegrationStatus();
+        }
+      });
+    } catch (e) {
+      debugPrint('[Integrations] Focus listener init: $e');
+    }
 
     try {
       _messageSubscription = html.window.onMessage.listen((event) {
@@ -183,6 +194,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   @override
   void dispose() {
     _messageSubscription?.cancel();
+    _focusSubscription?.cancel();
     _tabController.dispose();
     _nameController.dispose();
     _descriptionController.dispose();
@@ -2072,6 +2084,25 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         );
       }
     } catch (e) {
+      final errStr = e.toString().toLowerCase();
+      if (errStr.contains('404') ||
+          errStr.contains('not found') ||
+          errStr.contains('no shopify connection')) {
+        setState(() {
+          _shopifyConnected = false;
+          _shopifyShopDomain = null;
+        });
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Shopify disconnected'),
+              backgroundColor: MerchantColors.warning,
+            ),
+          );
+        }
+        return;
+      }
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -3365,11 +3396,6 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
 
   /// Poll for OAuth completion by actively checking status and monitoring popup window
   void _pollForPopupClose(html.WindowBase? popup, String platform) {
-    if (popup == null) {
-      debugPrint('[$platform] Popup was null, cannot poll');
-      return;
-    }
-
     if (mounted) {
       setState(() {
         if (platform == 'Shopify') {
@@ -3381,11 +3407,13 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     }
 
     int attempts = 0;
-    const maxAttempts = 60; // 60 seconds (every 1s)
+    const maxAttempts = 60; // 60 attempts * 1.5s = 90s
 
     Future.doWhile(() async {
-      await Future.delayed(const Duration(seconds: 1));
+      await Future.delayed(const Duration(milliseconds: 1500));
       attempts++;
+
+      if (!mounted) return false;
 
       // 1. Actively poll backend status
       try {
@@ -3405,7 +3433,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
               );
             }
             try {
-              popup.close();
+              popup?.close();
             } catch (_) {}
             return false;
           }
@@ -3426,26 +3454,13 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
               );
             }
             try {
-              popup.close();
+              popup?.close();
             } catch (_) {}
             return false;
           }
         }
       } catch (e) {
         debugPrint('[$platform] Status check during poll: $e');
-      }
-
-      // 2. Check if popup was closed manually
-      try {
-        final isClosed = popup.closed ?? false;
-        if (isClosed) {
-          if (mounted) {
-            await _loadIntegrationStatus();
-          }
-          return false;
-        }
-      } catch (e) {
-        debugPrint('[$platform] Error checking popup status: $e');
       }
 
       final shouldContinue = attempts < maxAttempts;
