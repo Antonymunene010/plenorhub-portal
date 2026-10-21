@@ -76,6 +76,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   bool _exportRoundingExpanded = false;
   StreamSubscription? _messageSubscription;
   StreamSubscription? _focusSubscription;
+  StreamSubscription? _visibilitySubscription;
+  StreamSubscription? _broadcastSubscription;
+  StreamSubscription? _storageSubscription;
+  Timer? _popupPollTimer;
 
   @override
   void initState() {
@@ -92,6 +96,52 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       });
     } catch (e) {
       debugPrint('[Integrations] Focus listener init: $e');
+    }
+
+    try {
+      _visibilitySubscription = html.document.onVisibilityChange.listen((_) {
+        if (mounted && html.document.visibilityState == 'visible' && (_loadingShopifyStatus || _loadingWixStatus || !_shopifyConnected || !_wixConnected)) {
+          _loadIntegrationStatus();
+        }
+      });
+    } catch (e) {
+      debugPrint('[Integrations] Visibility listener init: $e');
+    }
+
+    try {
+      final bc = html.BroadcastChannel('plenorhub_integration_channel');
+      _broadcastSubscription = bc.onMessage.listen((event) {
+        try {
+          final data = event.data;
+          String? type;
+          if (data is Map) {
+            type = data['type']?.toString();
+          } else if (data is String) {
+            type = data;
+          }
+          if (type == 'SHOPIFY_CONNECTED') {
+            _handleOAuthSuccess('Shopify');
+          } else if (type == 'WIX_CONNECTED') {
+            _handleOAuthSuccess('Wix');
+          }
+        } catch (e) {
+          debugPrint('[Integrations] Broadcast error: $e');
+        }
+      });
+    } catch (e) {
+      debugPrint('[Integrations] BroadcastChannel init: $e');
+    }
+
+    try {
+      _storageSubscription = html.window.onStorage.listen((event) {
+        if (event.key == 'shopify_integration_event') {
+          _handleOAuthSuccess('Shopify');
+        } else if (event.key == 'wix_integration_event') {
+          _handleOAuthSuccess('Wix');
+        }
+      });
+    } catch (e) {
+      debugPrint('[Integrations] Storage listener init: $e');
     }
 
     try {
@@ -119,8 +169,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
             if (raw.contains('SHOPIFY_CONNECTED')) type = 'SHOPIFY_CONNECTED';
           }
 
-          if (type == 'WIX_CONNECTED' || type == 'SHOPIFY_CONNECTED') {
-            _loadIntegrationStatus();
+          if (type == 'SHOPIFY_CONNECTED') {
+            _handleOAuthSuccess('Shopify');
+          } else if (type == 'WIX_CONNECTED') {
+            _handleOAuthSuccess('Wix');
           }
         } catch (e) {
           debugPrint('[Integrations] Message listener parse error: $e');
@@ -128,6 +180,28 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       });
     } catch (e) {
       debugPrint('[Integrations] Message listener init: $e');
+    }
+  }
+
+  void _handleOAuthSuccess(String platform) async {
+    _popupPollTimer?.cancel();
+    _popupPollTimer = null;
+    await _loadIntegrationStatus();
+    if (!mounted) return;
+    if (platform == 'Shopify' && _shopifyConnected) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Shopify connected successfully!'),
+          backgroundColor: MerchantColors.primaryTeal,
+        ),
+      );
+    } else if (platform == 'Wix' && _wixConnected) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Wix connected successfully!'),
+          backgroundColor: MerchantColors.primaryTeal,
+        ),
+      );
     }
   }
 
@@ -154,10 +228,6 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     try {
       final wixStatus = await _api.getWixStatus();
       final isConn = wixStatus['connected'] == true;
-      Map<String, dynamic>? currencySettings;
-      if (wixStatus['currency_settings'] is Map) {
-        currencySettings = Map<String, dynamic>.from(wixStatus['currency_settings'] as Map);
-      }
 
       setState(() {
         _wixConnected = isConn;
@@ -193,6 +263,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
 
   @override
   void dispose() {
+    _popupPollTimer?.cancel();
+    _broadcastSubscription?.cancel();
+    _storageSubscription?.cancel();
+    _visibilitySubscription?.cancel();
     _messageSubscription?.cancel();
     _focusSubscription?.cancel();
     _tabController.dispose();
@@ -3394,8 +3468,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     return html.window.open(url, name, features);
   }
 
-  /// Poll for OAuth completion by actively checking status and monitoring popup window
+  /// Monitor popup window and auto-check connection status as soon as it closes
   void _pollForPopupClose(html.WindowBase? popup, String platform) {
+    _popupPollTimer?.cancel();
+
     if (mounted) {
       setState(() {
         if (platform == 'Shopify') {
@@ -3406,71 +3482,60 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       });
     }
 
-    int attempts = 0;
-    const maxAttempts = 60; // 60 attempts * 1.5s = 90s
+    int ticks = 0;
+    const maxTicks = 300; // 300 * 400ms = 120s max
 
-    Future.doWhile(() async {
-      await Future.delayed(const Duration(milliseconds: 1500));
-      attempts++;
+    _popupPollTimer = Timer.periodic(const Duration(milliseconds: 400), (timer) async {
+      ticks++;
 
-      if (!mounted) return false;
-
-      // 1. Actively poll backend status
+      bool isClosed = false;
       try {
-        if (platform == 'Wix') {
-          final status = await _api.getWixStatus();
-          if (status['connected'] == true) {
-            if (mounted) {
-              setState(() {
-                _wixConnected = true;
-                _loadingWixStatus = false;
-              });
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Wix connected successfully!'),
-                  backgroundColor: MerchantColors.primaryTeal,
-                ),
-              );
-            }
-            try {
-              popup?.close();
-            } catch (_) {}
-            return false;
+        isClosed = popup == null || (popup.closed ?? true);
+      } catch (_) {
+        isClosed = false;
+      }
+
+      if (isClosed || ticks >= maxTicks) {
+        timer.cancel();
+        _popupPollTimer = null;
+
+        // Popup closed! Give backend database write 400ms to settle
+        await Future.delayed(const Duration(milliseconds: 400));
+        if (!mounted) return;
+
+        await _loadIntegrationStatus();
+
+        // Retry check once after 1s if not yet connected
+        if (platform == 'Shopify' && !_shopifyConnected) {
+          await Future.delayed(const Duration(seconds: 1));
+          if (mounted) {
+            await _loadIntegrationStatus();
           }
-        } else if (platform == 'Shopify') {
-          final status = await _api.getShopifyStatus();
-          if (status['connected'] == true) {
-            if (mounted) {
-              setState(() {
-                _shopifyConnected = true;
-                _shopifyShopDomain = status['shop_domain'] as String?;
-                _loadingShopifyStatus = false;
-              });
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Shopify connected successfully!'),
-                  backgroundColor: MerchantColors.primaryTeal,
-                ),
-              );
-            }
-            try {
-              popup?.close();
-            } catch (_) {}
-            return false;
+        } else if (platform == 'Wix' && !_wixConnected) {
+          await Future.delayed(const Duration(seconds: 1));
+          if (mounted) {
+            await _loadIntegrationStatus();
           }
         }
-      } catch (e) {
-        debugPrint('[$platform] Status check during poll: $e');
-      }
 
-      final shouldContinue = attempts < maxAttempts;
-      if (!shouldContinue && mounted) {
-        setState(() {
-          _loadingShopifyStatus = false;
-          _loadingWixStatus = false;
-        });
+        if (mounted) {
+          if (platform == 'Shopify' && _shopifyConnected) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Shopify connected successfully!'),
+                backgroundColor: MerchantColors.primaryTeal,
+              ),
+            );
+          } else if (platform == 'Wix' && _wixConnected) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Wix connected successfully!'),
+                backgroundColor: MerchantColors.primaryTeal,
+              ),
+            );
+          }
+        }
       }
-      return shouldContinue;
     });
   }
 

@@ -3,7 +3,8 @@ const MANIFEST = 'flutter-app-manifest';
 const TEMP = 'flutter-temp-cache';
 const CACHE_NAME = 'flutter-app-cache';
 
-const RESOURCES = {"canvaskit/skwasm.wasm": "7e5f3afdd3b0747a1fd4517cea239898",
+const RESOURCES = {"oauth-callback.html": "a06d75babc6767f20243f963fb9931ce",
+"canvaskit/skwasm.wasm": "7e5f3afdd3b0747a1fd4517cea239898",
 "canvaskit/canvaskit.js.symbols": "a3c9f77715b642d0437d9c275caba91e",
 "canvaskit/skwasm_heavy.js.symbols": "0755b4fb399918388d71b59ad390b055",
 "canvaskit/skwasm_heavy.js": "740d43a6b8240ef9e23eed8c48840da4",
@@ -16,7 +17,7 @@ const RESOURCES = {"canvaskit/skwasm.wasm": "7e5f3afdd3b0747a1fd4517cea239898",
 "canvaskit/chromium/canvaskit.js": "a80c765aaa8af8645c9fb1aae53f9abf",
 "canvaskit/skwasm.js": "8060d46e9a4901ca9991edd3a26be4f0",
 "favicon.png": "dd37e3b4bb916a81dda1e1efc7751423",
-"main.dart.js": "54700aa73f3e316ee9af361281c2feef",
+"main.dart.js": "baae1846b951fe2901c1135e4e4ff149",
 "version.json": "d7b9a88cce57551ce2a0e7c48a850e88",
 "assets/assets/images/plenorhub_logo_with_name.png": "de81c3b2eeb927effb661b539ef2ded6",
 "assets/assets/images/plenorhub_logo.png": "950d28c6b400143ee6eb969d57be25c6",
