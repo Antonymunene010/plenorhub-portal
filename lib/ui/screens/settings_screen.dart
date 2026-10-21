@@ -80,6 +80,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   StreamSubscription? _broadcastSubscription;
   StreamSubscription? _storageSubscription;
   Timer? _popupPollTimer;
+  bool _connectionSuccessShown = false;
 
   @override
   void initState() {
@@ -183,25 +184,27 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     }
   }
 
+  void _showConnectionSuccessSnackbar(String platform) {
+    if (_connectionSuccessShown || !mounted) return;
+    _connectionSuccessShown = true;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$platform connected successfully!'),
+        backgroundColor: MerchantColors.primaryTeal,
+      ),
+    );
+  }
+
   void _handleOAuthSuccess(String platform) async {
     _popupPollTimer?.cancel();
     _popupPollTimer = null;
     await _loadIntegrationStatus();
     if (!mounted) return;
     if (platform == 'Shopify' && _shopifyConnected) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Shopify connected successfully!'),
-          backgroundColor: MerchantColors.primaryTeal,
-        ),
-      );
+      _showConnectionSuccessSnackbar('Shopify');
     } else if (platform == 'Wix' && _wixConnected) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Wix connected successfully!'),
-          backgroundColor: MerchantColors.primaryTeal,
-        ),
-      );
+      _showConnectionSuccessSnackbar('Wix');
     }
   }
 
@@ -2148,6 +2151,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       setState(() {
         _shopifyConnected = false;
         _shopifyShopDomain = null;
+        _connectionSuccessShown = false;
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -2165,6 +2169,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         setState(() {
           _shopifyConnected = false;
           _shopifyShopDomain = null;
+          _connectionSuccessShown = false;
         });
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -3421,6 +3426,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
               if (domain.isEmpty) return;
 
               Navigator.pop(ctx);
+              _connectionSuccessShown = false;
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text('Initiating Shopify connection...'),
@@ -3520,19 +3526,9 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
 
         if (mounted) {
           if (platform == 'Shopify' && _shopifyConnected) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Shopify connected successfully!'),
-                backgroundColor: MerchantColors.primaryTeal,
-              ),
-            );
+            _showConnectionSuccessSnackbar('Shopify');
           } else if (platform == 'Wix' && _wixConnected) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Wix connected successfully!'),
-                backgroundColor: MerchantColors.primaryTeal,
-              ),
-            );
+            _showConnectionSuccessSnackbar('Wix');
           }
         }
       }
@@ -3540,6 +3536,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   }
 
   void _connectWix(BuildContext context) async {
+    _connectionSuccessShown = false;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Opening Wix connection...'),
