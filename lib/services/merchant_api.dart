@@ -257,6 +257,15 @@ class MerchantApi {
 
   Future<void> disconnectShopify() => _integration.disconnectShopify();
 
+  Future<Map<String, dynamic>> getShopifyBillingPlans() =>
+      _integration.getShopifyBillingPlans();
+
+  Future<Map<String, dynamic>> subscribeShopifyPlan(String planId, {String? returnUrl}) =>
+      _integration.subscribeShopifyPlan(planId, returnUrl: returnUrl);
+
+  Future<Map<String, dynamic>> cancelShopifySubscription() =>
+      _integration.cancelShopifySubscription();
+
   Future<Map<String, dynamic>> getWixStatus() => _integration.getWixStatus();
 
   Future<String?> initiateWixAuth() => _integration.initiateWixAuth();

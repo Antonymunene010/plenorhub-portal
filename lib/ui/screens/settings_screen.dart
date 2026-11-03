@@ -82,12 +82,39 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   Timer? _popupPollTimer;
   bool _connectionSuccessShown = false;
 
+  // Shopify Billing states
+  String _activeShopifyPlan = 'free';
+  Map<String, dynamic>? _activeShopifySubscription;
+  List<Map<String, dynamic>> _shopifyPlans = [];
+  bool _loadingShopifyBilling = false;
+  bool _subscribingShopifyPlan = false;
+  String? _subscribingPlanId;
+
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
     _loadProfile();
     _loadIntegrationStatus();
+
+    try {
+      final uri = Uri.base;
+      final queryBilling = uri.queryParameters['billing'];
+      final href = html.window.location.href;
+      if (queryBilling == 'success' || href.contains('billing=success')) {
+        _tabController.index = 3;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Shopify subscription updated successfully!'),
+                backgroundColor: MerchantColors.success,
+              ),
+            );
+          }
+        });
+      }
+    } catch (_) {}
 
     try {
       _focusSubscription = html.window.onFocus.listen((_) {
@@ -261,6 +288,133 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
       }
     } catch (e) {
       debugPrint('[Integrations] Error loading export settings: $e');
+    }
+
+    _loadShopifyBillingStatus();
+  }
+
+  Future<void> _loadShopifyBillingStatus() async {
+    setState(() => _loadingShopifyBilling = true);
+    try {
+      final res = await _api.getShopifyBillingPlans();
+      if (res['success'] == true && res['data'] is Map) {
+        final data = Map<String, dynamic>.from(res['data'] as Map);
+        setState(() {
+          _activeShopifyPlan = data['active_plan']?.toString() ?? 'free';
+          _activeShopifySubscription = data['active_subscription'] is Map
+              ? Map<String, dynamic>.from(data['active_subscription'] as Map)
+              : null;
+          if (data['plans'] is List) {
+            _shopifyPlans = (data['plans'] as List)
+                .map((p) => Map<String, dynamic>.from(p as Map))
+                .toList();
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint('[ShopifyBilling] Load status error: $e');
+    } finally {
+      if (mounted) setState(() => _loadingShopifyBilling = false);
+    }
+  }
+
+  Future<void> _changeShopifyPlan(String targetPlanId) async {
+    if (_subscribingShopifyPlan) return;
+    if (targetPlanId == _activeShopifyPlan) return;
+
+    if (!_shopifyConnected) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Connect your Shopify store first under Integrations to manage plans.'),
+          backgroundColor: MerchantColors.error,
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _subscribingShopifyPlan = true;
+      _subscribingPlanId = targetPlanId;
+    });
+
+    try {
+      if (targetPlanId == 'free') {
+        final confirm = await showDialog<bool>(
+          context: context,
+          builder: (ctx) {
+            final isDark = Theme.of(ctx).brightness == Brightness.dark;
+            return AlertDialog(
+              backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+              title: const Text('Downgrade to Free Plan'),
+              content: const Text(
+                'Are you sure you want to downgrade to Free Plan? Your recurring charge on Shopify will be cancelled.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: MerchantColors.error,
+                  ),
+                  child: const Text('Confirm Downgrade'),
+                ),
+              ],
+            );
+          },
+        );
+
+        if (confirm != true) {
+          setState(() {
+            _subscribingShopifyPlan = false;
+            _subscribingPlanId = null;
+          });
+          return;
+        }
+
+        final res = await _api.subscribeShopifyPlan('free');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                res['data']?['message']?.toString() ??
+                    'Downgraded to Free Plan. Shopify recurring charge cancelled.',
+              ),
+              backgroundColor: MerchantColors.success,
+            ),
+          );
+        }
+        await _loadShopifyBillingStatus();
+      } else {
+        final returnUrl = '${html.window.location.origin}/#/settings?billing=success';
+        final res = await _api.subscribeShopifyPlan('custom', returnUrl: returnUrl);
+        if (res['success'] == true && res['data'] is Map) {
+          final confirmUrl = res['data']['confirmation_url']?.toString();
+          if (confirmUrl != null && confirmUrl.isNotEmpty) {
+            html.window.location.href = confirmUrl;
+            return;
+          }
+        }
+        throw Exception(res['message'] ?? 'Could not generate Shopify billing approval URL');
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Plan update failed: $e'),
+            backgroundColor: MerchantColors.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _subscribingShopifyPlan = false;
+          _subscribingPlanId = null;
+        });
+      }
     }
   }
 
@@ -692,6 +846,10 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                 icon: const Icon(Icons.integration_instructions_outlined),
                 text: context.tr('integrations'),
               ),
+              Tab(
+                icon: const Icon(Icons.credit_card_outlined),
+                text: context.tr('billing_plans'),
+              ),
             ],
           ),
         ),
@@ -708,6 +866,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                     _buildStoreProfileTab(isDark),
                     _buildAccountTab(isDark),
                     _buildIntegrationsTab(isDark),
+                    _buildBillingTab(isDark),
                   ],
                 ),
         ),
@@ -1400,6 +1559,560 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
     );
   }
 
+  // ============== BILLING TAB ==============
+
+  Widget _buildBillingTab(bool isDark) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildBillingOverviewCard(isDark),
+          const SizedBox(height: 24),
+          _buildShopifyBillingCards(isDark),
+          if (_activeShopifySubscription != null) ...[
+            const SizedBox(height: 24),
+            _buildActiveSubscriptionCard(isDark),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBillingOverviewCard(bool isDark) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: isDark
+            ? MerchantColors.primaryTeal.withValues(alpha: 0.08)
+            : MerchantColors.primaryTeal.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: MerchantColors.primaryTeal.withValues(alpha: 0.2),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: MerchantColors.primaryTeal.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.verified_outlined,
+                  color: MerchantColors.primaryTeal,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Shopify App Billing & Plans',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _shopifyConnected
+                          ? 'Connected to ${_shopifyShopDomain ?? "Shopify store"}. Active plan: ${_activeShopifyPlan == "custom" ? "Custom Growth Plan" : "Free Plan"}'
+                          : 'Connect your Shopify store under Integrations to activate recurring plan subscriptions.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (_shopifyConnected)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: (_activeShopifyPlan == 'custom'
+                            ? MerchantColors.primaryTeal
+                            : Colors.grey.shade600)
+                        .withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _activeShopifyPlan == 'custom'
+                          ? MerchantColors.primaryTeal
+                          : Colors.grey.shade400,
+                    ),
+                  ),
+                  child: Text(
+                    _activeShopifyPlan == 'custom' ? 'CUSTOM PLAN' : 'FREE PLAN',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: _activeShopifyPlan == 'custom'
+                          ? MerchantColors.primaryTeal
+                          : (isDark ? Colors.white70 : Colors.black87),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const Divider(height: 1),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const Icon(Icons.info_outline, size: 16, color: MerchantColors.primaryTeal),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Shopify Billing API: Subscriptions and recurring charges are processed through Shopify. Charges appear directly in your Shopify Admin Billing history.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark ? Colors.white60 : Colors.black54,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildShopifyBillingCards(bool isDark) {
+    if (_loadingShopifyBilling) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    final isCustomActive = _activeShopifyPlan == 'custom';
+    final isFreeActive = _activeShopifyPlan == 'free';
+
+    final freePlan = _shopifyPlans.firstWhere(
+      (p) => p['id'] == 'free',
+      orElse: () => {
+        'id': 'free',
+        'name': 'Free Plan',
+        'price': 0,
+        'description': 'Core product and inventory synchronization.',
+        'features': [
+          'Shopify and Wix catalog integration',
+          'Bi-directional stock and price sync',
+          'Unified currency conversion & price rounding',
+          'Standard order tracking',
+        ],
+      },
+    );
+
+    final customPlan = _shopifyPlans.firstWhere(
+      (p) => p['id'] == 'custom',
+      orElse: () => {
+        'id': 'custom',
+        'name': 'Custom Growth Plan',
+        'price': 29,
+        'trial_days': 7,
+        'description': 'Priority real-time sync with automated inventory alerts.',
+        'features': [
+          'Everything in Free Plan',
+          'Priority real-time auto-synchronization',
+          'Automated inventory threshold alerts',
+          'Custom channel-specific pricing rules',
+          'Dedicated technical support',
+        ],
+      },
+    );
+
+    final freeFeatures = (freePlan['features'] is List)
+        ? (freePlan['features'] as List).map((e) => e.toString()).toList()
+        : <String>[];
+    final customFeatures = (customPlan['features'] is List)
+        ? (customPlan['features'] as List).map((e) => e.toString()).toList()
+        : <String>[];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth > 700;
+        final freeCard = _buildPlanCard(
+          isDark: isDark,
+          title: freePlan['name']?.toString() ?? 'Free Plan',
+          price: '\$${(freePlan['price'] as num?)?.toInt() ?? 0}',
+          period: '/month',
+          description: freePlan['description']?.toString() ??
+              'Core product and inventory synchronization.',
+          features: freeFeatures,
+          isActive: isFreeActive,
+          buttonText: isFreeActive ? 'Current Plan' : 'Downgrade to Free',
+          buttonEnabled: !isFreeActive && _shopifyConnected && !_subscribingShopifyPlan,
+          isLoading: _subscribingShopifyPlan && _subscribingPlanId == 'free',
+          isPrimary: false,
+          onPressed: () => _changeShopifyPlan('free'),
+        );
+
+        final customCard = _buildPlanCard(
+          isDark: isDark,
+          title: customPlan['name']?.toString() ?? 'Custom Growth Plan',
+          price: '\$${(customPlan['price'] as num?)?.toInt() ?? 29}',
+          period: '/month',
+          badgeText: '${customPlan['trial_days'] ?? 7}-DAY TRIAL',
+          description: customPlan['description']?.toString() ??
+              'Priority real-time sync with automated inventory alerts.',
+          features: customFeatures,
+          isActive: isCustomActive,
+          buttonText: isCustomActive ? 'Active Plan' : 'Upgrade via Shopify',
+          buttonEnabled: !isCustomActive && _shopifyConnected && !_subscribingShopifyPlan,
+          isLoading: _subscribingShopifyPlan && _subscribingPlanId == 'custom',
+          isPrimary: true,
+          onPressed: () => _changeShopifyPlan('custom'),
+        );
+
+        if (isWide) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: freeCard),
+              const SizedBox(width: 20),
+              Expanded(child: customCard),
+            ],
+          );
+        }
+
+        return Column(
+          children: [
+            freeCard,
+            const SizedBox(height: 20),
+            customCard,
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildPlanCard({
+    required bool isDark,
+    required String title,
+    required String price,
+    required String period,
+    required String description,
+    required List<String> features,
+    required bool isActive,
+    required String buttonText,
+    required bool buttonEnabled,
+    required bool isLoading,
+    required bool isPrimary,
+    String? badgeText,
+    required VoidCallback onPressed,
+  }) {
+    final borderColor = isActive
+        ? MerchantColors.primaryTeal
+        : (isPrimary
+            ? const Color(0xFF95BF47).withValues(alpha: 0.6)
+            : (isDark ? Colors.white12 : Colors.grey.shade300));
+
+    final cardBg = isDark
+        ? (isActive
+            ? MerchantColors.primaryTeal.withValues(alpha: 0.12)
+            : const Color(0xFF1E293B))
+        : (isActive
+            ? MerchantColors.primaryTeal.withValues(alpha: 0.05)
+            : Colors.white);
+
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: borderColor,
+          width: isActive ? 2 : 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                ),
+              ),
+              if (isActive)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: MerchantColors.success.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.check, size: 14, color: MerchantColors.success),
+                      SizedBox(width: 4),
+                      Text(
+                        'Active',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: MerchantColors.success,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else if (badgeText != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF95BF47).withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    badgeText,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF95BF47),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                price,
+                style: TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.w800,
+                  color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                period,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: isDark ? Colors.white60 : MerchantColors.lightTextSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            description,
+            style: TextStyle(
+              fontSize: 13,
+              color: isDark ? Colors.white70 : MerchantColors.lightTextSecondary,
+            ),
+          ),
+          const SizedBox(height: 20),
+          const Divider(height: 1),
+          const SizedBox(height: 16),
+          ...features.map(
+            (f) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.check_circle_outline,
+                    size: 16,
+                    color: MerchantColors.primaryTeal,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      f,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.87)
+                            : Colors.black87,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: isActive
+                ? OutlinedButton.icon(
+                    onPressed: null,
+                    icon: const Icon(Icons.check, size: 18),
+                    label: Text(buttonText),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(
+                        color: MerchantColors.primaryTeal.withValues(alpha: 0.5),
+                      ),
+                    ),
+                  )
+                : isPrimary
+                    ? FilledButton(
+                        onPressed: buttonEnabled ? onPressed : null,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF95BF47),
+                        ),
+                        child: isLoading
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.shopping_bag_outlined, size: 18),
+                                  const SizedBox(width: 8),
+                                  Text(buttonText),
+                                ],
+                              ),
+                      )
+                    : OutlinedButton(
+                        onPressed: buttonEnabled ? onPressed : null,
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(
+                            color: isDark ? Colors.white24 : Colors.grey.shade400,
+                          ),
+                        ),
+                        child: isLoading
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : Text(buttonText),
+                      ),
+          ),
+          if (!_shopifyConnected) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Connect Shopify in Integrations to subscribe',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11,
+                color: isDark ? Colors.white38 : Colors.grey.shade500,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActiveSubscriptionCard(bool isDark) {
+    final sub = _activeShopifySubscription ?? {};
+    final id = sub['id']?.toString() ?? 'N/A';
+    final name = sub['name']?.toString() ?? 'Custom Growth Plan';
+    final status = sub['status']?.toString() ?? 'ACTIVE';
+    final periodEnd = sub['currentPeriodEnd']?.toString();
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? Colors.white12 : Colors.grey.shade300,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.receipt_long, size: 20, color: MerchantColors.primaryTeal),
+              const SizedBox(width: 10),
+              Text(
+                'Active Shopify Subscription Details',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const Divider(height: 1),
+          const SizedBox(height: 14),
+          _buildSubscriptionDetailRow('Plan Name', name, isDark),
+          const SizedBox(height: 8),
+          _buildSubscriptionDetailRow('Status', status, isDark),
+          const SizedBox(height: 8),
+          _buildSubscriptionDetailRow('Subscription ID', id, isDark),
+          if (periodEnd != null) ...[
+            const SizedBox(height: 8),
+            _buildSubscriptionDetailRow('Current Period End', periodEnd, isDark),
+          ],
+          const SizedBox(height: 14),
+          Text(
+            'Merchants can upgrade, downgrade, or cancel directly from this dashboard without contacting support.',
+            style: TextStyle(
+              fontSize: 12,
+              color: isDark ? Colors.white54 : MerchantColors.lightTextSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSubscriptionDetailRow(String label, String value, bool isDark) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            color: isDark ? Colors.white60 : MerchantColors.lightTextSecondary,
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+          ),
+        ),
+      ],
+    );
+  }
+
   // ============== HELPER WIDGETS ==============
 
   Widget _buildCard({
@@ -1912,6 +2625,25 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
               ),
             ],
           ),
+          const SizedBox(height: 20),
+          const Divider(height: 1),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              const Icon(Icons.credit_card, size: 18, color: MerchantColors.primaryTeal),
+              const SizedBox(width: 8),
+              Text(
+                'Shopify App Plans & Billing',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? Colors.white : MerchantColors.lightTextPrimary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _buildShopifyBillingCards(isDark),
         ],
       );
     }
@@ -1949,6 +2681,8 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
               ),
             ),
           ),
+        const SizedBox(height: 16),
+        _buildShopifyBillingCards(isDark),
       ],
     );
   }

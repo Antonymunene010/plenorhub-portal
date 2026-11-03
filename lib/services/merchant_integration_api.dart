@@ -181,4 +181,23 @@ class MerchantIntegrationApi {
       body: {'platform': platform},
     );
   }
+
+  Future<Map<String, dynamic>> getShopifyBillingPlans() async {
+    return _client.getJson('${_client.merchantPath}/shopify/billing/plans');
+  }
+
+  Future<Map<String, dynamic>> subscribeShopifyPlan(String planId, {String? returnUrl}) async {
+    return _client.postJson(
+      '${_client.merchantPath}/shopify/billing/subscribe',
+      body: {
+        'plan_id': planId,
+        if (returnUrl != null) 'return_url': returnUrl,
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> cancelShopifySubscription() async {
+    return _client.postJson('${_client.merchantPath}/shopify/billing/cancel');
+  }
 }
+
