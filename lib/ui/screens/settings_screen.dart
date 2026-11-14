@@ -296,7 +296,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
   Future<void> _loadShopifyBillingStatus() async {
     setState(() => _loadingShopifyBilling = true);
     try {
-      final res = await _api.getShopifyBillingPlans();
+      final res = await _api.getShopifyBillingPlans(shopDomain: _shopifyShopDomain);
       if (res['success'] == true && res['data'] is Map) {
         final data = Map<String, dynamic>.from(res['data'] as Map);
         setState(() {
@@ -389,7 +389,7 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
         await _loadShopifyBillingStatus();
       } else {
         final returnUrl = '${html.window.location.origin}/#/settings?billing=success';
-        final res = await _api.subscribeShopifyPlan('custom', returnUrl: returnUrl);
+        final res = await _api.subscribeShopifyPlan('custom', returnUrl: returnUrl, shopDomain: _shopifyShopDomain);
         if (res['success'] == true && res['data'] is Map) {
           final confirmUrl = res['data']['confirmation_url']?.toString();
           if (confirmUrl != null && confirmUrl.isNotEmpty) {
@@ -1659,6 +1659,17 @@ class _MerchantSettingsScreenState extends State<MerchantSettingsScreen>
                           ? MerchantColors.primaryTeal
                           : (isDark ? Colors.white70 : Colors.black87),
                     ),
+                  ),
+                )
+              else
+                FilledButton.icon(
+                  onPressed: () => _connectShopify(context),
+                  icon: const Icon(Icons.link, size: 16),
+                  label: const Text('Connect Store'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF95BF47),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                   ),
                 ),
             ],

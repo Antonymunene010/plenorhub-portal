@@ -257,11 +257,19 @@ class MerchantApi {
 
   Future<void> disconnectShopify() => _integration.disconnectShopify();
 
-  Future<Map<String, dynamic>> getShopifyBillingPlans() =>
-      _integration.getShopifyBillingPlans();
+  Future<Map<String, dynamic>> getShopifyBillingPlans({String? shopDomain}) =>
+      _integration.getShopifyBillingPlans(shopDomain: shopDomain);
 
-  Future<Map<String, dynamic>> subscribeShopifyPlan(String planId, {String? returnUrl}) =>
-      _integration.subscribeShopifyPlan(planId, returnUrl: returnUrl);
+  Future<Map<String, dynamic>> subscribeShopifyPlan(
+    String planId, {
+    String? returnUrl,
+    String? shopDomain,
+  }) =>
+      _integration.subscribeShopifyPlan(
+        planId,
+        returnUrl: returnUrl,
+        shopDomain: shopDomain,
+      );
 
   Future<Map<String, dynamic>> cancelShopifySubscription() =>
       _integration.cancelShopifySubscription();
