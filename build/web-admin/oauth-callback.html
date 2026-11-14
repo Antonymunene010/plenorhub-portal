@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Shopify Connection</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            background: white;
+            padding: 40px 32px;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            text-align: center;
+            max-width: 420px;
+            width: 100%;
+        }
+        .icon {
+            font-size: 56px;
+            margin-bottom: 16px;
+        }
+        h1 {
+            color: #1a1a1a;
+            font-size: 22px;
+            margin: 0 0 12px 0;
+        }
+        p {
+            color: #555;
+            font-size: 15px;
+            line-height: 1.5;
+            margin: 0 0 16px 0;
+        }
+        .sub-text {
+            color: #888;
+            font-size: 13px;
+            margin: 0 0 24px 0;
+        }
+        .action-btn {
+            display: inline-block;
+            background: #4f46e5;
+            color: #ffffff;
+            border: none;
+            padding: 12px 28px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.2s ease;
+        }
+        .action-btn:hover {
+            background: #4338ca;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="icon" id="icon">✅</div>
+        <h1 id="title">Connection Successful!</h1>
+        <p id="message">Shopify store connected successfully!</p>
+        <p class="sub-text" id="subtext">Closing window...</p>
+        <button type="button" class="action-btn" onclick="closePopup()">Close Window</button>
+    </div>
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const isSuccess = params.get('success') !== 'false' && params.get('status') !== 'error';
+        const rawMessage = params.get('message');
+        const platform = (params.get('platform') || 'shopify').toLowerCase();
+
+        const typeName = platform === 'wix' ? 'WIX_CONNECTED' : 'SHOPIFY_CONNECTED';
+        const storageKey = platform === 'wix' ? 'wix_integration_event' : 'shopify_integration_event';
+
+        if (!isSuccess) {
+            document.getElementById('icon').textContent = '❌';
+            document.getElementById('title').textContent = 'Connection Failed';
+            document.getElementById('message').textContent = rawMessage || 'Failed to complete connection. Please try again.';
+            document.getElementById('subtext').textContent = 'Please close this window and try again.';
+        } else if (rawMessage) {
+            document.getElementById('message').textContent = rawMessage;
+        }
+
+        function notifyParent() {
+            if (!isSuccess) return;
+
+            // 1. BroadcastChannel (same origin)
+            try {
+                const bc = new BroadcastChannel('plenorhub_integration_channel');
+                bc.postMessage({ type: typeName, timestamp: Date.now() });
+                bc.close();
+            } catch (e) {}
+
+            // 2. localStorage storage event (same origin)
+            try {
+                localStorage.setItem(storageKey, JSON.stringify({ type: typeName, time: Date.now() }));
+            } catch (e) {}
+
+            // 3. window.opener postMessage (if available)
+            try {
+                if (window.opener && !window.opener.closed) {
+                    window.opener.postMessage({ type: typeName, success: true }, '*');
+                    window.opener.postMessage(JSON.stringify({ type: typeName, success: true }), '*');
+                }
+            } catch (e) {}
+        }
+
+        function closePopup() {
+            notifyParent();
+            try {
+                window.close();
+            } catch (e) {}
+        }
+
+        notifyParent();
+
+        if (isSuccess) {
+            setTimeout(closePopup, 1200);
+        }
+    </script>
+</body>
+</html>

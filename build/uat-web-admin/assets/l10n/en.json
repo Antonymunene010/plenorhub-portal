@@ -278,5 +278,6 @@
   "no_products_found": "No products found",
   "edit_tracking": "Edit Tracking",
   "mark_shipped": "Mark as Shipped",
-  "updated_successfully": "Updated successfully"
+  "updated_successfully": "Updated successfully",
+  "billing_plans": "Billing & Plans"
 }
