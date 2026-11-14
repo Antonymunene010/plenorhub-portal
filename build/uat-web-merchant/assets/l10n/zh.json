@@ -278,5 +278,6 @@
   "no_products_found": "未找到商品",
   "edit_tracking": "编辑快递跟踪",
   "mark_shipped": "标记为已发货",
-  "updated_successfully": "更新成功"
+  "updated_successfully": "更新成功",
+  "billing_plans": "账单与套餐"
 }
